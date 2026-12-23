@@ -34,7 +34,7 @@ const causes = [
 let screen = 'connecting', mode = 'remote', pairing, known, wire, retry, failure;
 let online = false, retries = 0, installSeen = true, installPrompt, scanLive = false, scanError = false;
 let filming = false; // the camera ran until the Mac needed the phone for something else
-let battery = null, wake, pendingWake, wakeLost = false, audio, cue = {}, notice = '', noticeTimer, sequence = 0, slow = false, slowTimer, endStills;
+let battery = null, hurt = null, wake, pendingWake, wakeLost = false, audio, cue = {}, notice = '', noticeTimer, sequence = 0, slow = false, slowTimer, endStills;
 const acks = new Map();
 const enqueue = (...args) => wire?.send(...args);
 
@@ -59,7 +59,7 @@ function changed() {
 }
 
 function buttons(node, list) {
-  const key = JSON.stringify(list.map(([label, , cls, sign]) => [label, cls, sign]));
+  const key = JSON.stringify(list.map(([label, , cls, sign, data]) => [label, cls, sign, data]));
   if (key === node.dataset.key) return;
   node.dataset.key = key;
   node.replaceChildren(...list.map(([label, action, cls = '', sign, data = {}]) =>
@@ -78,7 +78,7 @@ function view() {
         : [[t`카메라 켜기`, () => { scanLive = true; scanError = false; render(); void scan.start(); }, 'main']],
     };
     case 'stranger': return {
-      title: known ? t`다른 맥이에요. 바꿀까요?` : t`이 맥에 연결할까요?`, detail: t`맥 화면의 QR을 직접 찍었을 때만 연결하세요.`, picture: 'connecting',
+      title: known ? t`다른 맥이에요. 바꿀까요?` : t`이 맥에 연결할까요?`, detail: t`맥 화면의 QR을 직접 찍었을 때만 연결하세요.`, picture: 'pair',
       actions: [[t`연결하기`, () => begin(pairing), 'main'], [t`연결하지 않기`, () => begin(known), 'bare']],
     };
     case 'connecting': return { title: t`맥에 연결해요`, picture: 'connecting', actions: slow ? [rescan] : [] };
@@ -95,16 +95,20 @@ function view() {
       return camera.running ? { title: text, tone, detail: tone === 'warn' ? t`폰을 조금 더 멀리 두세요.` : tone === 'empty' ? t`폰이 옆모습을 보게 서 주세요.` : sleepy }
         : { title: text || t`옆에, 골반 높이로 세우세요`, detail: t`영상은 폰 밖으로 나가지 않아요.`, figure: 'camera' };
     }
-    case 'sensor': return {
-      title: sensor.running ? sensor.label : placementText[sensor.placement](), figure: 'sensor:' + sensor.placement,
-      detail: sensor.state().error || sleepy || (sensor.running ? placementText[sensor.placement]() : t`폰이 기울기를 재요.`),
-    };
+    case 'sensor': {
+      const trouble = sensor.state().error || sleepy;
+      // Every measurement has a place of its own, so there is nothing to show before the Mac has asked for one.
+      if (!sensor.asked) return { title: t`댈 곳은 맥이 알려 줘요`, detail: trouble || t`맥에서 운동이나 측정을 시작하세요.`, figure: 'remote' };
+      const place = placementText[sensor.placement]();
+      return { title: sensor.placed ? sensor.label : place, figure: 'sensor:' + sensor.placement,
+        detail: trouble || (sensor.placed ? place : sensor.running ? t`가만히 대고 있으면 각도가 나와요.` : t`폰이 각도를 재요.`) };
+    }
     case 'remote': return { title: cue.title || (cue.big ? '' : t`리모컨`), big: cue.big, detail: notice || cue.text || sleepy || (cue.title || cue.big ? '' : t`맥에서 운동을 시작하세요.`), figure: cue.move || 'remote' };
-    case 'pain': return { title: t`지금 얼마나 아파요?`, actions: [[t`알리기`, () => { const value = Number($('pain').querySelector('input').value); show('remote'); remote('pain', value); }, 'main'], [t`돌아가기`, () => choose(mode), 'bare']] };
+    case 'pain': return { title: t`지금 얼마나 아파요?`, actions: [[t`알리기`, tellPain, 'main', undefined, hurt === null ? { 'aria-disabled': 'true', 'aria-describedby': 'pain-word' } : {}], [t`돌아가기`, () => choose(mode), 'bare']] };
     case 'install': return { title: t`홈 화면에 추가하기`, detail: t`다음엔 눌러서 바로 열어요.`, picture: 'home', actions: [[t`추가하기`, install, 'main'], later] };
     case 'install-share': return { title: t`홈 화면에 추가하기`, detail: safari >= 26 ? t`메뉴를 열고 공유를 누르세요.` : t`아래의 공유를 누르세요.`, picture: screen, actions: [[t`다음`, onward, 'main'], later] };
     case 'install-add': return { title: t`홈 화면에 추가를 누르세요`, detail: t`안 보이면 목록을 위로 미세요.`, picture: screen, actions: [[t`다음`, onward, 'main'], later] };
-    case 'install-open': return { title: t`켜고, 추가를 누르세요`, detail: t`다음엔 눌러서 바로 열어요.`, picture: screen, actions: [[t`다 했어요`, onward, 'main'], later] };
+    case 'install-open': return { title: safari >= 26 ? t`‘웹 앱으로 열기’를 켜고, 추가를 누르세요` : t`추가를 누르세요`, detail: t`다음엔 눌러서 바로 열어요.`, picture: screen, actions: [[t`다 했어요`, onward, 'main'], later] };
   }
 }
 const onward = () => { const next = guide[guide.indexOf(screen) + 1]; if (next) show(next); else choose(mode); };
@@ -119,7 +123,7 @@ function render(focus = false) {
   $('sensor-actions').hidden = screen !== 'sensor';
   $('remote-actions').hidden = screen !== 'remote';
   $('pain').hidden = screen !== 'pain';
-  $('angle').hidden = screen !== 'sensor' || !sensor.running;
+  $('angle').hidden = screen !== 'sensor' || !sensor.placed;
   $('big').hidden = !now.big;
   $('big').textContent = now.big ?? '';
   $('title').textContent = now.title;
@@ -144,11 +148,13 @@ function paintChoices() {
   endStills?.(); endStills = null;
   if (!open) { node.replaceChildren(); return; }
   const list = modes.map(name => [el('canvas', { 'aria-hidden': 'true' }), name === 'sensor' ? 'sensor:' + sensor.placement : name, name]);
-  node.replaceChildren(...list.map(([canvas, , name]) => el('button', { type: 'button', 'data-mode': name, 'aria-pressed': String(name === mode), onclick: () => choose(name) }, canvas, el('span', { text: names[name] }))));
+  node.replaceChildren(...list.map(([canvas, , name]) => el('button', { type: 'button', 'data-mode': name, 'aria-current': name === mode && 'true', onclick: () => choose(name) },
+    canvas, el('span', {}, names[name], name === mode && el('small', { text: t`지금 사용 중` })), icon(name === mode ? 'check' : 'next', 24))));
   endStills = stills(list);
 }
 
 function show(next) {
+  if (next === 'pain') askPain();
   if (screen === 'scan' && next !== 'scan') { scan.stop(); scanLive = false; }
   screen = next;
   render(true);
@@ -180,6 +186,7 @@ function reset() {
   acks.clear();
   camera.leave();
   sensor.leave();
+  sensor.forget();
   filming = false;
   cue = {};
 }
@@ -352,8 +359,8 @@ async function install() {
   choose(mode);
 }
 
-$('menu').setAttribute('aria-label', t`다른 일 고르기`);
-$('menu').append(icon('phone', 24));
+$('menu').setAttribute('aria-label', t`폰으로 할 일 바꾸기`);
+$('menu').append(icon('phone', 24), t`바꾸기`);
 $('menu').addEventListener('click', () => show('modes'));
 buttons($('remote-actions'), [
   [t`다음`, () => remote('next'), 'main', 'next', { 'data-action': 'next' }],
@@ -364,21 +371,42 @@ buttons($('remote-actions'), [
   [t`끝내기`, () => remote('stop'), 'bare', undefined, { 'data-action': 'stop' }],
 ]);
 
-/** The bob of the plumb line is the handle: from not at all to the worst. */
+/** The bob of the plumb line is the handle: from not at all to the worst. Until it was moved it hangs above the scale and means nothing. */
+const pain = {
+  input: el('input', { type: 'range', min: 0, max: 10, step: 1, value: 5, 'aria-label': t`지금 얼마나 아파요?` }),
+  number: el('p.number', { 'aria-hidden': 'true' }), word: el('p', { id: 'pain-word' }),
+};
+function paintPain() {
+  const words = [t`안 아파요`, t`조금 아파요`, t`꽤 아파요`, t`많이 아파요`, t`가장 아파요`], open = hurt === null;
+  pain.number.textContent = open ? '' : hurt;
+  pain.word.textContent = open ? t`추를 옆으로 밀어 보세요` : words[hurt === 0 ? 0 : hurt === 10 ? 4 : Math.ceil(hurt / 3)];
+  pain.input.setAttribute('aria-valuetext', open ? t`아직 고르지 않았어요` : hurt + ', ' + pain.word.textContent);
+  $('pain').toggleAttribute('data-open', open);
+  $('pain').style.setProperty('--at', (hurt ?? 5) / 10);
+}
+function setPain(value) {
+  hurt = Number(value);
+  pain.input.value = hurt;
+  paintPain();
+  render();
+}
+function askPain() { hurt = null; pain.input.value = 5; paintPain(); }
+function tellPain() {
+  if (hurt === null) { pain.input.focus(); return; }
+  const value = hurt;
+  show('remote');
+  remote('pain', value);
+}
 {
-  const words = [t`안 아파요`, t`조금 아파요`, t`꽤 아파요`, t`많이 아파요`, t`가장 아파요`];
-  const input = el('input', { type: 'range', min: 0, max: 10, step: 1, value: 0, 'aria-label': t`지금 얼마나 아파요?` });
-  const number = el('output.number'), word = el('p'), line = thread();
-  const paint = () => {
-    const value = Number(input.value);
-    number.textContent = value;
-    word.textContent = words[value === 0 ? 0 : value === 10 ? 4 : Math.ceil(value / 3)];
-    input.setAttribute('aria-valuetext', value + ', ' + word.textContent);
-    $('pain').style.setProperty('--at', value / 10);
-  };
-  input.addEventListener('input', paint);
-  $('pain').append(number, word, el('div.scale', {}, line, input));
-  paint();
+  const scale = el('div.scale', {}, thread(), el('span.pull', { 'aria-hidden': 'true' }, icon('back', 28), icon('next', 28)), pain.input,
+    el('span.ends', { 'aria-hidden': 'true' }, el('b', { text: '0' }), el('b', { text: '10' })));
+  // A finger may take the line anywhere: on an iPhone a range answers only on its own small handle.
+  const follow = event => { const { left, width } = scale.getBoundingClientRect(); setPain(Math.min(10, Math.max(0, Math.round((event.clientX - left) / width * 10)))); };
+  scale.addEventListener('pointerdown', event => { scale.setPointerCapture(event.pointerId); follow(event); });
+  scale.addEventListener('pointermove', event => { if (scale.hasPointerCapture(event.pointerId)) follow(event); });
+  pain.input.addEventListener('input', () => setPain(pain.input.value));
+  $('pain').append(scale, el('div.reading', {}, pain.number, pain.word));
+  paintPain();
 }
 
 let from = null;

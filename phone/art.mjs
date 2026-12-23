@@ -51,6 +51,8 @@ const mac = [
   ['path', { d: 'M10 198h320v5c0 5-5 9-11 9H21c-6 0-11-4-11-9z', class: 'base' }], ['path', { d: 'M140 198h60c0 4-3 6-7 6h-46c-4 0-7-2-7-6z', class: 'edge' }],
 ];
 const scenes = {
+  pair: () => [svg('0 0 340 250', ...mac, box(252, 96, 74, 146, 14, { class: 'edge rim' }), box(258, 102, 62, 134, 9, { class: 'glass' }),
+    line('M143 91a22 22 0 1 1 33 19c-7 4-11 8-11 16', { class: 'faint', 'stroke-width': 8 }), ['circle', { cx: 165, cy: 145, r: 5.5, class: 'faint-fill' }])],
   scan: () => [svg('0 0 340 250', ...mac, box(118, 57, 104, 104, 5, { fill: '#fff' }), ['path', { d: code(126.5, 65.5, 4.15), fill: '#111416', 'fill-rule': 'evenodd' }],
     line('M104 66V52a9 9 0 0 1 9-9h14M213 43h14a9 9 0 0 1 9 9v14M236 152v14a9 9 0 0 1-9 9h-14M127 175h-14a9 9 0 0 1-9-9v-14', { class: 'mark', 'stroke-width': 4 }))],
   trouble: () => [svg('0 0 340 250', ...mac, box(252, 96, 74, 146, 14, { class: 'edge rim' }), box(258, 102, 62, 134, 9, { class: 'glass' }),
@@ -75,12 +77,13 @@ function shareStep(version) {
 }
 const sheetStep = () => phone(el('div.sheet', {}, el('div.sheet-head', {}, icon(), el('div', {}, el('b', { text: t(BRAND.name) }), el('small', { text: host }))),
   blank('38%'), blank('54%'), row('add', t`홈 화면에 추가`, true), blank('42%')));
-const openStep = () => phone(el('div.sheet', {}, el('div.sheet-bar', {}, el('span.round', {}, signs.close()), el('b', { text: t`홈 화면에 추가` }), el('span.do', { 'data-target': true, text: t`추가` })),
+// The switch came with 26; before that there is only the button.
+const openStep = version => phone(el('div.sheet', {}, el('div.sheet-bar', {}, el('span.round', {}, signs.close()), el('b', { text: t`홈 화면에 추가` }), el('span.do', { 'data-target': true, text: t`추가` })),
   el('div.sheet-head', {}, icon(), el('div', {}, el('b', { text: t(BRAND.name) }), el('small', { text: host }))),
-  el('div.row', { 'data-target': true }, el('span', { text: t`웹 앱으로 열기` }), el('span.toggle')), el('div.space')));
+  version >= 26 && el('div.row', { 'data-target': true }, el('span', { text: t`웹 앱으로 열기` }), el('span.toggle')), el('div.space')));
 const homeStep = () => phone(el('div.home', {}, Array.from({ length: 11 }, (_, i) => (i === 6 ? el('div', { 'data-target': true }, icon()) : el('i')))));
 
 export const picture = (name, { safari = 27 } = {}) => ({
-  scan: scenes.scan, trouble: scenes.trouble, connecting: () => [thread()], home: () => [homeStep()],
-  'install-share': () => [shareStep(safari)], 'install-add': () => [sheetStep()], 'install-open': () => [openStep()],
+  scan: scenes.scan, trouble: scenes.trouble, pair: scenes.pair, connecting: () => [thread()], home: () => [homeStep()],
+  'install-share': () => [shareStep(safari)], 'install-add': () => [sheetStep()], 'install-open': () => [openStep(safari)],
 })[name]?.() ?? [];

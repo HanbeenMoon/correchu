@@ -1,4 +1,4 @@
-import { backTiltFromBend, bendAngle, quatFromEuler, sideTilt, unwrapDeg, yawRight } from '../shared/sensor.mjs';
+import { backTiltFromBend, bendAngle, quatFromEuler, sideTilt, unwrapDeg, upInDevice, yawRight } from '../shared/sensor.mjs';
 import { epoch } from './connection.mjs';
 
 import { t } from '../shared/i18n.mjs';
@@ -11,6 +11,10 @@ export const placementText = {
   sternum: () => t`가슴 가운데에 세로로 대세요`,
   head: () => t`이마에 세로로 대세요`,
 };
+
+// The axis of the phone that points up or down when it is where it belongs: across, flat on the back, or else upright.
+const AXIS = { back: 0, low_back: 0, pelvis_flat: 2 };
+const FITS = Math.cos(35 * Math.PI / 180), STILL = Math.cos(2.5 * Math.PI / 180), HOLD = 1200;
 
 export function createSensor({ enqueue, changed }) {
   const button = document.querySelector('#sensor-start');
@@ -33,6 +37,7 @@ export function createSensor({ enqueue, changed }) {
   let lastMotion = -Infinity;
   let lastReadout = -Infinity;
   let received = false;
+  let placed = false, steady = null, steadyAt = 0; // in place: turned the right way and still for a moment
 
   function update(failure = null) {
     error = failure;
@@ -45,6 +50,20 @@ export function createSensor({ enqueue, changed }) {
     output.textContent = '–';
   }
 
+  function lift() {
+    placed = false;
+    steady = null;
+  }
+
+  function settle(q, now) {
+    if (Math.abs(upInDevice(q)[AXIS[placement] ?? 1]) < FITS) { steady = null; return; }
+    if (!steady || Math.abs(q.reduce((sum, v, i) => sum + v * steady[i], 0)) < STILL) { steady = q; steadyAt = now; return; }
+    if (now - steadyAt < HOLD) return;
+    placed = true;
+    reset(); // what the hand did on the way does not count
+    update();
+  }
+
   function orientation(event) {
     if (document.hidden || ![event.alpha, event.beta, event.gamma].every(Number.isFinite)) return;
     const now = performance.now();
@@ -55,6 +74,7 @@ export function createSensor({ enqueue, changed }) {
       update();
     }
     const q = quatFromEuler(event.alpha, event.beta, event.gamma);
+    if (sensing && !placed) settle(q, now);
     q0 ??= q;
     let angle;
     if (kind === 'yaw') {
@@ -149,6 +169,9 @@ export function createSensor({ enqueue, changed }) {
   return {
     get running() { return received; },
     get placement() { return placement; },
+    /** The Mac waits for this phone, and has said where it belongs. */
+    get asked() { return sensing; },
+    get placed() { return received && sensing && placed; },
     get label() { return kind === 'yaw' ? t`돌아간 각도` : t`좌우 기울기`; },
     enter() {
       selected = true;
@@ -158,13 +181,16 @@ export function createSensor({ enqueue, changed }) {
       generation++;
       selected = false;
       received = false;
-      sensing = recording = false;
+      recording = false;
       stopListening();
       reset();
+      lift();
       button.hidden = false;
       button.textContent = t`센서 켜기`;
       error = null;
     },
+    /** Another Mac, or none: what the last one asked for is over. */
+    forget() { sensing = false; },
     resume() {
       if (selected && permission) {
         stopListening();
@@ -175,14 +201,16 @@ export function createSensor({ enqueue, changed }) {
       if (Object.hasOwn(placementText, command.placement) && command.placement !== placement) {
         placement = command.placement;
         reset();
-        changed();
+        lift();
       }
       if ((command.kind === 'yaw' || command.kind === 'tilt') && command.kind !== kind) {
         kind = command.kind;
         reset();
+        lift();
       }
       sensing = command.on === true;
-      if (received) update();
+      if (!sensing) lift();
+      if (received) update(); else changed();
     },
     record(on) {
       recording = on;

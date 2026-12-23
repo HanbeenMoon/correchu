@@ -11,7 +11,7 @@ const bow = {
 };
 
 /** The phone stands beside, at the height of the hips. */
-export const camera = still(MOVES.hip_hinge, { view: { az: 36, el: 7 }, things: [['phone', { at: beside }]], key: 'hinge' });
+export const camera = still(MOVES.hip_hinge, { view: { az: 14, el: 7 }, things: [['phone', { at: beside }]], key: 'hinge' });
 
 /** The phone in one hand. */
 export const remote = {
@@ -45,7 +45,7 @@ export function sight(ctx, cam) {
 export function sightAndDistance(ctx, cam) {
   sight(ctx, cam);
   ctx.save(); ctx.fillStyle = getComputedStyle(ctx.canvas).color;
-  const [a, b] = [.12, beside[0]].map(x => cam.to([x + .3, 0, .46])), px = ctx.canvas.width / ctx.canvas.clientWidth, tick = 5 * px;
+  const [a, b] = [.12, beside[0]].map(x => cam.to([x + .08, 0, .46])), px = ctx.canvas.width / ctx.canvas.clientWidth, tick = 5 * px;
   ctx.globalAlpha = .75; ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 1.5 * px; ctx.lineCap = 'round'; ctx.beginPath();
   for (const [x, y] of [a, b]) { ctx.moveTo(x, y - tick); ctx.lineTo(x, y + tick); }
   ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke();

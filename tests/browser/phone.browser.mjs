@@ -149,6 +149,7 @@ try {
       for (const color of ['light', 'dark']) {
         await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: color }] });
         await page.eval('document.fonts.ready.then(() => new Promise(resolve => requestAnimationFrame(() => resolve(true))))');
+        await page.eval(`Promise.all(document.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))).then(() => true)`);
         const layout = await page.eval(`({
           wide: document.documentElement.scrollWidth > innerWidth,
           below: [...document.querySelectorAll('button')].filter(button => button.offsetHeight &&
@@ -207,12 +208,31 @@ try {
   await clickText('아파요');
   await screen('pain');
   await shot('pain');
+  // Nothing was chosen yet, so nothing can be sent, and the button says why.
+  await clickText('알리기');
+  assert.deepEqual(await page.eval(`(() => { const b = [...document.querySelectorAll('#dynamic button')][0];
+    return [document.querySelector('#app').dataset.screen, b.getAttribute('aria-disabled'), document.getElementById(b.getAttribute('aria-describedby')).textContent, document.activeElement.type]; })()`),
+  ['pain', 'true', '추를 옆으로 밀어 보세요', 'range']);
+  assert.ok(!messages.some(msg => msg.type === 'remote' && msg.action === 'pain'));
+  // The words, the number and the line keep apart at every value, and the bob stands on its mark.
+  for (let value = 0; value <= 10; value++) {
+    const seen = await page.eval(`(async () => {
+      const rect = s => document.querySelector(s).getBoundingClientRect(), scale = rect('.scale'), x = scale.left + scale.width * ${value} / 10, at = { bubbles: true, pointerId: 1, clientX: x, clientY: scale.bottom - 60 };
+      const node = document.querySelector('.scale'); node.setPointerCapture = () => {}; node.dispatchEvent(new PointerEvent('pointerdown', at));
+      await Promise.all(document.querySelector('.scale .thread').getAnimations().map(a => a.finished.catch(() => {})));
+      const bob = rect('.scale .thread svg'), others = ['#title', '#pain .number', '#pain-word', '.ends b:first-child', '.ends b:last-child'].map(rect);
+      return { number: document.querySelector('#pain .number').textContent, off: Math.abs(bob.left + bob.width / 2 - x) < 1.5, crossed: others.some(r => r.top < bob.bottom), inside: others.every(r => r.right <= innerWidth) };
+    })()`);
+    assert.deepEqual(seen, { number: String(value), off: true, crossed: false, inside: true });
+  }
   await page.eval(`(() => { const input = document.querySelector('#pain input'); input.value = 7; input.dispatchEvent(new Event('input')); })()`);
+  await shot('pain-chosen');
   await clickText('알리기');
   await page.waitFor(`document.querySelector('#detail').textContent === '맥에 전했어요.'`);
   assert.ok(messages.some(msg => msg.type === 'remote' && msg.action === 'pain' && msg.value === 7));
   await click('#menu');
   await screen('modes');
+  assert.deepEqual(await page.eval(`[...document.querySelectorAll('#choices [aria-current=true]')].map(b => b.dataset.mode + ' ' + b.querySelector('small').textContent)`), ['remote 지금 사용 중']);
   await shot('modes');
   await click('[data-mode="camera"]');
   await screen('camera');
@@ -236,11 +256,25 @@ try {
   assert.ok(link.send({ type: 'mode', mode: 'sensor' }));
   await screen('sensor');
   assert.equal(await page.eval(`document.querySelector('#video').srcObject`), null);
+  // Without a measurement there is no place to name; with one, the same place stands before the start and while it runs.
+  assert.equal(await page.eval(`document.querySelector('#title').textContent`), '댈 곳은 맥이 알려 줘요');
+  await shot('sensor-waiting');
+  assert.ok(link.send({ type: 'sensor', kind: 'yaw', placement: 'sacrum', on: true }));
+  const place = `document.querySelector('#title').textContent === '골반 뒤에 세로로 대세요' && document.querySelector('#angle').hidden`;
+  await page.waitFor(place);
   await shot('sensor-permission');
   await click('#sensor-start');
-  assert.ok(link.send({ type: 'sensor', kind: 'yaw', placement: 'sacrum', on: true }));
-  await wait(150);
-  await page.eval(`dispatchEvent(new DeviceOrientationEvent('deviceorientation',{alpha:0,beta:90,gamma:0}))`);
+  const turn = (alpha, beta = 90) => page.eval(`dispatchEvent(new DeviceOrientationEvent('deviceorientation',{alpha:${alpha},beta:${beta},gamma:0}))`);
+  await turn(50, 20); // still in the hand
+  await wait(1300);
+  await turn(50, 20);
+  assert.equal(await page.eval(`${place} && document.querySelector('#sensor-start').hidden`), true);
+  await shot('sensor-placing');
+  await turn(0);
+  await wait(1300);
+  await turn(0);
+  await page.waitFor(`document.querySelector('#angle').textContent === '0.0°' && !document.querySelector('#angle').hidden`);
+  assert.equal(await page.eval(`document.querySelector('#detail').textContent`), '골반 뒤에 세로로 대세요');
   await wait(90);
   await page.eval(`dispatchEvent(new DeviceOrientationEvent('deviceorientation',{alpha:330,beta:90,gamma:0}))`);
   await page.waitFor(`document.querySelector('#angle').textContent === '30.0°'`);
