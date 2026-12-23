@@ -65,7 +65,7 @@ test('web pages, other names for this computer and crafted paths do not reach th
   const doc = (id, more) => ({ schema: 1, id, date: '2026-01-02', startedAt: Date.now() + 1000, ...more });
   assert.equal((await put('/api/sessions/..%2f..%2fx', doc('../../x'))).status, 400);
   assert.equal((await put('/api/sessions/a', doc('a', { date: '../../..' }))).status, 400);
-  assert.equal((await put('/api/sessions/a', JSON.stringify(doc('a')).replace('{', '{"__proto__":{"polluted":1},'))).status, 200);
+  assert.equal((await put('/api/sessions/a', `{"__proto__":{"polluted":1},${JSON.stringify(doc('a')).slice(1)}`)).status, 200);
   assert.equal((await put('/api/config', '{"__proto__":{"polluted":1}}')).status, 200);
   assert.equal({}.polluted, undefined);
   assert.equal((await put('/api/config', '{"x":"' + 'a'.repeat(8.5 * 1024 * 1024) + '"}')).status, 413);
@@ -185,7 +185,7 @@ test('exports and pages carry no script', async () => {
   for (const cell of ['=1+1', '+cmd', '-cmd', '@x', ' =x', '\t=x']) assert.match(toCsv(['a'], [{ a: cell }]).split('\r\n')[1], /^"?'/, cell);
   const phone = await text('phone/index.html');
   assert.match(phone, /connect-src 'self'/);
-  assert.doesNotMatch(phone, /unsafe-inline|'unsafe-eval'|<script>|src="https?:/);
+  assert.doesNotMatch(phone, /unsafe-inline|'unsafe-eval'|<script>|src="https?:/i);
 });
 
 test('the build', async t => {

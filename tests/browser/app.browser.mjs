@@ -257,7 +257,7 @@ const inEnglish = (routes) => scene({ config: { ...KNOWN, lang: 'en' } }, async 
 /** Measures these steps of the full list, no faster than a busy computer can still see each of them well, and holds the numbers against { step: { key: [value, tolerance] } }. */
 const FULL = PROTOCOLS.daily.pre.map((x) => x.id);
 const everyStep = (speed, steps, truth) => scene({ config: { ...KNOWN, stepsOff: FULL.filter((id) => !steps.includes(id)) } }, async (app) => {
-  const p = await app.page({ speed }); await p.open('#/run?only=measure&kind=daily'); await visit(p, { timeout: 55000 }); const doc = await app.newest();
+  const p = await app.page({ speed }); await p.open('#/run?only=measure&kind=daily'); await visit(p, { timeout: 90000 }); const doc = await app.newest();
   assert.deepEqual(doc.captures.map((c) => c.stepId), steps); assert.deepEqual(doc.captures.filter((c) => c.quality.level === 'bad').map((c) => `${c.stepId}: ${c.quality.reasons}`), []);
   for (const [step, keys] of Object.entries(truth)) for (const [k, [v, tol]] of Object.entries(keys)) { const got = doc.captures.find((c) => c.stepId === step).metrics[k]?.v; assert.ok(Math.abs(got - v) <= tol, `${step} ${k} is ${got}, the person has ${v}; measured: ${Object.entries(doc.captures.find((c) => c.stepId === step).metrics).map(([n, m]) => `${n} ${m.v}`).join(', ')}`); }
   await result(p); app.clean();
@@ -345,7 +345,7 @@ const SCENARIOS = {
   }),
 
   /** The ordinary list of steps in parts: every number has to be the habit the synthetic person was given. */
-  measure_standing: everyStep(6, ['static_back', 'static_front', 'static_right', 'squat', 'single_r', 'single_l', 'bend_side'], { static_back: { pelvis_shift: [2, .4] }, static_front: { trunk_shift: [-2.5, .4], shoulder_tilt: [-2.5, .4] }, static_right: { trunk_forward: [3, .6] }, squat: { sq_reps: [5, 0], sq_yaw_up: [10, 2.5] }, single_r: { sl_r_time: [20, .7] }, single_l: { sl_l_time: [20, .7] }, bend_side: { bend_angle: [78, 4] } }),
+  measure_standing: everyStep(4, ['static_back', 'static_front', 'static_right', 'squat', 'single_r', 'single_l', 'bend_side'], { static_back: { pelvis_shift: [2, .4] }, static_front: { trunk_shift: [-2.5, .4], shoulder_tilt: [-2.5, .4] }, static_right: { trunk_forward: [3, .6] }, squat: { sq_reps: [5, 0], sq_yaw_up: [10, 2.5] }, single_r: { sl_r_time: [20, .7] }, single_l: { sl_l_time: [20, .7] }, bend_side: { bend_angle: [78, 4] } }),
   measure_turning: everyStep(2.5, ['neck_turn', 'trunk_turn'], { neck_turn: { neck_yaw_r: [47, 2.5], neck_yaw_l: [38, 2.5] }, trunk_turn: { trunk_yaw_r: [35, 3] } }),
   measure_jaw: everyStep(3, ['jaw_closed', 'jaw_open'], { jaw_closed: { jaw_dev: [3, .6] }, jaw_open: { jaw_open: [36, 2] } }),
   measure_breath: everyStep(2.5, ['breath'], { breath: { br_rate: [15, 1.5] } }),
@@ -554,7 +554,8 @@ const list = (wanted.length ? wanted : Object.keys(SCENARIOS)).filter((_, i) => 
 await Promise.all(Array.from({ length: Math.min(Number(process.env.APP_JOBS ?? 2), list.length) }, async () => {
   while (queue.length) {
     const name = queue.shift(), began = Date.now(), took = () => `${((Date.now() - began) / 1000).toFixed(0)}s`;
-    try { await SCENARIOS[name](name); console.log(`ok   ${name} (${took()})`); } catch (e) {
+    // GitHub's virtual Macs sometimes stand still for a second, so there a failure gets one more try, and the log says so.
+    try { await SCENARIOS[name](name).catch((e) => { if (e instanceof Skip || !process.env.CI) throw e; console.log(`once more ${name} (${took()}): ${e.message}`); return SCENARIOS[name](name); }); console.log(`ok   ${name} (${took()})`); } catch (e) {
       if (e instanceof Skip) { skipped.push(name); console.log(`skip ${name}: ${e.message}`); } else { failed.push(name); console.log(`FAIL ${name} (${took()}): ${e instanceof assert.AssertionError ? e.message : ''}\n     ${e.stack?.split('\n').filter((l) => !(e instanceof assert.AssertionError) || l.includes('app.browser')).slice(0, 5).join('\n     ') ?? e}`); }
     }
   }

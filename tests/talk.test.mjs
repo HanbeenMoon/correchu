@@ -8,7 +8,7 @@ import { fakeRunner } from '../server/talk/runner.mjs';
 import { LIMITS } from '../server/talk/prompts.mjs';
 import { changesFor, factLines, readPerson } from '../server/talk/facts.mjs';
 import { after, before } from '../server/talk/guard.mjs';
-import { library, search } from '../server/talk/library.mjs';
+import { library, onlyManner, partOf, plainly, search } from '../server/talk/library.mjs';
 import { modelRoutes } from '../server/models/routes.mjs';
 import { person, storeOf } from './talk-person.mjs';
 
@@ -134,6 +134,13 @@ test('in English a wish about the answer is told from a wish about the movement'
     ['Tell me how to make it easier', here, /^To make it easier/], ['Tell me about an easier version', here, /^To make it easier/], ['Tell me how to make the workout shorter', {}, /10 minutes/],
     ['How do I upload health data?', {}, /iPhone Health app/], ['Does my video go anywhere?', {}, /never leaves/], ['Do you upload my video?', {}, /never leaves/], ['Where can I watch a video of this?', here, /Watch a video/],
   ]) assert.match((await talk.ask({ question, about })).say, fits, question);
+});
+
+test('a question that repeats itself is read at once', () => {
+  for (const words of ['to me ', 'explain it to me ', 'a bit more ', 'more ', 'is this ', '좀 더 ', '쉽게 좀 ', '한번만 다시 ', '몇 번 ', '하지 말고 ', '아파 ', '밴드 없이 ', '목 ', ' ', '?', '1 ']) for (const [name, read] of Object.entries({ plainly, onlyManner, partOf, search, before })) {
+    const question = `explain ${words.repeat(400)}`.slice(0, LIMITS.question), began = performance.now(); read(question); const took = performance.now() - began;
+    assert.ok(took < 500, `${name} needs ${took.toFixed(0)} ms for a row of "${words}"`);
+  }
 });
 
 test('the question a screen suggests has an answer of its own', async () => {

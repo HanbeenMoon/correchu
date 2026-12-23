@@ -108,7 +108,7 @@ const PARTS = [
 ];
 /** "Say it simply", "shorter, please": about the answer, not about the movement or the plan. The question without such words. */
 export const plainly = (question) => question.replace(/(?:쉽게|쉬운 말로|짧게|길게|자세히|자세하게|간단히|간단하게|천천히)\s*(?=(?:(?:좀|더|다시|한 ?번만?)\s*)*(?:말|설명|알려|풀어|얘기|이야기|답|가르쳐|요약|정리))/g, '')
-  .replace(/\b(?:explain|tell|say|describe|put|answer)\b((?:\s+(?:it|this|that|me|us|to|to me))*)\s+(?:more\s+|a (?:bit|little)\s+)*(?:simply|simpler|easier|shorter|briefly|in short|in (?:simple|simpler|plain) (?:words|terms|language))\b/gi, 'explain$1');
+  .replace(/\b(?:explain|tell|say|describe|put|answer)\b((?:\s+(?:it|this|that|me|us|to))*)\s+(?:more\s+|a (?:bit|little)\s+)*(?:simply|simpler|easier|shorter|briefly|in short|in (?:simple|simpler|plain) (?:words|terms|language))\b/gi, 'explain$1');
 /** "짧게 설명해 줘", "explain it more simply": how to say it, and nothing about what. */
 export const onlyManner = (question) => plainly(question) !== question && !words(plainly(question).replace(/설명|말씀|말|요약|정리|얘기|이야기|가르쳐|풀어|답|부탁|다시|\b(?:again|could|would|to)\b/gi, ' ')).some((w) => !EMPTY.test(w) && !/^(?:해|해주|해줘|해주세|하|드려|요)$/.test(w));
 export const partOf = (asked) => { const question = plainly(asked); return PARTS.find(([, pattern]) => pattern.test(question))?.[0] ?? null; };
