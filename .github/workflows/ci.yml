@@ -37,6 +37,11 @@ jobs:
       - run: npm run build:mac
       - run: dist/mac/arm64/Juchu-darwin-arm64/Juchu.app/Contents/MacOS/Juchu --self-test
         timeout-minutes: 2
+      - name: The disk image holds the same app
+        run: |
+          hdiutil attach -nobrowse -readonly -mountpoint /tmp/juchu-image dist/mac/arm64/juchu-mac-arm64.dmg
+          diff -r /tmp/juchu-image/Juchu.app dist/mac/arm64/Juchu-darwin-arm64/Juchu.app
+          hdiutil detach /tmp/juchu-image
   # The pages are drawn in 3D and Linux runners have no graphics card, so the real browser runs on the Mac ones, in parts. A private copy pays ten times for these minutes.
   browser:
     if: ${{ !github.event.repository.private }}
