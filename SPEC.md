@@ -13,7 +13,7 @@
 9. 모델 내려받기는 선택이에요. 멈출지 같은 안전 판단은 모델이 아니라 고정 규칙이 정해요.
 10. 파일 형식과 서버 경로는 [docs/CONTRACTS.md](docs/CONTRACTS.md), 근거는 [RESEARCH.md](RESEARCH.md)에 있어요.
 
-Version 2.0.0. Formats and routes: [docs/CONTRACTS.md](docs/CONTRACTS.md). Evidence: [RESEARCH.md](RESEARCH.md). Privacy: [PRIVACY.md](PRIVACY.md). Words and contributing: [CONTRIBUTING.md](CONTRIBUTING.md).
+Version 2.1.0. Formats and routes: [docs/CONTRACTS.md](docs/CONTRACTS.md). Evidence: [RESEARCH.md](RESEARCH.md). Privacy: [PRIVACY.md](PRIVACY.md). Words and contributing: [CONTRIBUTING.md](CONTRIBUTING.md).
 Tables between `table:` marks are generated from the code by `node docs/make-tables.mjs`; do not edit them by hand.
 
 ## 1. What it is, and is not
@@ -211,7 +211,7 @@ The model never changes a setting and never decides when to stop. On a result sc
 
 ## 11. The figure and the pose format
 
-A 3D body (`web/figure/body.bin`, built by `tools/body/`) drawn with plain WebGL2 by `web/figure/index.mjs`: `showFigure(canvas, options)`. A movement in `web/figure/moves/` (`stand`, `seated`, `floor`, with shared `base` poses) has the same id as its exercise: a view, body parts in focus, named `poses`, timed `steps`, things around it, and `wrong`, the usual mistake shown as a ghost. A pose is plain numbers: degrees, metres, directions `[own left, up, front]`; the format is described at the top of `web/figure/pose.mjs`. `measured.mjs` poses the figure with a person's own values. `node tools/figure/checks.mjs <id>` checks that a movement is physically possible.
+A 3D body (`web/figure/body.bin`, built by `tools/body/`) drawn with plain WebGL2 by `web/figure/index.mjs`: `showFigure(canvas, options)`. Its T-shirt and shorts are painted by the shader (`wear` in `web/figure/view.mjs`). A movement in `web/figure/moves/` (`stand`, `seated`, `floor`, with shared `base` poses) has the same id as its exercise: a view, body parts in focus, named `poses`, timed `steps`, things around it, and `wrong`, the usual mistake shown as a ghost. A pose is plain numbers: degrees, metres, directions `[own left, up, front]`; the format is described at the top of `web/figure/pose.mjs`. `measured.mjs` poses the figure with a person's own values. `node tools/figure/checks.mjs <id>` checks that a movement is physically possible.
 
 ## 12. Words and languages
 

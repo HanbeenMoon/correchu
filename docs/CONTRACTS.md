@@ -157,7 +157,7 @@ The store writes each document to a temporary file and renames it.
 
 ```js
 { "schema": 1, "id": "…", "kind": "daily", "protocol": "glance", "date": "2030-01-31", "startedAt": 0, "endedAt": 0, "tz": "…",
-  "app": { "version": "2.0.0", "model": "pose_full", "delegate": "GPU" },
+  "app": { "version": "2.1.0", "model": "pose_full", "delegate": "GPU" },
   "env": { "place": "", "cameraLabel": "", "secondCamera": "", "light": null, "frame": {"w": 1920, "h": 1080}, "setupCheck": {} },
   "scores": { "pre": { "pain": 0, "places": [], "goals": [{ "text": "…", "v": 5 }] }, "post": { "pain": 0, "places": [] } },
   "captures": [], "exercises": [], "events": [{ "t": 0, "type": "redflag", "detail": "dizzy" }], "notes": "",
