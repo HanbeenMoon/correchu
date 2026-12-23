@@ -1,0 +1,155 @@
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, powerMonitor, powerSaveBlocker, protocol, screen, session, shell, systemPreferences } from 'electron';
+import { mkdtempSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { BRAND } from '../shared/brand.mjs';
+import { pickLang, setLang, t } from '../shared/i18n.mjs';
+import { createApp } from '../server/app.mjs';
+import { defaultDataDir, shellFolder } from '../server/config.mjs';
+import { createServices } from '../server/services.mjs';
+import { getHardware } from '../server/models/hardware.mjs';
+import { attachPermissions, authorizedFrame, openPrivacySettings } from './permissions.mjs';
+import { attachProtocol, debuggingAllowed, guardContents, launchAllowed, origin, scheme } from './protocol.mjs';
+import { askBeforeLeaving, openWindow, outliveWindow, watchCover } from './window.mjs';
+import { installMenu } from './menu.mjs';
+import { createUpdates } from './updates.mjs';
+
+const hidden = process.argv.includes('--self-test');
+const extended = hidden && !app.isPackaged && process.env.JUCHU_SELF_TEST === '1';
+
+if (!launchAllowed({ packaged: app.isPackaged, argv: process.argv }) ||
+    !debuggingAllowed({ packaged: app.isPackaged, selfTest: extended, commandLine: app.commandLine })) {
+  app.exit(1);
+} else {
+  // Electron emits ready after the main module finishes evaluating.
+  void launch().catch(async error => {
+    if (hidden) console.error(error.stack ?? error.message);
+    else {
+      await speak(null);
+      dialog.showErrorBox(t`앱을 시작할 수 없어요.`, t(error.message) + '\n\n' + t`컴퓨터를 껐다 켠 뒤 다시 열어 보세요.`);
+    }
+    app.exit(1);
+  });
+}
+
+async function speak(lang) {
+  const { default: EN } = await import('../shared/en.mjs');
+  setLang(pickLang(lang, app.getLocale()), EN);
+}
+
+async function launch() {
+  app.enableSandbox();
+  app.setName(BRAND.nameEn);
+  protocol.registerSchemesAsPrivileged([scheme]);
+  let temporary;
+  if (hidden) {
+    temporary = mkdtempSync(join(tmpdir(), BRAND.id + '-self-test-'));
+    app.setPath('userData', temporary);
+    if (process.platform === 'darwin') app.setActivationPolicy('accessory');
+    app.dock?.hide();
+  } else app.setPath('userData', join(defaultDataDir(), shellFolder)); // the browser's own files, apart from the person's
+  if (extended) {
+    app.commandLine.appendSwitch('use-fake-device-for-media-stream');
+    app.commandLine.appendSwitch('use-fake-ui-for-media-stream');
+  }
+  if (!app.requestSingleInstanceLock()) {
+    if (temporary) await rm(temporary, { recursive: true, force: true });
+    app.exit(0);
+    return;
+  }
+
+  let handler, opened, blocker, show, cleaned = false, closing;
+  const keepAwake = on => {
+    if (on === true && blocker === undefined) blocker = powerSaveBlocker.start('prevent-display-sleep');
+    if (on === false && blocker !== undefined) {
+      powerSaveBlocker.stop(blocker);
+      blocker = undefined;
+    }
+    return blocker !== undefined;
+  };
+  async function close() {
+    keepAwake(false);
+    await opened?.save();
+    await handler?.close();
+    if (temporary) await rm(temporary, { recursive: true, force: true, maxRetries: 3 });
+  }
+  // Only when the window is gone: a page that is asked first and stays open still needs its server.
+  app.on('will-quit', event => {
+    if (cleaned) return;
+    event.preventDefault();
+    closing ??= close().then(() => {
+      cleaned = true;
+      app.quit();
+    }, () => app.exit(1));
+  });
+  app.on('window-all-closed', () => app.quit());
+  app.on('second-instance', () => show?.());
+  app.on('web-contents-created', (_event, contents) => guardContents(contents));
+
+  try {
+    await app.whenReady();
+    if (hidden) console.log('Electron ready.');
+    const dataDir = temporary ? join(temporary, 'data') : defaultDataDir();
+    handler = await createApp({
+      dataDir, createServices,
+      os: hidden ? {} : { openPath: shell.openPath, openExternal: shell.openExternal, hardware: () => getHardware(dataDir) },
+      log: process.env.JUCHU_LOG === '1' ? console.log : undefined,
+    });
+    if (hidden) console.log('Local services ready.');
+    attachProtocol(session.defaultSession, handler);
+    attachPermissions(session.defaultSession);
+    await session.defaultSession.setProxy({ mode: 'fixed_servers', proxyRules: 'http://127.0.0.1:9' }); // with the policy below: WebRTC does not pass onBeforeRequest
+    opened = await openWindow({ BrowserWindow, nativeTheme, screen, packaged: app.isPackaged, version: app.getVersion(), dataDir, hidden });
+    const { window } = opened;
+    window.webContents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp');
+    window.once('closed', () => keepAwake(false));
+    window.webContents.on('render-process-gone', () => keepAwake(false));
+    const answer = { leave: false }; // of the self-test
+    const ask = hidden ? async () => answer.leave : async () => (await dialog.showMessageBox(window, {
+      type: 'question', message: t`여기서 끝낼까요?`, detail: t`지금까지 한 것은 저장돼 있어요.`, buttons: [t`끝내기`, t`계속하기`], defaultId: 1, cancelId: 1,
+    })).response === 0;
+    askBeforeLeaving({ window, ask, leave: () => opened.save().then(() => window.destroy()) });
+    if (!hidden) show = outliveWindow({ app, window, ask, powerMonitor, powerSaveBlocker, loading: handler.loading });
+    watchCover({ window, powerMonitor, tell: covered => { if (!window.isDestroyed()) window.webContents.send('shell:covered', covered); } });
+
+    const updates = createUpdates({ file: join(dataDir, 'update.json'), current: app.getVersion() });
+    const licences = app.isPackaged ? join(process.resourcesPath, 'legal') : join(app.getAppPath(), 'licenses');
+    const menu = () => installMenu(Menu, () => { void window.webContents.executeJavaScript("location.hash = '#/settings'"); });
+    const actions = {
+      keepAwake: on => typeof on === 'boolean' && keepAwake(on),
+      cameraStatus: () => process.platform === 'darwin' ? systemPreferences.getMediaAccessStatus('camera') : 'unknown',
+      askCamera: () => process.platform !== 'darwin' || systemPreferences.askForMediaAccess('camera'),
+      openPrivacySettings: kind => openPrivacySettings(shell, kind),
+      checkForUpdate: updates.checkNow,
+      updateState: updates.state,
+      openLicences: () => shell.openPath(licences).then(error => !error),
+      setLang: async lang => { await speak(lang); menu(); return true; },
+    };
+    for (const [name, action] of Object.entries(actions)) {
+      ipcMain.handle('shell:' + name, (event, ...args) => {
+        if (!authorizedFrame(event, window)) throw new Error('여기서는 열 수 없어요.');
+        return action(...args);
+      });
+    }
+
+    if (hidden) {
+      const { selfTest } = await import('./selftest.mjs');
+      await selfTest({ window, extended, answer });
+      console.log('Self-test passed.');
+      if (!extended) window.destroy();
+      app.quit();
+      return;
+    }
+    const settings = await handler.fetch(new Request(origin + '/api/config')).then(result => result.json());
+    await speak(settings.lang);
+    menu();
+    // Before the page loads, so that its first question about updates waits for this check.
+    void updates.atStart(settings.checkUpdates).catch(() => {});
+    await window.loadURL(origin + '/');
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
+

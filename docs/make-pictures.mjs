@@ -1,0 +1,64 @@
+// Makes the pictures of the README and of the landing page out of the real app, with example records and the app's 3D figure in front of the camera:
+// node docs/make-pictures.mjs [today session move body app-light app-dark app-en-light app-en-dark]   `session` needs a graphics card.
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { startServer } from '../server/server.mjs';
+import { addDays } from '../shared/plan.mjs';
+import { launch } from '../tests/browser/cdp.mjs';
+
+const out = new URL('./images/', import.meta.url).pathname, site = new URL('../site/', import.meta.url).pathname, wanted = process.argv.slice(2), args = process.env.APP_CHROME_ARGS?.split(' ') ?? [];
+const wait = (ms) => new Promise((r) => setTimeout(r, ms)), day = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const config = { welcomed: true, heightCm: 175, length: 15, level: 1, levelAsked: addDays(day, -2), measure: 'glance', care: ['neck', 'back', 'hip'], gear: ['chair', 'towel', 'cushion', 'band'], safety: { at: '2026-01-01T00:00:00.000Z', flags: [], asked: false } };
+
+/** Three weeks of an invented person who trains most days and stands a little straighter at the end. */
+async function records(put) {
+  for (const n of [21, 20, 18, 17, 15, 14, 12, 10, 9, 7, 6, 4, 3, 2, 1]) {
+    const date = addDays(day, -n), at = Date.parse(`${date}T08:00:00`), k = n / 21, jitter = Math.sin(n * 2.3) * .25;
+    const v = { pelvis_shift: .6 + 1.4 * k + jitter, trunk_shift: -.5 - 1.1 * k - jitter, head_shift: .4 + .7 * k, shoulder_tilt: -.7 - 1.1 * k + jitter * .5, pelvis_tilt: .5 + .8 * k };
+    const at0 = (d) => Object.fromEntries(Object.entries(v).map(([id, x]) => [id, { v: x + Math.sign(x) * d, q: 'ok' }]));
+    const take = (phase, i, d) => ({ id: `c0${i}`, stepId: 'static_front', phase, repeat: 1, view: 'front', source: 'main', startedAt: at + i * 1000, metrics: Object.fromEntries(Object.entries(at0(d)).map(([id, x]) => [id, { ...x, sd: .2, n: 80 }])) });
+    const done = { exerciseId: 'tall_stand', side: 'none', durationMs: 60000, cues: 0, holds: 0, cut: 0, inBandPct: 88, pain: null, stopped: false, reason: '', tracked: true, usual: {} };
+    await put(`/api/sessions/example-${date}`, { schema: 1, id: `example-${date}`, kind: 'daily', protocol: 'glance', date, startedAt: at, endedAt: at + 900000, tz: 'Asia/Seoul', env: { place: '' }, scores: { pre: { pain: 3, places: ['neck'] }, post: { pain: 2, places: [] } },
+      captures: [take('pre', 1, .6), take('post', 2, 0)], exercises: [{ ...done, id: 'e01', startedAt: at, sets: 1, reps: 0, cues: [], holds: [], rules: [], series: false }], events: [], notes: '',
+      summary: { metrics: { pre: at0(.6), post: at0(0), single: {} }, repeats: {}, scores: { pre: { pain: 3 }, post: { pain: 2 } }, exercises: [done], flags: [], durationMin: 15 } });
+  }
+  await put(`/api/reactions/${day}`, { schema: 1, date: day, forSession: `example-${addDays(day, -1)}`, at: new Date().toISOString(), worse: 'same', numb: false, weak: false });
+}
+
+const dataDir = await mkdtemp(join(tmpdir(), 'pictures-')), server = await startServer({ port: 0, dataDir }), base = server.urls.main.replace(/\/$/, '');
+const chrome = await launch({ args, width: 1280, height: 820 });
+try {
+  const put = async (path, body) => { const r = await fetch(base + path, { method: 'PUT', headers: { 'X-App': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) throw new Error(`${path}: ${r.status} ${await r.text()}`); };
+  await put('/api/config', config); await records(put); await mkdir(out, { recursive: true });
+  const page = async (hash, { actor, scheme } = {}) => { const p = await chrome.newPage(null, { w: 1280, h: 820 }); if (actor) await p.send('Page.addScriptToEvaluateOnNewDocument', { source: await readFile(new URL('../tests/browser/actor.js', import.meta.url), 'utf8') }); if (scheme) await p.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] }); await p.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 820, deviceScaleFactor: 2, mobile: false }); await p.goto(`${base}/${hash}`); return p; };
+  const until = async (p, when, ms = 40000) => { for (const end = Date.now() + ms; Date.now() < end; await wait(60)) if (await p.eval(when)) return; throw new Error(`never: ${when}`); };
+  /** The figure's shape has arrived and every canvas had time to draw it and to come to rest. */
+  const drawn = async (p) => { await until(p, `performance.getEntriesByType('resource').some((r) => /body\\.bin/.test(r.name) && r.responseEnd > 0)`); await wait(4500); };
+  const today = async (scheme) => { const p = await page('#/', { scheme }); await drawn(p); return p; };
+  const SHOTS = {
+    today: () => today(),
+    async session() { // the figure lets a knee fall inwards, and the stage has just said so
+      const p = await page('#/run?only=box_squat', { actor: true }); await p.waitFor('globalThis.actor'); await p.eval('void (actor.wrong = true)');
+      const go = `(() => { for (const b of document.querySelectorAll('.stage button.main, .question button')) if (b.offsetParent && /^(시작|바로 하기|건너뛰고 시작|0)$/.test(b.textContent.trim())) b.click(); const cue = document.querySelector('.st-cue'); return /^[2-5] \\/ /.test(document.querySelector('.st-big')?.textContent ?? '') && Boolean(cue?.offsetParent && !cue.hidden && cue.dataset.tone !== 'good' && cue.textContent.trim()); })()`;
+      for (const end = Date.now() + 240000; !await p.eval(go); await wait(60)) if (Date.now() > end) throw new Error(`the movement never began: ${await p.eval('document.body.innerText.slice(0, 300)')}`);
+      await wait(500); return p;
+    },
+    async move() { const p = await page('#/moves/box_squat'); await drawn(p); return p; },
+    async body() { const p = await page('#/body'); await drawn(p); await wait(2500); return p; },
+    'app-light': () => today('light'), 'app-dark': () => today('dark'), 'app-en-light': () => today('light'), 'app-en-dark': () => today('dark'),
+  };
+  const asked = (n) => !wanted.length || wanted.includes(n), save = async (n) => {
+    const p = await SHOTS[n]();
+    if (n.startsWith('app-')) { // the landing page: smaller, and as WebP
+      await p.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 820, deviceScaleFactor: 1.5, mobile: false }); await wait(1200);
+      const { data } = await p.send('Page.captureScreenshot', { format: 'webp', quality: 88 }); await writeFile(join(site, `${n}.webp`), Buffer.from(data, 'base64'));
+    } else await p.screenshot(join(out, `${n}.png`));
+    console.log(n, p.errors.join(' ')); await p.close();
+  };
+  // The settings belong to the server, so pictures with other settings come one group after the other.
+  for (const [lang, look, names] of [['ko', 'light', ['today', 'session', 'move', 'body']], ['ko', null, ['app-light', 'app-dark']], ['en', null, ['app-en-light', 'app-en-dark']]]) {
+    const now = names.filter(asked); if (!now.length) continue;
+    await put('/api/config', { ...config, lang, look }); await Promise.all(now.map(save));
+  }
+} finally { await chrome.close(); await server.close(); await rm(dataDir, { recursive: true, force: true }); }

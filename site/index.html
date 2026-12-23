@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>주추 Juchu, 보고 따라 하는 집 운동</title>
+<meta name="description" content="맥 카메라로 내 움직임을 보며 운동을 따라 하고, 전후 모습을 스스로 비교해 보는 생활 운동·자세 습관 도우미. A home exercise and posture-habit companion for the Mac. Free and open source.">
+<meta name="theme-color" content="#e9ecea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121517" media="(prefers-color-scheme: dark)">
+<meta name="referrer" content="no-referrer">
+<meta property="og:type" content="website">
+<meta property="og:title" content="주추 Juchu">
+<meta property="og:description" content="맥 카메라로 내 움직임을 보며 운동을 따라 하고, 전후 모습을 스스로 비교해 보는 생활 운동·자세 습관 도우미. A home exercise and posture-habit companion for the Mac. Free and open source.">
+<meta property="og:url" content="https://hanbeenmoon.github.io/juchu/">
+<meta property="og:image" content="https://hanbeenmoon.github.io/juchu/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://hanbeenmoon.github.io/juchu/">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="vendor/fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="web/css/tokens.css">
+<link rel="stylesheet" href="site.css">
+<script src="lang.js"></script>
+<script type="module" src="site.js"></script>
+</head>
+<body>
+<a class="skip" href="#top"><span lang="ko">본문으로</span><span lang="en">Skip to content</span></a>
+<header class="bar">
+  <a class="brand" href="#top"><span lang="ko">주추</span><span lang="en">Juchu</span></a>
+  <nav aria-label="Juchu">
+    <a href="#moves"><span lang="ko">동작</span><span lang="en">Moves</span></a>
+    <a href="#private"><span lang="ko">내 맥 안에서</span><span lang="en">Privacy</span></a>
+    <a href="#install"><span lang="ko">설치</span><span lang="en">Install</span></a>
+    <span class="langs"><button type="button" data-lang="ko" lang="ko">한국어</button><button type="button" data-lang="en" lang="en">English</button></span>
+  </nav>
+</header>
+<main id="top">
+  <div class="story">
+    <div class="stage" id="stage">
+      <picture class="still"><source srcset="story-dark.webp" media="(prefers-color-scheme: dark)"><img src="story-light.webp" width="900" height="1340" alt="의자 옆에 똑바로 선 3D 몸과, 머리 위에서 내려온 주황색 다림줄" data-alt-en="A 3D body standing tall beside a stool, with a vermilion plumb line coming down from above" decoding="async"></picture>
+      <canvas aria-hidden="true"></canvas>
+      <p class="say" aria-hidden="true"><span class="say-fix"><span lang="ko">왼쪽으로<br>세우기</span><span lang="en">Upright,<br>to your left</span></span><span class="say-good"><span lang="ko">좋아요</span><span lang="en">Good</span></span></p>
+      <p class="stage-name" aria-live="polite"></p>
+      <button type="button" class="pull" role="slider" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10l4-4 4 4M8 14l4 4 4-4"/></svg></button>
+    </div>
+    <section class="hero" data-chapter="hero">
+      <h1><span lang="ko">보고 따라 하는<br>집 운동</span><span lang="en">Home exercise<br>you can follow</span></h1>
+      <p class="lead"><span lang="ko">카메라로 내 움직임을 보며 운동을 따라 하고, 전후 모습을 스스로 비교해 보는 생활 운동·자세 습관 도우미예요.</span><span lang="en">A home exercise and posture-habit companion: it shows each move, talks you through it, and lets you compare your own before and after.</span></p>
+      <div class="acts"><a class="btn main" href="https://github.com/HanbeenMoon/juchu/releases/latest"><span lang="ko">맥용 내려받기</span><span lang="en">Download for Mac</span></a><a class="quiet" href="https://github.com/HanbeenMoon/juchu"><span lang="ko">소스 코드</span><span lang="en">Source code</span></a></div>
+      <p class="note"><span lang="ko">무료예요. Apple 실리콘 맥, macOS 13 이상에서 써요.</span><span lang="en">Free. For Macs with Apple silicon, macOS 13 or later.</span></p>
+    </section>
+    <section class="chapter" data-chapter="show"><div class="pin">
+      <h2><span lang="ko">말보다 몸으로<br>보여 줘요</span><span lang="en">See how<br>each move goes</span></h2>
+      <ol class="beats">
+        <li><span lang="ko">3초 동안 천천히 앉아요</span><span lang="en">Sit down slowly, counting to three</span></li>
+        <li><span lang="ko">엉덩이가 의자에 살짝 닿으면</span><span lang="en">When you just touch the seat</span></li>
+        <li><span lang="ko">두 발로 고르게 밀며 서요</span><span lang="en">push evenly through both feet and stand</span></li>
+      </ol>
+    </div></section>
+    <section class="chapter" data-chapter="watch"><div class="pin">
+      <h2><span lang="ko">카메라가 보고<br>한마디만 해요</span><span lang="en">It watches and<br>says one thing</span></h2>
+      <p class="text"><span lang="ko">맥에서 두세 걸음 떨어져 서면, 카메라가 움직임을 따라가요. 몸이 기울면 짧은 말 하나로 알려 주고, 돌아오면 조용해져요. 보이지 않는 것은 아는 척하지 않아요.</span><span lang="en">Stand a few steps from your Mac and the camera follows your movement. If you lean, you hear one short cue. When you are back, it goes quiet. What it cannot see, it does not guess.</span></p>
+    </div></section>
+    <section class="moves" id="moves" data-chapter="moves"><div class="hold">
+      <h2><span lang="ko">동작 스물다섯 가지</span><span lang="en">Twenty-five moves</span></h2>
+      <p class="text"><span lang="ko">서서, 앉아서, 매트에서 해요. 의자 하나로 시작할 수 있고, 밴드와 폼롤러는 있으면 써요.</span><span lang="en">Standing, sitting and on a mat. A chair is enough to start; a band and a foam roller are there if you have them.</span></p>
+      <ul class="wall">
+          <li><button type="button" class="move" data-move="tall_stand" aria-pressed="false"><picture><source srcset="m-tall_stand-dark.webp" media="(prefers-color-scheme: dark)"><img src="m-tall_stand-light.webp" width="400" height="400" alt="" loading="lazy" decoding="async"></picture><span class="move-name"><span lang="ko">키 크게 서기</span><span lang="en">Stand tall</span></span></button></li>
+          <li><button type="button" class="move" data-move="pelvis_center" aria-pressed="false"><picture><source srcset="m-pelvis_center-dark.webp" media="(prefers-color-scheme: dark)"><img src="m-pelvis_center-light.webp" width="400" height="400" alt="" loading="lazy" decoding="async"></picture><span class="move-name"><span lang="ko">골반 가운데로 옮기기</span><span lang="en">Hips to the middle</span></span></button></li>
+          <li><button type="button" class="move" data-move="box_squat" aria-pressed="false"><picture><source srcset="m-box_squat-dark.webp" media="(prefers-color-scheme: dark)"><img src="m-box_squat-light.webp" width="400" height="400" alt="" loading="lazy" decoding="async"></picture><span class="move-name"><span lang="ko">의자 앉았다 서기</span><span lang="en">Sit to stand</span></span></button></li>
+          <li><button type="button" class="move" data-move="hip_hinge" aria-pressed="false"><picture><source srcset="m-hip_hinge-dark.webp" media="(prefers-color-scheme: dark)"><img src="m-hip_hinge-light.webp" width="400" height="400" alt="" loading="lazy" decoding="async"></picture><span class="move-name"><span lang="ko">엉덩이 뒤로 접기</span><span lang="en">Hip hinge</span></span></button></li>
+          <li><button type="button" class="move" data-move="one_leg" aria-pressed="false"><picture><source srcset="m-one_leg-dark.webp" media="(prefers-color-scheme: dark)"><img src="m-one_leg-light.webp" width="400" height="400" alt="" loading="lazy" decoding="async"></picture><span class="move-name"><span lang="ko">한발로 서기</span><span lang="en">Stand on one leg</span></span></button></li>
+          <li><button type="button" class="move" data-move="arm_raise" aria-pressed="false"><picture><source srcset="m-arm_raise-dark.webp" media="(prefers-color-scheme: dark)"><img src="m-arm_raise-light.webp" width="400" height="400" alt="" loading="lazy" decoding="async"></picture><span class="move-name"><span lang="ko">두 팔 머리 위로 올리기</span><span lang="en">Arms overhead</span></span></button></li>
+          <li><button type="button" class="move" data-move="band_w" aria-pressed="false"><picture><source srcset="m-band_w-dark.webp" media="(prefers-color-scheme: dark)"><img src="m-band_w-light.webp" width="400" height="400" alt="" loading="lazy" decoding="async"></picture><span class="move-name"><span lang="ko">밴드로 팔 바깥으로 벌리기</span><span lang="en">Band rotation</span></span></button></li>
+          <li><button type="button" class="move" data-move="half_kneel_front" aria-pressed="false"><picture><source srcset="m-half_kneel_front-dark.webp" media="(prefers-color-scheme: dark)"><img src="m-half_kneel_front-light.webp" width="400" height="400" alt="" loading="lazy" decoding="async"></picture><span class="move-name"><span lang="ko">반무릎으로 앞 골반 늘리기</span><span lang="en">Front hip stretch</span></span></button></li>
+          <li><button type="button" class="move" data-move="neck_turn" aria-pressed="false"><picture><source srcset="m-neck_turn-dark.webp" media="(prefers-color-scheme: dark)"><img src="m-neck_turn-light.webp" width="400" height="400" alt="" loading="lazy" decoding="async"></picture><span class="move-name"><span lang="ko">앉아 고개 돌리기</span><span lang="en">Seated neck turn</span></span></button></li>
+          <li><button type="button" class="move" data-move="trunk_turn" aria-pressed="false"><picture><source srcset="m-trunk_turn-dark.webp" media="(prefers-color-scheme: dark)"><img src="m-trunk_turn-light.webp" width="400" height="400" alt="" loading="lazy" decoding="async"></picture><span class="move-name"><span lang="ko">앉아 몸통 돌리기</span><span lang="en">Seated trunk turn</span></span></button></li>
+          <li><button type="button" class="move" data-move="breath_seated" aria-pressed="false"><picture><source srcset="m-breath_seated-dark.webp" media="(prefers-color-scheme: dark)"><img src="m-breath_seated-light.webp" width="400" height="400" alt="" loading="lazy" decoding="async"></picture><span class="move-name"><span lang="ko">앉아 조용히 숨쉬기</span><span lang="en">Seated breathing</span></span></button></li>
+          <li><button type="button" class="move" data-move="shoulder_down" aria-pressed="false"><picture><source srcset="m-shoulder_down-dark.webp" media="(prefers-color-scheme: dark)"><img src="m-shoulder_down-light.webp" width="400" height="400" alt="" loading="lazy" decoding="async"></picture><span class="move-name"><span lang="ko">어깨 내리고 고개 세우기</span><span lang="en">Shoulders down</span></span></button></li>
+          <li><button type="button" class="move" data-move="jaw_straight" aria-pressed="false"><picture><source srcset="m-jaw_straight-dark.webp" media="(prefers-color-scheme: dark)"><img src="m-jaw_straight-light.webp" width="400" height="400" alt="" loading="lazy" decoding="async"></picture><span class="move-name"><span lang="ko">턱 곧게 벌리기</span><span lang="en">Jaw opening</span></span></button></li>
+          <li><button type="button" class="move" data-move="band_row" aria-pressed="false"><picture><source srcset="m-band_row-dark.webp" media="(prefers-color-scheme: dark)"><img src="m-band_row-light.webp" width="400" height="400" alt="" loading="lazy" decoding="async"></picture><span class="move-name"><span lang="ko">앉아 밴드 당기기</span><span lang="en">Seated band row</span></span></button></li>
+          <li><button type="button" class="move" data-move="bird_dog" aria-pressed="false"><picture><source srcset="m-bird_dog-dark.webp" media="(prefers-color-scheme: dark)"><img src="m-bird_dog-light.webp" width="400" height="400" alt="" loading="lazy" decoding="async"></picture><span class="move-name"><span lang="ko">네발로 팔다리 뻗기</span><span lang="en">Bird dog</span></span></button></li>
+          <li><button type="button" class="move" data-move="side_plank" aria-pressed="false"><picture><source srcset="m-side_plank-dark.webp" media="(prefers-color-scheme: dark)"><img src="m-side_plank-light.webp" width="400" height="400" alt="" loading="lazy" decoding="async"></picture><span class="move-name"><span lang="ko">무릎 대고 옆으로 버티기</span><span lang="en">Knee side plank</span></span></button></li>
+          <li><button type="button" class="move" data-move="dead_bug" aria-pressed="false"><picture><source srcset="m-dead_bug-dark.webp" media="(prefers-color-scheme: dark)"><img src="m-dead_bug-light.webp" width="400" height="400" alt="" loading="lazy" decoding="async"></picture><span class="move-name"><span lang="ko">누워 팔다리 뻗기</span><span lang="en">Dead bug</span></span></button></li>
+          <li><button type="button" class="move" data-move="glute_bridge" aria-pressed="false"><picture><source srcset="m-glute_bridge-dark.webp" media="(prefers-color-scheme: dark)"><img src="m-glute_bridge-light.webp" width="400" height="400" alt="" loading="lazy" decoding="async"></picture><span class="move-name"><span lang="ko">누워 엉덩이 들기</span><span lang="en">Glute bridge</span></span></button></li>
+          <li><button type="button" class="move" data-move="child_reach" aria-pressed="false"><picture><source srcset="m-child_reach-dark.webp" media="(prefers-color-scheme: dark)"><img src="m-child_reach-light.webp" width="400" height="400" alt="" loading="lazy" decoding="async"></picture><span class="move-name"><span lang="ko">무릎 꿇고 팔 뻗어 엎드리기</span><span lang="en">Kneeling reach</span></span></button></li>
+          <li><button type="button" class="move" data-move="open_book" aria-pressed="false"><picture><source srcset="m-open_book-dark.webp" media="(prefers-color-scheme: dark)"><img src="m-open_book-light.webp" width="400" height="400" alt="" loading="lazy" decoding="async"></picture><span class="move-name"><span lang="ko">옆으로 누워 가슴 열기</span><span lang="en">Open book</span></span></button></li>
+          <li><button type="button" class="move" data-move="chin_nod" aria-pressed="false"><picture><source srcset="m-chin_nod-dark.webp" media="(prefers-color-scheme: dark)"><img src="m-chin_nod-light.webp" width="400" height="400" alt="" loading="lazy" decoding="async"></picture><span class="move-name"><span lang="ko">누워 턱 살짝 끄덕이기</span><span lang="en">Lying chin nod</span></span></button></li>
+          <li><button type="button" class="move" data-move="roller_chest" aria-pressed="false"><picture><source srcset="m-roller_chest-dark.webp" media="(prefers-color-scheme: dark)"><img src="m-roller_chest-light.webp" width="400" height="400" alt="" loading="lazy" decoding="async"></picture><span class="move-name"><span lang="ko">폼롤러 위 가슴 펴기</span><span lang="en">Roller stretch</span></span></button></li>
+          <li><button type="button" class="move" data-move="breath_lying" aria-pressed="false"><picture><source srcset="m-breath_lying-dark.webp" media="(prefers-color-scheme: dark)"><img src="m-breath_lying-light.webp" width="400" height="400" alt="" loading="lazy" decoding="async"></picture><span class="move-name"><span lang="ko">누워 숨쉬기</span><span lang="en">Lying breathing</span></span></button></li>
+          <li><button type="button" class="move" data-move="breath_rock" aria-pressed="false"><picture><source srcset="m-breath_rock-dark.webp" media="(prefers-color-scheme: dark)"><img src="m-breath_rock-light.webp" width="400" height="400" alt="" loading="lazy" decoding="async"></picture><span class="move-name"><span lang="ko">누워 숨에 맞춰 허리 움직이기</span><span lang="en">Rocking breath</span></span></button></li>
+          <li><button type="button" class="move" data-move="knee_pushup_plus" aria-pressed="false"><picture><source srcset="m-knee_pushup_plus-dark.webp" media="(prefers-color-scheme: dark)"><img src="m-knee_pushup_plus-light.webp" width="400" height="400" alt="" loading="lazy" decoding="async"></picture><span class="move-name"><span lang="ko">무릎 대고 팔굽혀펴기 더 밀기</span><span lang="en">Knee push-up plus</span></span></button></li>
+      </ul>
+    </div></section>
+  </div>
+
+  <section class="compare" id="compare">
+    <div class="compare-words">
+      <h2><span lang="ko">전과 후를<br>나란히 봐요</span><span lang="en">Before and after,<br>side by side</span></h2>
+      <p class="text"><span lang="ko">전과 후에 잰 내 자세를 3D 몸으로 만들어 같은 줄 옆에 놓아요. 달라졌을 수도, 그대로일 수도 있어요. 점수를 매기지 않으니 직접 보면 돼요.</span><span lang="en">A 3D body takes the posture measured before and the one measured after, beside the same line. Something may have changed, or nothing. There is no verdict; you look for yourself.</span></p>
+    </div>
+    <figure class="pair">
+      <div><picture class="shutter"><source srcset="before-dark.webp" media="(prefers-color-scheme: dark)"><img src="before-light.webp" width="640" height="1100" alt="다림줄 옆에 고개를 조금 숙이고 선 3D 몸" data-alt-en="A 3D body beside a plumb line, head a little forward" decoding="async"></picture><b><span lang="ko">전</span><span lang="en">Before</span></b></div>
+      <div><picture class="shutter"><source srcset="after-dark.webp" media="(prefers-color-scheme: dark)"><img src="after-light.webp" width="640" height="1100" alt="같은 다림줄 옆에 선 3D 몸" data-alt-en="The 3D body beside the same plumb line" decoding="async"></picture><b><span lang="ko">후</span><span lang="en">After</span></b></div>
+    </figure>
+  </section>
+
+  <section class="private" id="private">
+    <div class="count" id="count" hidden><output>0</output><p><span lang="ko">이 페이지가 다른 서버에 연결한 횟수예요. 지금 세고 있어요.</span><span lang="en">Connections this page has made to any other server. Counted live, right now.</span></p></div>
+    <div class="private-words">
+      <h2><span lang="ko">맥 밖으로<br>나가지 않아요</span><span lang="en">It stays<br>on your Mac</span></h2>
+      <p class="text"><span lang="ko">영상도 운동 기록도 내 맥에만 있어요. 사진은 재고 나면 남기지 않아요. 계정도 없고 사용 통계도 모으지 않아요. 확인해 보고 싶으면 와이파이를 끄고 써 보세요. 그대로 돼요.</span><span lang="en">Video and records are kept on your Mac only. Photos are not kept once they are measured. No account, no usage statistics. To check, switch the Wi-Fi off and use it: it works the same.</span></p>
+      <table>
+        <caption><span lang="ko">인터넷을 쓰는 때는 이 네 가지뿐이에요</span><span lang="en">The only four times it goes online</span></caption>
+        <tbody>
+          <tr><th scope="row"><span lang="ko">바깥 링크</span><span lang="en">Outside links</span></th><td><span lang="ko">누르면 브라우저에서 열려요. 동작 영상은 유튜브예요</span><span lang="en">Open in your browser when you click one. Exercise videos are on YouTube</span></td></tr>
+          <tr><th scope="row"><span lang="ko">AI 모델</span><span lang="en">AI models</span></th><td><span lang="ko">받기를 누르면 Hugging Face와 GitHub에서 받아요</span><span lang="en">Come from Hugging Face and GitHub when you choose to download</span></td></tr>
+          <tr><th scope="row"><span lang="ko">새 버전</span><span lang="en">New versions</span></th><td><span lang="ko">확인을 켰을 때만 GitHub에 물어봐요</span><span lang="en">Checked at GitHub only if you switch that on</span></td></tr>
+          <tr><th scope="row"><span lang="ko">폰 화면</span><span lang="en">Phone page</span></th><td><span lang="ko">폰이 GitHub에서 화면을 불러와요. 움직임은 맥으로 바로 가요</span><span lang="en">Your phone loads it from GitHub; your movement goes straight to the Mac</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="phone" id="phone">
+    <div class="phone-words">
+      <h2><span lang="ko">폰은 QR 한 번이면<br>이어져요</span><span lang="en">One QR code and<br>your phone joins</span></h2>
+      <p class="text"><span lang="ko">옆에 세우면 옆모습을 보고, 허리에 올리면 기울기를 재고, 손에 들면 리모컨이 돼요. 폰에 설치할 앱은 없어요. 같은 와이파이 안에서 맥과 바로 이어져요.</span><span lang="en">Stand it at your side and it sees you from there. Rest it on your back and it reads the tilt. Hold it and it is a remote. There is no phone app to install; it talks straight to your Mac over the same Wi-Fi.</span></p>
+    </div>
+    <figure class="qr"><img src="qr.svg" width="240" height="240" alt="QR 코드" data-alt-en="QR code" loading="lazy"><figcaption><span lang="ko">폰으로 찍으면 폰 화면을 미리 볼 수 있어요. 실제로 이을 때는 맥에 뜬 QR을 찍어요.</span><span lang="en">Scan it to preview the phone page. To connect for real, scan the one on your Mac.</span></figcaption></figure>
+    <picture class="level"><source srcset="level-dark.webp" media="(prefers-color-scheme: dark)"><img src="level-light.webp" width="1500" height="900" alt="네발로 엎드려 팔과 다리를 뻗은 3D 몸, 허리에 폰을 올려 둔 모습" data-alt-en="A 3D body on hands and knees reaching out an arm and a leg, with a phone resting on the low back" loading="lazy" decoding="async"></picture>
+  </section>
+
+  <section class="models" id="models">
+    <div class="models-words">
+      <h2><span lang="ko">원하면 AI 모델도<br>맥 안에서</span><span lang="en">A local AI model,<br>if you want one</span></h2>
+      <p class="text"><span lang="ko">모델 없이도 물어볼 수 있어요. 받으면 더 편하게 말해도 알아듣고, 기록도 쉬운 말로 풀어 줘요. 맥 메모리에 맞는 것을 하나 골라요.</span><span lang="en">You can ask questions without it. With one, the app understands freer wording and puts your records into plain words. Pick the one that fits your memory.</span></p>
+    </div>
+    <ul class="packs">
+      <li><svg class="bob" viewBox="0 0 120 230" aria-hidden="true"><path class="thread" d="M60 0V50"/><path class="weight" d="M56 50h8l0.8 3.2c7.2 3.2 5.6000000000000005 13.600000000000001 -4.800000000000001 28.8c-10.4 -15.200000000000001 -12 -25.6 -4.800000000000001 -28.8z"/></svg><h3>16GB</h3><p><b><span lang="ko">작은 모델, 메모리 16GB부터</span><span lang="en">Small, from 16 GB of memory</span></b><span lang="ko">빨리 받고 가볍게 돌아요. 빈 공간 8GB가 필요해요.</span><span lang="en">Quick to download, light to run. Needs 8 GB of free space.</span></p></li>
+      <li><svg class="bob" viewBox="0 0 120 230" aria-hidden="true"><path class="thread" d="M60 0V90"/><path class="weight" d="M54.25 90h11.5l1.15 4.6c10.35 4.6 8.049999999999999 19.549999999999997 -6.8999999999999995 41.4c-14.95 -21.849999999999998 -17.25 -36.8 -6.8999999999999995 -41.4z"/></svg><h3>24GB</h3><p><b><span lang="ko">보통 모델, 메모리 24GB부터</span><span lang="en">Medium, from 24 GB of memory</span></b><span lang="ko">크기와 답의 균형이에요. 빈 공간 10GB가 필요해요.</span><span lang="en">A balance of size and answers. Needs 10 GB of free space.</span></p></li>
+      <li><svg class="bob" viewBox="0 0 120 230" aria-hidden="true"><path class="thread" d="M60 0V150"/><path class="weight" d="M51.25 150h17.5l1.75 7c15.75 7 12.25 29.75 -10.5 63c-22.75 -33.25 -26.25 -56 -10.5 -63z"/></svg><h3>48GB</h3><p><b><span lang="ko">큰 모델, 메모리 48GB부터</span><span lang="en">Large, from 48 GB of memory</span></b><span lang="ko">셋 중 가장 커요. 27GB를 받고, 빈 공간 30GB가 필요해요.</span><span lang="en">The largest of the three: a 27 GB download. Needs 30 GB of free space.</span></p></li>
+    </ul>
+  </section>
+
+  <section class="limits" id="limits">
+    <div class="band"><h2><span lang="ko">의료기기가<br>아니에요</span><span lang="en">Not a<br>medical device</span></h2><p><span lang="ko">질병이 있는지 판단하거나 치료하지 않아요. 화면의 숫자는 카메라로 어림한 값이라 틀릴 수 있어요.</span><span lang="en">It can’t tell whether you have a condition, and it doesn’t treat one. Camera numbers are estimates and can be wrong.</span></p></div>
+    <div class="band"><h3><span lang="ko">바로 멈출 때</span><span lang="en">When to stop</span></h3><p><span lang="ko">아프거나, 저리거나, 어지럽거나, 숨이 차면 멈추세요.</span><span lang="en">Stop if it hurts, goes numb, or you feel dizzy or short of breath.</span></p></div>
+    <div class="band"><h3><span lang="ko">먼저 의사와 상의할 때</span><span lang="en">When to ask a doctor first</span></h3><p><span lang="ko">진단받은 질환이나 수술 이력이 있거나 임신 중이면 시작하기 전에 물어보세요. 통증이 갑자기 심해지거나, 밤에 더 아프거나, 열이 함께 나거나, 몇 주가 지나도 그대로면 병원에 가세요.</span><span lang="en">If you have a diagnosed condition, past surgery or are pregnant, ask before you start. See a doctor if pain is sudden or getting worse, is worse at night, comes with a fever, or is no better after a few weeks.</span></p></div>
+    <div class="band"><h3><span lang="ko">바로 119에 전화할 때</span><span lang="en">When to call emergency services</span></h3><p><span lang="ko">사타구니나 항문 주위 감각이 둔할 때, 대소변이 안 나오거나 샐 때, 양쪽 다리가 저리거나 힘이 빠질 때, 가슴이 아프거나 조일 때, 숨쉬기가 몹시 힘들 때, 갑자기 한쪽 팔다리에 힘이 빠지거나 말이 어눌할 때(금방 나아져도 바로), 갑자기 혼란스러울 때, 큰 사고 뒤에 아플 때예요.</span><span lang="en">Numbness around the groin or anus, a new bladder or bowel change, tingling or weakness in both legs, chest pain or tightness, severe trouble breathing, sudden weakness on one side or slurred speech (even if it passes quickly), sudden confusion, or pain after a serious accident.</span></p></div>
+  </section>
+
+  <section class="install" id="install">
+    <div class="opens">
+      <div><h2><span lang="ko">맥에<br>설치하기</span><span lang="en">Install it<br>on your Mac</span></h2><p class="text"><span lang="ko">처음 한 번 몇 가지만 고르면, 오늘 할 운동이 바로 나와요.</span><span lang="en">Pick a few things once, and today’s exercises are there.</span></p></div>
+      <picture class="screen" lang="ko"><source srcset="app-dark.webp" media="(prefers-color-scheme: dark)"><img src="app-light.webp" width="1920" height="1230" alt="주추의 첫 화면: 오늘 운동, 시작 버튼, 3D 몸" loading="lazy" decoding="async"></picture><picture class="screen" lang="en"><source srcset="app-en-dark.webp" media="(prefers-color-scheme: dark)"><img src="app-en-light.webp" width="1920" height="1230" alt="The first screen of Juchu: today’s exercises, a start button and a 3D body" loading="lazy" decoding="async"></picture>
+    </div>
+    <ol class="stairs">
+      <li><h3><span lang="ko">내려받아요</span><span lang="en">Download it</span></h3><p><span lang="ko">GitHub 릴리스에서 DMG 파일을 받아요. Apple 실리콘 맥용이에요.</span><span lang="en">Get the DMG from GitHub Releases. It is for Macs with Apple silicon.</span></p></li>
+      <li><h3><span lang="ko">옮겨요</span><span lang="en">Drag it over</span></h3><p><span lang="ko">DMG를 열고 주추를 응용 프로그램 폴더로 끌어요.</span><span lang="en">Open the DMG and drag Juchu into Applications.</span></p></li>
+      <li><h3><span lang="ko">한 번 열어 봐요</span><span lang="en">Open it once</span></h3><p><span lang="ko">Apple의 공증을 받지 않은 앱이라, 처음에는 macOS가 막아요.</span><span lang="en">It is not notarised by Apple, so macOS blocks it the first time.</span></p></li>
+      <li><h3><span lang="ko">그래도 열기</span><span lang="en">Open Anyway</span></h3><p><span lang="ko">시스템 설정 &gt; 개인정보 보호 및 보안에서 아래로 내려 ‘그래도 열기’를 눌러요. 다음부터는 그냥 열려요.</span><span lang="en">In System Settings &gt; Privacy &amp; Security, scroll down and click Open Anyway. After that it opens as usual.</span></p></li>
+    </ol>
+  </section>
+</main>
+
+<footer class="close">
+  <svg class="fall" viewBox="0 0 60 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path class="thread" d="M30-2000V330"/><path class="weight" d="M22 330h16l2 7c14 7 11 27-10 59C9 364 6 344 20 337z"/></svg>
+  <div class="close-words">
+    <h2><span lang="ko">기둥 밑에<br>놓는 돌, 주추</span><span lang="en">Juchu, the stone<br>under a pillar</span></h2>
+    <p class="text"><span lang="ko">누구나 무료로 쓰고, 코드를 읽고, 고쳐 쓸 수 있어요. 라이선스는 AGPL-3.0-or-later예요.</span><span lang="en">Free for anyone to use, read and change. Licensed under AGPL-3.0-or-later.</span></p>
+    <div class="acts"><a class="btn main" href="https://github.com/HanbeenMoon/juchu/releases/latest"><span lang="ko">맥용 내려받기</span><span lang="en">Download for Mac</span></a></div>
+    <ul class="links"><li><a href="https://github.com/HanbeenMoon/juchu"><span lang="ko">소스 코드</span><span lang="en">Source code</span></a></li><li><a href="https://github.com/HanbeenMoon/juchu/releases"><span lang="ko">모든 버전</span><span lang="en">All releases</span></a></li><li><a href="https://github.com/HanbeenMoon/juchu/issues"><span lang="ko">문제 알리기</span><span lang="en">Report a problem</span></a></li></ul>
+  </div>
+  <p class="word" aria-hidden="true"><span lang="ko">주추</span><span lang="en">Juchu</span></p>
+</footer>
+</body>
+</html>

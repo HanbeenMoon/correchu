@@ -1,0 +1,85 @@
+/* Before and after: the figure large on the right with its slider, the answer on the left, what was done along the bottom. */
+.result{position:relative;overflow:hidden;height:100%;min-height:600px;--foot:172px}
+.result-stage{position:absolute;left:16%;top:0;width:100%;height:calc(100% - var(--foot) - 62px)}
+.result-words{position:absolute;left:52px;top:56px;bottom:var(--foot);display:flex;flex-direction:column;width:min(488px,39vw);padding:8px 4px;overflow-y:auto;scrollbar-width:none;animation:rise .5s var(--ease)}
+.result-words::before,.result-words::after{content:"";flex:1}
+.result-words>*{flex:none}
+.result-words h1{font-size:clamp(38px,4.1vw,56px);font-weight:720;line-height:1.12;letter-spacing:-.045em}
+.result-words .sub{margin-top:14px;color:var(--ink-2);font-size:18px}
+.result-felt{margin-top:30px}
+.result-felt h2{font-size:24px;font-weight:700;letter-spacing:-.03em}
+.result-calm{max-width:400px;margin-top:14px;font-size:17px}
+.result-go{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:30px}
+.result-go .btn.main{margin-right:8px}
+.result-often{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:16px;color:var(--ink-2);font-size:15px}
+.result-often .btn{min-height:36px;padding:0 14px;font-size:14px}
+.result-day{margin-top:14px;color:var(--ink-2);font-size:15px}
+
+/* 0 to 10: an open bob for before, a filled one for after */
+.result-line{display:flex;align-items:center;gap:16px;max-width:330px;height:34px;margin-top:8px;color:var(--ink-2);font-size:14px;font-weight:550}
+.result-line>div{position:relative;flex:1;height:1.5px;background:var(--line-2)}
+.result-line i{position:absolute;top:50%;border-radius:50%;transform:translate(-50%,-50%)}
+.result-line .way{height:3px;border-radius:0;background:var(--ink);transform:translateY(-50%)}
+.result-line .was{width:22px;height:22px;border:2px solid var(--ink);background:var(--ground)}
+.result-line .is{width:14px;height:14px;background:var(--ink)}
+
+.result-controls{position:absolute;left:65%;bottom:calc(var(--foot) + 4px);width:min(340px,30vw);transform:translateX(-50%)}
+.result-slider{display:flex;align-items:flex-start;gap:12px;animation:rise .5s var(--ease)}
+.result-slider .end{min-width:44px;height:44px;margin-top:-10px;padding:0;border:0;border-radius:var(--pill);background:none;color:var(--ink-2);font-size:18px;font-weight:600}
+.result-slider .end:hover{background:var(--press)}
+.result-slider .end[data-on]{color:var(--ink);font-weight:720}
+.result-slider .rail{position:relative;flex:1;height:56px}
+.result-slider .rail::before{content:"";position:absolute;left:0;right:0;top:11px;height:1.5px;background:var(--line-2)}
+.result-slider input{position:absolute;inset:0 -14px;width:calc(100% + 28px);height:56px;margin:0;opacity:0;cursor:grab;touch-action:none}
+.result-slider input:active{cursor:grabbing}
+.result-slider .bob{position:absolute;top:11px;width:24px;height:44px;margin-left:-12px;color:var(--accent);transform-origin:50% 0;pointer-events:none;transition:transform .16s var(--ease)}
+.result-slider .bob svg{display:block;width:24px;height:44px}
+.result-slider input:hover~.bob{transform:scale(1.1)}
+.result-slider input:focus-visible~.bob{outline:2px solid var(--ink);outline-offset:3px;border-radius:var(--r-s)}
+
+.result-aside{position:absolute;right:56px;bottom:calc(var(--foot) + 12px);display:grid;justify-items:end;gap:8px}
+.result-size{display:grid;justify-items:end;color:var(--ink-2);font-size:14px}
+.result-size button{min-height:28px;padding:0;border:0;background:none;color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:4px}
+
+.result-strip{position:absolute;left:0;right:0;bottom:0;height:var(--foot)}
+.result-key{padding:0 56px;color:var(--ink-2);font-size:13px}
+.result-moves{display:flex;gap:4px;padding:8px 44px 0;overflow-x:auto;scrollbar-width:none}
+.result-move{flex:0 1 128px;min-width:88px;padding:4px 12px;border-radius:var(--r);color:var(--ink-2);font-size:13.5px;font-weight:550;line-height:1.3;text-decoration:none;transition:color .16s var(--ease)}
+.result-move:hover{color:var(--ink)}
+.result-move:focus-visible{outline-offset:-2px}
+.result-move .pic{position:relative;width:84px;max-width:100%;aspect-ratio:1}
+.result-move canvas{position:absolute;inset:11%;width:78%;height:78%}
+.result-move svg{position:absolute;inset:0;overflow:visible;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round}
+.result-move circle:first-child{stroke:var(--line)}
+.result-move span{display:-webkit-box;margin-top:8px;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;word-break:keep-all}
+.result-move[data-quiet] canvas{opacity:.4}
+
+/* no movements to show: the figure takes their room */
+.result[data-short]{--foot:28px}
+
+/* only the feeling and the movements */
+.result[data-kind=plain]{--foot:236px}
+.result[data-kind=plain] .result-words{width:calc(100% - 104px)}
+.result[data-kind=plain] h1{font-size:clamp(48px,6vw,84px)}
+.result[data-kind=plain] .result-line{max-width:none;height:56px;margin-top:0;font-size:17px}
+.result[data-kind=plain] .result-line .was{width:38px;height:38px}
+.result[data-kind=plain] .result-line .is{width:26px;height:26px}
+.result[data-kind=plain] .result-move{flex-basis:176px}
+.result[data-kind=plain] .result-move .pic{width:148px}
+
+/* a warning sign: the figure steps back */
+.result[data-kind=flags] .result-stage{opacity:.32}
+.result[data-kind=flags] .result-words{width:min(560px,48vw)}
+.result[data-kind=flags] .result-go{position:sticky;bottom:-8px;padding:12px 0 8px;background:var(--ground)}
+.result-flags .flag-now{gap:20px;margin-top:24px}
+.result-flags strong{font-size:21px;font-weight:700;line-height:1.35;letter-spacing:-.02em}
+.result-flags p{color:var(--ink);font-size:18px}
+
+.result-more{display:grid;max-width:430px;gap:10px;animation:rise .3s var(--ease)}
+.result-more h2:not(:first-child){margin-top:18px}
+.result-more .field{resize:none}
+.result-more .row{margin-top:18px}
+.result-unclear{display:grid;gap:4px;color:var(--ink-2);font-size:15px}
+.result-goals li{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:16px}
+.result-goals .result-line{margin:0}
+@media (prefers-reduced-motion:reduce){.result-words,.result-slider,.result-more{animation:none}}

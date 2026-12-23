@@ -1,0 +1,353 @@
+import { strict as assert } from 'node:assert';
+import { createServer } from 'node:http';
+import { chmod, mkdir, mkdtemp, readFile, rmdir, unlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { extname, join, resolve } from 'node:path';
+import { once } from 'node:events';
+import { setTimeout as wait } from 'node:timers/promises';
+import files from '../../phone/files.mjs';
+import qrcode from '../../vendor/qrcode/qrcode.mjs';
+import { createLink } from '../../server/phone/link.mjs';
+
+const wsl = process.platform === 'linux' && process.getuid && await readFile('/proc/version', 'utf8').then(s => /microsoft/i.test(s));
+const scratch = await mkdtemp(join(tmpdir(), 'phone-browser-'));
+const launcher = join(scratch, 'chrome-no-fallback');
+if (wsl) {
+  process.env.PHONE_CHROME_EXECUTABLE = process.env.CHROME_PATH || '/usr/bin/google-chrome';
+  await writeFile(launcher, `#!/bin/bash
+set -eu
+arguments=()
+for argument in "$@"; do
+  [[ "$argument" == --enable-unsafe-swiftshader ]] || arguments+=("$argument")
+done
+exec "$PHONE_CHROME_EXECUTABLE" "${'${arguments[@]}'}"
+`);
+  await chmod(launcher, 0o700);
+  process.env.CHROME_PATH = launcher;
+  Object.assign(process.env, {
+    LD_LIBRARY_PATH: '/usr/lib/wsl/lib', GALLIUM_DRIVER: 'd3d12', MESA_D3D12_DEFAULT_ADAPTER_NAME: 'NVIDIA',
+  });
+}
+const { launch } = await import('./cdp.mjs');
+const root = new URL('../../', import.meta.url);
+const paths = new Set(files);
+const mime = {
+  '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript',
+  '.css': 'text/css', '.woff2': 'font/woff2', '.wasm': 'application/wasm',
+  '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png',
+};
+// Use a deterministic side-view person while keeping camera capture and the link real.
+const simulatedVision = `
+import { bodyPoints, project, mulberry } from '../../../__phone-test/body.mjs';
+const rand = mulberry(23);
+export const FilesetResolver = { forVisionTasks: async () => ({}) };
+export const PoseLandmarker = { createFromOptions: async () => ({ close() {}, detectForVideo(video) {
+  const { lm, world } = project(bodyPoints({ H: 1.8, trunkForward: 6 }), {
+    view: 'right', w: video.videoWidth, h: video.videoHeight, dist: 3, camH: 1,
+    focal: video.videoHeight * 1.05, noise: 0.6, rand,
+  });
+  return { landmarks: [lm], worldLandmarks: [world] };
+} }) };
+`;
+const fixture = (await readFile(new URL('tests/fixtures/body.mjs', root), 'utf8')).replaceAll("'../../shared/", "'../nested/shared/");
+const realModel = process.env.PHONE_REAL_MODEL === '1';
+const requests = [], messages = [];
+const server = createServer(async (request, response) => {
+  try {
+    const path = new URL(request.url, 'http://localhost').pathname;
+    requests.push(request.url);
+    // Each prefix is a phone of its own: the page keeps its key under its own path.
+    const file = path.replace(/^\/(?:nested|android|stranger)\//, '').replace(/^phone\/$/, 'phone/index.html');
+    if (!realModel && (file === 'vendor/mediapipe/vision_bundle.mjs' || path === '/__phone-test/body.mjs')) {
+      response.writeHead(200, { 'Content-Type': 'text/javascript' }).end(file === 'vendor/mediapipe/vision_bundle.mjs' ? simulatedVision : fixture);
+      return;
+    }
+    if (!paths.has(file)) { response.writeHead(404).end(); return; }
+    const contents = await readFile(new URL(file, root));
+    response.writeHead(200, { 'Content-Type': mime[extname(file)] ?? 'application/octet-stream' }).end(contents);
+  } catch { response.writeHead(404).end(); }
+});
+const link = await createLink({ dir: scratch, port: 0, computer: '우리 집', onMessage: message => {
+  messages.push(message);
+  if (message.type === 'remote' && message.id) link.send({ type: 'ack', id: message.id, ok: true });
+} });
+let chrome;
+try {
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const home = base + '/nested/phone/';
+  await link.on();
+  // The code exactly as the computer shows it, addresses included. withPart makes the code of somebody else out of it.
+  const codeNow = () => new URL(link.info().url).hash.slice(1);
+  const withPart = (fragment, at, value) => fragment.split('~').map((part, i) => i === at ? value : part).join('~');
+  const parts = codeNow().split('~');
+  const qr = '#' + parts.join('~');
+  chrome = await launch({
+    width: 390, height: 844,
+    args: ['--lang=ko-KR', '--disable-dev-shm-usage', ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []),
+      ...(wsl ? ['--use-gl=angle', '--use-angle=gl-egl', '--ignore-gpu-blocklist', '--enable-gpu', '--disable-software-rasterizer'] : [])],
+  });
+  const shotDir = process.env.SHOTS && resolve(process.env.SHOTS);
+  if (shotDir) await mkdir(shotDir, { recursive: true });
+  const android = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36';
+  let count = 0;
+  /** One phone with its page. ios: an iPhone as far as the page can tell, otherwise an Android phone. */
+  async function phone({ ios }) {
+    const page = await chrome.newPage(null, { mobile: true, w: 390, h: 844 });
+    if (process.env.SCALE) await page.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: Number(process.env.SCALE), mobile: true });
+    // The shared driver's timeout includes location.href, which is a credential here.
+    page.waitFor = async (expression, { timeout = 30_000, label = expression } = {}) => {
+      const end = performance.now() + timeout;
+      while (performance.now() < end) {
+        if (await page.eval(`(() => { try { return ${expression}; } catch { return false; } })()`)) return;
+        await wait(90);
+      }
+      throw new Error('Timed out waiting for ' + label + ' on the screen ' + await page.eval(`document.querySelector('#app')?.dataset.screen`));
+    };
+    if (!ios) await page.send('Network.setUserAgentOverride', { userAgent: android, platform: 'Linux armv8l' });
+    await page.send('Emulation.setLocaleOverride', { locale: 'ko_KR' });
+    await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `
+      Object.defineProperty(navigator, 'language', { value: 'ko-KR' });
+      ${ios ? `Object.defineProperty(navigator, 'platform', { value: 'MacIntel' });
+      Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 });` : ''}
+      globalThis.__offers = 0;
+      // Android's offer to install comes whenever the browser likes and would cover the screen under test; the iPhone's guide is walked through above.
+      addEventListener('beforeinstallprompt', event => { event.preventDefault(); event.stopImmediatePropagation(); }, true);
+    const realCamera = navigator.mediaDevices?.getUserMedia.bind(navigator.mediaDevices); // about:blank has none
+    if (realCamera) navigator.mediaDevices.getUserMedia = constraints => {
+      if (document.querySelector('#scan-frame')?.hidden !== false) return realCamera(constraints);
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 600;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#515655';
+      ctx.fillRect(0, 0, 600, 600);
+      globalThis.drawTestQr = matrix => {
+        const block = Math.floor(440 / (matrix.length + 8));
+        const start = (600 - matrix.length * block) / 2;
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(start - 4 * block, start - 4 * block, (matrix.length + 8) * block, (matrix.length + 8) * block);
+        ctx.fillStyle = '#000';
+        matrix.forEach((row, y) => row.forEach((dark, x) => {
+          if (dark) ctx.fillRect(start + x * block, start + y * block, block, block);
+        }));
+      };
+      return Promise.resolve(canvas.captureStream(15));
+    };
+    const createOffer = RTCPeerConnection.prototype.createOffer;
+    RTCPeerConnection.prototype.createOffer = async function (...args) {
+      globalThis.__offers++;
+      await new Promise(resolve => setTimeout(resolve, 650));
+      return createOffer.apply(this, args);
+    };
+  ` });
+    const screen = (name, timeout = 30_000) => page.waitFor(
+      `document.querySelector('#app')?.dataset.screen === ${JSON.stringify(name)}`, { timeout, label: name });
+    const click = selector => page.eval(`document.querySelector(${JSON.stringify(selector)}).click()`);
+    const clickText = label => page.eval(`[...document.querySelectorAll('button')].find(b => b.offsetHeight && b.textContent === ${JSON.stringify(label)}).click()`);
+    async function shot(name) {
+      for (const color of ['light', 'dark']) {
+        await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: color }] });
+        await page.eval('document.fonts.ready.then(() => new Promise(resolve => requestAnimationFrame(() => resolve(true))))');
+        const layout = await page.eval(`({
+          wide: document.documentElement.scrollWidth > innerWidth,
+          below: [...document.querySelectorAll('button')].filter(button => button.offsetHeight &&
+            button.getBoundingClientRect().bottom > innerHeight + 1).map(button => button.textContent)
+        })`);
+        assert.deepEqual(layout, { wide: false, below: [] }, name + ' ' + color);
+        if (shotDir) { await page.screenshot(join(shotDir, name + '-' + color + '.png')); count++; }
+      }
+    }
+
+    return { page, screen, click, clickText, shot, open: async url => { await page.goto('about:blank'); await page.goto(url); } };
+  }
+
+  const iphone = await phone({ ios: true });
+  const { page, screen, click, clickText, shot } = iphone;
+  const renderer = await page.eval(`(() => {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    const ext = gl?.getExtension('WEBGL_debug_renderer_info');
+    return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : null;
+  })()`);
+  console.log('WebGL renderer', renderer);
+  assert.ok(renderer && !/SwiftShader|llvmpipe/i.test(renderer), 'GPU rendering required');
+
+  await page.goto(home);
+  await screen('scan');
+  await shot('scan');
+  await clickText('카메라 켜기');
+  await page.waitFor(`document.querySelector('#scan-video').readyState >= 2`);
+  await shot('scanner-live');
+  assert.equal(await page.eval(`document.querySelector('#scan-video').srcObject.getAudioTracks().length`), 0);
+
+  // Scan a real QR from the test feed. jsQR, the browser handshake and UDP are live.
+  const code = qrcode(0, 'M');
+  code.addData(home + qr);
+  code.make();
+  const width = code.getModuleCount();
+  const matrix = Array.from({ length: width }, (_, y) => Array.from({ length: width }, (_, x) => code.isDark(y, x)));
+  await page.eval(`drawTestQr(${JSON.stringify(matrix)})`);
+  await screen('connecting');
+  await shot('connecting');
+  await screen('install-share');
+  assert.match(await page.eval('location.hash'), /~t\.[\w-]+\.[\w-]+~/);
+  await shot('install-share');
+  await clickText('다음');
+  await screen('install-add');
+  await shot('install-add');
+  await clickText('다음');
+  await screen('install-open');
+  await shot('install-open');
+  await clickText('다 했어요');
+  await screen('remote');
+  await page.waitFor(`'ready' in document.querySelector('#figure').dataset`, { label: 'figure' });
+  assert.ok(link.send({ type: 'show', title: '의자 앉았다 서기', big: '3 / 10', move: 'box_squat' }));
+  await page.waitFor(`document.querySelector('#big').textContent === '3 / 10'`);
+  await shot('remote');
+  await clickText('아파요');
+  await screen('pain');
+  await shot('pain');
+  await page.eval(`(() => { const input = document.querySelector('#pain input'); input.value = 7; input.dispatchEvent(new Event('input')); })()`);
+  await clickText('알리기');
+  await page.waitFor(`document.querySelector('#detail').textContent === '맥에 전했어요.'`);
+  assert.ok(messages.some(msg => msg.type === 'remote' && msg.action === 'pain' && msg.value === 7));
+  await click('#menu');
+  await screen('modes');
+  await shot('modes');
+  await click('[data-mode="camera"]');
+  await screen('camera');
+  await shot('camera-permission');
+  await click('#camera-start');
+  await page.waitFor(`document.querySelector('#video').readyState >= 2 && !document.querySelector('#camera-flip').hidden${realModel ? '' : ` && document.querySelector('#title').textContent === '전신이 보여요'`}`);
+  assert.ok(link.send({ type: 'record', on: true, fps: 12 }));
+  const sample = realModel ? 'noperson' : 'pose';
+  for (let i = 0; i < 120 && !messages.some(msg => msg.type === sample); i++) await wait(60);
+  const pose = messages.find(msg => msg.type === sample);
+  assert.ok(pose, sample + ' received over UDP');
+  if (realModel) assert.deepEqual(Object.keys(pose).sort(), ['t', 'ts', 'type']);
+  else {
+    assert.deepEqual(Object.keys(pose).sort(), ['facing', 'h', 'lm', 't', 'ts', 'type', 'w', 'wl']);
+    assert.equal(pose.lm.length, 132);
+    assert.equal(pose.wl.length, 99);
+  }
+  assert.ok(messages.some(msg => msg.type === 'sync'));
+  await shot('camera-live');
+
+  assert.ok(link.send({ type: 'mode', mode: 'sensor' }));
+  await screen('sensor');
+  assert.equal(await page.eval(`document.querySelector('#video').srcObject`), null);
+  await shot('sensor-permission');
+  await click('#sensor-start');
+  assert.ok(link.send({ type: 'sensor', kind: 'yaw', placement: 'sacrum', on: true }));
+  await wait(150);
+  await page.eval(`dispatchEvent(new DeviceOrientationEvent('deviceorientation',{alpha:0,beta:90,gamma:0}))`);
+  await wait(90);
+  await page.eval(`dispatchEvent(new DeviceOrientationEvent('deviceorientation',{alpha:330,beta:90,gamma:0}))`);
+  await page.waitFor(`document.querySelector('#angle').textContent === '30.0°'`);
+  for (let i = 0; i < 20 && !messages.some(msg => msg.type === 'orient'); i++) await wait(60);
+  assert.ok(messages.some(msg => msg.type === 'orient'));
+  await shot('sensor-live');
+
+  // An iPhone's home screen has a storage of its own, so there the address keeps the key.
+  const durable = await page.eval('location.href');
+  assert.match(durable, /#v1~/);
+  const first = link.info().device;
+  await page.send('Page.reload');
+  await screen('remote');
+  assert.equal(link.info().device.id, first.id);
+  assert.equal(link.info().known.length, 1);
+  assert.equal(await page.eval('location.href'), durable);
+  await page.waitFor('navigator.serviceWorker.controller !== null', { timeout: 20_000, label: 'offline cache ready' });
+  await page.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
+  await page.send('Page.reload');
+  await page.waitFor(`document.querySelector('#title')?.textContent.length > 0`, { label: 'offline reload' });
+  await page.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+  await screen('remote');
+  await link.forget();
+  await screen('trouble');
+  await shot('trouble');
+  assert.equal(link.info().state, 'waiting');
+  assert.equal(await page.eval('location.hash'), '');
+  await page.close();
+
+  // Elsewhere the address need not carry the key: it leaves the history once it is stored, and the phone still knows its computer.
+  const other = await phone({ ios: false });
+  const otherHome = base + '/android/phone/';
+  const code_ = codeNow();
+  await other.open(otherHome + '#' + code_);
+  await other.screen('remote'); // no question for a new phone and a computer of this network
+  await other.page.waitFor(`location.hash === ''`, { label: 'the key is out of the address' });
+  const paired = link.info().device.id;
+  await other.page.send('Page.reload');
+  await other.screen('remote');
+  await other.page.waitFor(`location.hash === ''`, { label: 'the key is out of the address again' }); // it goes once storing it is confirmed
+  assert.equal(link.info().device.id, paired);
+  assert.equal(link.info().known.length, 1);
+
+  // A code that was used before says so. It costs the phone nothing: its own computer is one press away.
+  await other.open(otherHome + '#' + code_);
+  await other.screen('trouble');
+  assert.equal(await other.page.eval(`document.body.textContent.includes('이 QR은 이미 썼거나 시간이 지났어요.')`), true);
+  await other.shot('code-used');
+  await other.clickText('쓰던 맥에 연결');
+  await other.screen('remote');
+  assert.equal(link.info().device.id, paired);
+
+  // An icon on the home screen keeps the address it was made with. The computer that was linked since then counts.
+  await other.page.send('Page.addScriptToEvaluateOnNewDocument', { source: `Object.defineProperty(navigator, 'standalone', { get: () => true })` });
+  await other.open(otherHome + '#' + withPart(codeNow(), 5, 't.' + 'i'.repeat(16) + '.' + 't'.repeat(32)));
+  await other.screen('remote');
+  assert.equal(link.info().device.id, paired);
+
+  // A link with another computer's key is asked about, and nothing is tried before the answer.
+  const another = withPart(codeNow(), 3, 'B'.repeat(43));
+  await other.open(otherHome + '#' + another);
+  await other.screen('stranger');
+  assert.equal(await other.page.eval(`document.querySelector('#title').textContent`), '다른 맥이에요. 바꿀까요?');
+  await other.shot('stranger-known');
+  await wait(800);
+  assert.equal(await other.page.eval('__offers'), 0, 'nothing is tried before the answer');
+  await other.clickText('연결하지 않기');
+  await other.screen('remote');
+  await other.page.waitFor(`location.hash === ''`, { label: 'the address of the known computer is gone again' });
+  assert.equal(link.info().device.id, paired);
+  // Saying yes to a computer that does not answer must not lose the one that is known.
+  await other.open(otherHome + '#' + another);
+  await other.screen('stranger');
+  await other.clickText('연결하기');
+  await other.screen('trouble');
+  assert.equal(await other.page.eval('__offers') > 0, true);
+  await other.open(otherHome);
+  await other.screen('remote');
+  assert.equal(link.info().device.id, paired);
+  await other.page.close();
+
+  // A phone that knows no computer asks only when the address may be far away. 203.0.113.x is reserved for examples.
+  const far = await phone({ ios: false });
+  const farHome = base + '/stranger/phone/';
+  await far.open(farHome + '#' + withPart(codeNow(), 6, '203.0.113.5'));
+  await far.screen('stranger');
+  assert.equal(await far.page.eval(`document.querySelector('#title').textContent`), '이 맥에 연결할까요?');
+  await far.shot('stranger-new');
+  await wait(800);
+  assert.equal(await far.page.eval('__offers'), 0, 'nothing is tried before the answer');
+  await far.clickText('연결하지 않기');
+  await far.screen('scan');
+  assert.equal(await far.page.eval('location.hash'), '');
+  await far.open(farHome);
+  await far.screen('scan'); // the refused link left nothing behind
+
+  const secrets = [parts[5], code_.split('~')[5]];
+  assert.ok(requests.every(request => !secrets.some(secret => request.includes(secret)) && !request.includes('#') && !request.includes('~')));
+  for (const each of [page, other.page, far.page]) {
+    assert.deepEqual(each.requests.filter(request => /^https?:/.test(request.url) && !request.url.startsWith(base + '/')), []);
+    assert.deepEqual(each.errors, []);
+  }
+  console.log('Phone browser passed at 390×844 with Korean UI, ' + sample + ' over UDP and ' + count + ' screenshots');
+} finally {
+  await chrome?.close();
+  await link.close();
+  await new Promise(resolve => { server.close(resolve); server.closeAllConnections(); });
+  for (const name of ['phone-identity.json', 'phone-devices.json', 'chrome-no-fallback']) await unlink(join(scratch, name)).catch(() => {});
+  await rmdir(scratch);
+}

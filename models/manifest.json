@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "runtimes": [
+    {
+      "id": "llama-mac-arm64",
+      "platform": "darwin",
+      "arch": "arm64",
+      "tag": "b13368",
+      "entry": "llama-b13368/llama-server",
+      "expandedBytes": 80000000,
+      "file": {
+        "name": "llama-b13368-bin-macos-arm64.tar.gz",
+        "role": "runtime",
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-macos-arm64.tar.gz",
+        "bytes": 17629551,
+        "sha256": "615d610946ca893197d29d6fe4fced29db4a65aafc06c6883617902cdf8b066c",
+        "licence": "MIT",
+        "licenceUrl": "https://github.com/ggml-org/llama.cpp/blob/b13368/LICENSE"
+      }
+    }
+  ],
+  "packs": [
+    {
+      "id": "light",
+      "runtime": "llama-mac-arm64",
+      "files": [
+        {
+          "name": "gemma-4-E4B_q4_0-it.gguf",
+          "role": "model",
+          "url": "https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf/resolve/4b4a2c1d584be7264f87aac328a1bc739ce81b6c/gemma-4-E4B_q4_0-it.gguf",
+          "bytes": 5154941280,
+          "sha256": "676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "needs": {
+        "memoryGB": 16,
+        "diskGB": 8,
+        "arch": "arm64"
+      },
+      "gives": [
+        "talk",
+        "explain",
+        "records"
+      ]
+    },
+    {
+      "id": "standard",
+      "runtime": "llama-mac-arm64",
+      "files": [
+        {
+          "name": "gemma-4-12b-it-qat-q4_0.gguf",
+          "role": "model",
+          "url": "https://huggingface.co/google/gemma-4-12B-it-qat-q4_0-gguf/resolve/29d097773436b69ff9feafd636ab4cf873786537/gemma-4-12b-it-qat-q4_0.gguf",
+          "bytes": 6975879296,
+          "sha256": "93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "needs": {
+        "memoryGB": 24,
+        "diskGB": 10,
+        "arch": "arm64"
+      },
+      "gives": [
+        "talk",
+        "explain",
+        "records"
+      ]
+    },
+    {
+      "id": "pro",
+      "runtime": "llama-mac-arm64",
+      "files": [
+        {
+          "name": "gemma-4-26B-A4B-it-Q8_0.gguf",
+          "role": "model",
+          "url": "https://huggingface.co/ggml-org/gemma-4-26B-A4B-it-GGUF/resolve/1ca99aae748b4b01f609fa51eb23682ee5f00b85/gemma-4-26B-A4B-it-Q8_0.gguf",
+          "bytes": 26859860992,
+          "sha256": "b5108fd13147d1c866bb595295bc9d56f5fe744d7209f18421031d0cc47009c6",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+        },
+        {
+          "name": "mtp-gemma-4-26B-A4B-it-Q8_0.gguf",
+          "role": "draft",
+          "url": "https://huggingface.co/ggml-org/gemma-4-26B-A4B-it-GGUF/resolve/1ca99aae748b4b01f609fa51eb23682ee5f00b85/mtp-gemma-4-26B-A4B-it-Q8_0.gguf",
+          "bytes": 461766784,
+          "sha256": "ea4f772ffb70e02127c5f142f9ed9af97add7ca0f2bcc7b277244a9771b436bd",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "needs": {
+        "memoryGB": 48,
+        "diskGB": 30,
+        "arch": "arm64"
+      },
+      "gives": [
+        "talk",
+        "explain",
+        "records"
+      ]
+    }
+  ]
+}

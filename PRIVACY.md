@@ -1,0 +1,103 @@
+# 개인정보 · Privacy
+
+[English](#english)
+
+## 한국어
+
+주추에는 계정, 광고, 사용 통계 수집, 업로드 기능이 없어요. 만든 사람은 내 기록을 받지 않아요.
+
+### 어디에 무엇이 남나요
+
+맥의 `~/Library/Application Support/Juchu` 폴더에 남아요. 폴더와 기록 파일은 내 계정만 읽을 수 있게 만들지만, 따로 암호화하지는 않아요. 백업(예: Time Machine)에는 함께 담길 수 있어요.
+
+| 이름 | 내용 |
+| --- | --- |
+| `config.json` | 설정과 내가 고른 답. 키, 돌볼 곳, 가진 도구, 되찾고 싶은 동작, 첫 화면에서 고른 몸 상태(저림, 임신 등), 불편하다고 고른 곳, 뺀 동작 |
+| `sessions/`, `reactions/` | 운동 기록, 잰 값, 몸 느낌 점수와 메모, 다음 날 답 |
+| `series/` | 움직임의 시간별 수치 |
+| `video/` | 영상. **영상 저장**을 켰을 때만 (처음에는 꺼짐) |
+| `health.json` | 아이폰 건강 앱에서 내보낸 파일을 가져왔을 때의 요약 |
+| `deleted.json` | 지운 기록이 다시 저장되지 않게 하는 번호와 시각 |
+| `phone/` | 폰 연결용 인증서와 키, 연결한 폰의 이름과 마지막 접속 시각, 열쇠의 해시값 |
+| `models/` | 내려받은 모델 |
+| `update.json` | 새 버전을 마지막으로 확인한 때 |
+| `window.json`, `Shell/` | 창 크기, 그리고 앱 속 브라우저(Electron)가 스스로 쓰는 파일 |
+
+폰에는 연결 정보가 브라우저 저장소와 홈 화면 주소에 남아요. 폰 화면의 파일도 오프라인에서 쓰려고 저장해요.
+
+### 컴퓨터 밖으로 나가는 것
+
+- **모델 내려받기**: 받기를 눌렀을 때만 시작하고, Hugging Face와 GitHub에서 받아요. 창을 닫아도 계속 받아요. 앱을 끝내면(⌘Q) 다음에 켤 때 이어서 받아요. 멈춰 두려면 **잠깐 멈춤**을 누르세요.
+- **새 버전 확인**: 처음에는 꺼져 있어요. 켜면 앱을 열 때 하루 한 번까지, 또는 **지금 확인**을 눌렀을 때 GitHub에 최신 버전 번호를 물어요. 내 기록은 보내지 않아요.
+- **폰 화면**: 폰이 GitHub Pages에서 받아 와요. 그 뒤에는 저장해 둔 파일로 열리고, 인터넷이 있으면 브라우저가 새 버전이 있는지 다시 확인할 수 있어요. QR 코드의 연결 정보(주소의 `#` 뒤)는 서버로 전송되지 않아요.
+- **폰 연결**: 같은 네트워크에서 폰과 맥이 직접 주고받아요. 중계 서버는 없어요. 한 번 연결한 폰이 있으면 앱을 열 때 연결이 저절로 켜져요.
+- **링크**: 영상, 논문, 소스 링크를 누르면 내 브라우저에서 그 사이트가 열려요. 그 사이트의 방침이 적용돼요.
+- **설치**: GitHub에서 앱을 받아요.
+
+위의 접속에서는 상대 서버(GitHub, Hugging Face)가 내 IP 주소를 볼 수 있어요.
+
+### 카메라와 소리
+
+- 카메라 화면은 기기 안에서 관절 위치를 읽는 데 써요. 영상 저장을 켜지 않으면 영상은 남기지 않아요.
+- 등·얼굴 사진 기능의 사진은 저장하지 않고, 찍은 점의 위치와 값만 남겨요.
+- 폰 카메라 모드에서는 영상이 아니라 관절 위치만 맥으로 가요.
+- 말로 알려 주는 소리는 앱에 든 녹음이나 맥에 설치된 목소리로 나요. 글을 밖으로 보내서 소리를 만들지 않아요.
+- 마이크는 쓰지 않아요. 권한을 묻지도 않아요.
+- 물어보기에 적은 말은 저장하지 않고, 창을 닫으면 사라져요.
+
+### 지우기
+
+- 기록과 내 답: 설정 > 개인정보 > 모든 기록 > 지우기. 운동 기록, 영상, 건강 요약과 함께 키, 돌볼 곳, 가진 도구, 첫 화면에서 고른 몸 상태 같은 **나에 대한 답**도 지워지고 처음 화면으로 돌아가요. 남는 것은 화면·소리·카메라·언어 같은 컴퓨터 설정, 폰 연결 정보, 받은 모델, `update.json`, `window.json`, `Shell/`이에요.
+- 영상만: 설정 > 개인정보 > 영상 지우기.
+- 모두: 앱을 끄고 앱과 위 폴더를 지우세요. 백업과 내보낸 파일은 따로 지워야 해요.
+- 폰: 맥의 폰 화면 > **연결했던 폰**(지금 연결돼 있으면 **내 폰이 아니에요**)에서 지우고, 폰에서 홈 화면 아이콘과 이 사이트의 데이터를 지우세요.
+
+## English
+
+Juchu has no account, ads, analytics or upload. The maker does not receive your records.
+
+### What is kept, and where
+
+In `~/Library/Application Support/Juchu` on your Mac. The folder and record files are readable only by your user account, but they are not encrypted by the app. Backups such as Time Machine may include them.
+
+| Name | Contents |
+| --- | --- |
+| `config.json` | settings and your answers about yourself: height, areas to look after, equipment, goals, what you ticked on the first start (numbness, pregnancy and so on), places you marked as uncomfortable, movements you took out |
+| `sessions/`, `reactions/` | session records, measurements, how-you-feel scores and notes, next-day answers |
+| `series/` | movement values over time |
+| `video/` | video, only if you turn **save video** on (off at first) |
+| `health.json` | a summary, if you imported an export from the iPhone Health app |
+| `deleted.json` | ids and times that stop deleted records from being saved again |
+| `phone/` | certificate and key for the phone link; names, last-seen times and key hashes of paired phones |
+| `models/` | downloaded models |
+| `update.json` | when the last check for a new version was made |
+| `window.json`, `Shell/` | window size, and the files the browser inside the app (Electron) keeps for itself |
+
+The phone keeps the pairing in browser storage and in its home-screen address, and caches the phone page for offline use.
+
+### What leaves the computer
+
+- **Model downloads**: start only when you press download, from Hugging Face and GitHub. Closing the window does not stop one. If you quit the app (⌘Q), it goes on the next time you open it. Press **Pause** to stop it.
+- **Update check**: off at first. The app asks GitHub for the latest version number at most once a day at start if you switch this on, and when you press **Check now**. No records are sent.
+- **Phone page**: your phone fetches it from GitHub Pages. After that it opens from the cache; when there is internet, the browser may check for a newer version. The pairing data in the QR code (after `#` in the address) is not sent to the server.
+- **Phone link**: phone and Mac talk directly on the same network. There is no relay server. Once a phone has been linked, the link comes on by itself when the app starts.
+- **Links**: video, study and source links open in your browser, under those sites' policies.
+- **Installing**: the app comes from GitHub.
+
+For these connections the other server (GitHub, Hugging Face) can see your IP address.
+
+### Camera and sound
+
+- Camera pictures are used on the device to find joint positions. No video is kept unless you turn saving on.
+- The back and face photo features do not save the picture, only the points and values.
+- In phone camera mode, joint positions go to the Mac, not video.
+- Spoken cues are recordings inside the app or voices installed on the Mac. No text is sent away to be turned into speech.
+- The app never uses the microphone and never asks for it.
+- What you type in the ask sheet is not saved and is gone when you close it.
+
+### Deleting
+
+- Records and your answers: Settings > Privacy > All records > Delete. Sessions, video and the health summary go, and so do your answers about yourself (height, areas, equipment, what you ticked on the first start); the app starts over. What stays: settings about the computer (screen, sound, camera, language), phone pairings, downloaded models, `update.json`, `window.json` and `Shell/`.
+- Video only: Settings > Privacy > Delete videos.
+- Everything: quit the app, then delete the app and the folder above. Delete backups and exported files separately.
+- Phone: on the Mac's phone screen open **Phones you've linked** (if it is connected now: **Not my phone**) and delete it, and remove the home-screen icon and site data on the phone.

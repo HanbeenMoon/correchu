@@ -1,0 +1,15 @@
+name: 개선 제안 · Feature request
+description: 더 편해졌으면 하는 것을 알려 주세요. Suggest an improvement.
+body:
+  - type: checkboxes
+    attributes:
+      label: 개인정보 · Privacy
+      options:
+        - label: 사진, 영상, 자세 로그, 건강 정보를 넣지 않았어요. I included no photos, videos, pose logs or health details.
+          required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: 무엇을 더 쉽게 하고 싶으세요? · What would you like to do more easily?
+    validations:
+      required: true

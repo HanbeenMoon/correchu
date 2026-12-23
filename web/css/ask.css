@@ -1,0 +1,47 @@
+/* Ask: a sheet from the right, one large question, and under it an answer in large type. */
+.ask{position:fixed;inset:0 0 0 auto;width:min(440px,100vw);height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--paper);color:var(--ink);overflow:hidden;-webkit-app-region:no-drag;app-region:no-drag}
+.ask[open]{animation:ask-in .34s var(--ease)}
+.ask::backdrop{background:color-mix(in srgb,var(--ground) 62%,transparent);animation:ask-dim .34s var(--ease)}
+@keyframes ask-in{from{transform:translateX(48px);opacity:0}}
+@keyframes ask-dim{from{opacity:0}}
+.ask-close{position:absolute;right:14px;top:8px;z-index:1;background:var(--paper)}
+.ask-page{position:relative;height:100%;padding:64px 32px 36px;overflow-y:auto;overscroll-behavior:contain}
+
+.ask-old{margin-bottom:22px;color:var(--ink-2);font-size:14px;line-height:1.55}
+.ask-old p:first-child{color:var(--ink);font-weight:600}
+.ask-form{position:relative;padding-right:46px;border-bottom:1.5px solid var(--line-2);transition:border-color .16s var(--ease)}
+.ask-before:not(:empty)+.ask-form{margin-top:34px}
+.ask-form:focus-within{border-color:var(--ink)}
+.ask-field{display:block;width:100%;padding:4px 0 12px;border:0;outline:0;background:none;resize:none;overflow:hidden;font-size:25px;font-weight:680;line-height:1.32;letter-spacing:-.03em}
+.ask-field::placeholder{color:var(--ink-2);opacity:1}
+.ask-field::selection{background:var(--press);color:var(--ink)}
+.ask-send{position:absolute;right:-8px;bottom:7px}
+
+.ask-ideas{display:grid;justify-items:start;gap:2px;margin:18px 0 0 -14px}
+.ask-idea{min-height:44px;padding:8px 14px;border:0;border-radius:var(--pill);background:none;color:var(--ink-2);font-size:17px;font-weight:550;text-align:left;transition:background .16s var(--ease),color .16s var(--ease)}
+.ask-idea:hover{background:var(--press);color:var(--ink)}
+
+.ask-waiting{display:flex;align-items:flex-end;gap:16px;margin-top:-1.5px;color:var(--ink-2);font-size:17px}
+.ask-waiting p{padding-bottom:4px}
+.ask-plumb{flex:none;margin-left:6px;color:var(--accent);transform-origin:50% 0;animation:ask-swing 1.7s ease-in-out infinite alternate}
+.ask-plumb svg{display:block}
+@keyframes ask-swing{from{transform:rotate(13deg)}to{transform:rotate(-13deg)}}
+
+.ask-now>*{animation:rise .5s var(--ease)}
+.ask-say{margin-top:24px;font-size:20px;font-weight:500;line-height:1.55;letter-spacing:-.015em;text-wrap:pretty}
+.ask-changes,.ask-moves,.ask-metrics,.ask-pages{margin-top:24px}
+.ask-changes{display:grid;gap:8px}
+.ask-change{display:flex;align-items:center;gap:14px;min-height:44px}
+.ask-moves{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;gap:4px;margin-inline:-8px}
+.ask-move{display:block;min-width:0;padding:8px 8px 12px;border-radius:var(--r);font-size:15px;font-weight:600;line-height:1.35;text-decoration:none;transition:background .16s var(--ease)}
+.ask-move:hover,.ask-metric:hover{background:var(--press)}
+.ask-move canvas{width:100%;height:132px;margin-bottom:8px}
+.ask-move:only-child canvas{height:200px}
+.ask-metrics{display:grid;gap:4px;margin-inline:-12px}
+.ask-metric{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 16px;padding:10px 12px;border-radius:var(--r);font-weight:600;text-decoration:none;transition:background .16s var(--ease)}
+.ask-metric strong{font-size:26px;font-weight:700;letter-spacing:-.03em}
+.ask-metric small{grid-column:1;color:var(--ink-2);font-size:14px;font-weight:450}
+.ask-pages{display:flex;flex-wrap:wrap;gap:8px}
+.ask-note{margin-top:26px;color:var(--ink-2);font-size:14px}
+.ask-note a:hover{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){.ask[open],.ask::backdrop,.ask-now>*,.ask-plumb{animation:none}}

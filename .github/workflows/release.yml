@@ -1,0 +1,85 @@
+name: macOS release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      - run: npm test
+  build:
+    runs-on: macos-26
+    needs: test
+    # Holds the signing certificate. A person has to let every run through, and only tags may ask.
+    environment: release
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - run: node --input-type=module -e 'import {readFileSync} from "node:fs"; if ("v"+JSON.parse(readFileSync("package.json")).version !== process.env.GITHUB_REF_NAME) process.exit(1)'
+      - run: npm ci
+      - run: npm run test:electron
+      - name: Build and verify macOS artifacts
+        env:
+          SIGN_P12_BASE64: ${{ secrets.SIGN_P12_BASE64 }}
+          SIGN_P12_PASSWORD: ${{ secrets.SIGN_P12_PASSWORD }}
+        run: |
+          if [[ -z "$SIGN_P12_BASE64" || -z "$SIGN_P12_PASSWORD" ]]; then
+            echo 'The signing certificate is missing (docs/release.md). A release is never signed ad hoc: macOS would forget the camera permission.' >&2
+            exit 1
+          fi
+          umask 077
+          cert=$(mktemp)
+          trap 'rm -f "$cert"' EXIT
+          printf '%s' "$SIGN_P12_BASE64" | base64 -D > "$cert"
+          unset SIGN_P12_BASE64
+          scripts/sign-keychain.sh "$cert" npm run build:mac
+      - name: The app carries our certificate, as install.sh expects
+        run: |
+          leaf=$(sed -n "s/^certificate='\([0-9A-F]*\)'$/\1/p" install.sh)
+          codesign --verify --deep --strict -R "=certificate leaf = H\"$leaf\"" dist/mac/arm64/Juchu-darwin-arm64/Juchu.app
+      - run: dist/mac/arm64/Juchu-darwin-arm64/Juchu.app/Contents/MacOS/Juchu --self-test
+        timeout-minutes: 2
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: mac-arm64
+          compression-level: 0
+          if-no-files-found: error
+          path: |
+            dist/mac/arm64/*.zip
+            dist/mac/arm64/*.dmg
+            dist/mac/arm64/SHA256SUMS
+  # Apart from the build, so that no package installed there can vouch for its own files.
+  draft:
+    runs-on: ubuntu-24.04
+    needs: build
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: mac-arm64
+          path: release
+      - uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        with:
+          subject-path: release/*
+      - run: gh release create "$GITHUB_REF_NAME" release/* --repo "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

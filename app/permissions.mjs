@@ -1,0 +1,34 @@
+import { isAppURL, origin } from './protocol.mjs';
+
+export function allowPermission(permission, webContents, checkOrigin, details = {}) {
+  if (permission !== 'media' || !webContents || !isAppURL(webContents.getURL()) || details.isMainFrame === false) return false;
+  const sources = [checkOrigin, details.requestingUrl, details.securityOrigin, details.embeddingOrigin].filter(value => value != null);
+  return sources.length > 0 && sources.every(isAppURL) &&
+    details.mediaType !== 'audio' && (details.mediaTypes ?? []).every(kind => kind === 'video'); // the camera, never the microphone
+}
+
+export function attachPermissions(session) {
+  session.setPermissionRequestHandler((contents, permission, reply, details) => {
+    reply(allowPermission(permission, contents, undefined, details));
+  });
+  session.setPermissionCheckHandler((contents, permission, checkOrigin, details) => {
+    return allowPermission(permission, contents, checkOrigin, details);
+  });
+}
+
+export function authorizedFrame(event, window) {
+  const frame = event.senderFrame;
+  return !!window && event.sender === window.webContents && frame && frame === event.sender.mainFrame &&
+    isAppURL(frame.url) && (frame.origin === undefined || frame.origin === origin);
+}
+
+const privacy = {
+  camera: 'Privacy_Camera',
+  localNetwork: 'Privacy_LocalNetwork',
+};
+
+export async function openPrivacySettings(shell, kind) {
+  if (process.platform !== 'darwin' || !Object.hasOwn(privacy, kind)) return false;
+  await shell.openExternal('x-apple.systempreferences:com.apple.preference.security?' + privacy[kind]);
+  return true;
+}

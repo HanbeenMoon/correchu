@@ -1,0 +1,94 @@
+import { strict as assert } from 'node:assert';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { BRAND } from '../shared/brand.mjs';
+import files from '../phone/files.mjs';
+import { copyPhone } from '../scripts/build-pages.mjs';
+import { answerSdp, durablePairing, needsConsent, parsePairing, scannedPairing, stamped } from '../phone/connection.mjs';
+
+const fragment = ['v1', 'abcdEF+/', 'a'.repeat(24), 'A'.repeat(43), '47820', 'z'.repeat(22), '192.168.1.5,2001:db8::1,home.local'].join('~');
+
+test('validates QR shape and rejects SDP injection before constructing the answer', () => {
+  const pairing = parsePairing('#' + fragment);
+  assert.equal(pairing.ufrag, 'abcdEF+/');
+  assert.equal(pairing.fp.split(':').length, 32);
+  assert.equal(pairing.addrs.length, 3);
+  const sdp = answerSdp(pairing, '0');
+  assert.match(sdp, /a=ice-lite\r\n/);
+  assert.match(sdp, /a=fingerprint:sha-256 /);
+  assert.equal(sdp.match(/ typ host/g).length, 3);
+  assert.throws(() => answerSdp(pairing, '0\r\na=setup:active'));
+  for (const invalid of ['v2', fragment + '~', fragment.replace('47820', '65536'),
+    fragment.replace('2001:db8::1', 'fe80::1'), fragment.replace('home.local', 'home.local\r\na=setup:active')]) {
+    assert.equal(parsePairing(invalid), null);
+  }
+});
+
+test('a link to another computer than the known one, or to one that may be far away, is asked about first', () => {
+  const at = (address, fp) => parsePairing(fragment.split('~').map((part, i) => i === 6 ? address : i === 3 && fp ? fp : part).join('~'));
+  const home = at('192.168.0.2');
+  assert.equal(needsConsent(home, null), false, 'a new phone, a computer of this network');
+  assert.equal(needsConsent(at('10.0.0.7,home.local'), home), false, 'the same computer at another address');
+  assert.equal(needsConsent(at('192.168.0.9', 'B'.repeat(43)), home), true, 'another computer');
+  for (const far of ['203.0.113.5', '192.168.0.2,203.0.113.5', '2001:db8::1']) assert.equal(needsConsent(at(far), null), true, far);
+  for (const never of ['0.0.0.0', '127.0.0.1', '224.0.0.1', '255.255.255.255']) assert.equal(at(never), null, never);
+});
+
+test('scans canonical or same-page QR URLs, and rewrites only the auth slot', () => {
+  const here = new URL('https://example.test/subpath/phone/index.html');
+  const pairing = scannedPairing(BRAND.phoneUrl + '#' + fragment, here);
+  assert.deepEqual(scannedPairing('https://example.test/subpath/phone/#' + fragment, here), pairing);
+  assert.equal(scannedPairing('https://other.test/subpath/phone/#' + fragment, here), null);
+  assert.equal(scannedPairing('https://example.test/other/#' + fragment, here), null);
+  const deviceId = 'i'.repeat(16), token = 't'.repeat(32);
+  const durable = durablePairing(pairing, { deviceId, token });
+  assert.equal(durable.fragment, fragment.replace('z'.repeat(22), 't.' + deviceId + '.' + token));
+  assert.deepEqual(parsePairing(durable.fragment).auth, { deviceId, token });
+  assert.equal(durablePairing(pairing, { deviceId, token: 'short' }), null);
+});
+
+test('converts camera and sensor capture timestamps to the Mac clock', () => {
+  assert.deepEqual(stamped({ type: 'noperson' }, 100, 12), { type: 'noperson', t: 100, ts: 112 });
+  assert.deepEqual(stamped({ type: 'orient', rows: [[100, 1, 0, 0, 0], [110, 1, 0, 0, 0]] }, 100, 12),
+    { type: 'orient', t: 100, ts: 112, rows: [[112, 1, 0, 0, 0], [122, 1, 0, 0, 0]] });
+});
+
+test('static entry uses relative resources and locks down external HTTP connections', async () => {
+  const root = new URL('../', import.meta.url);
+  const html = await readFile(new URL('phone/index.html', root), 'utf8');
+  assert.match(html, /connect-src 'self'/);
+  assert.doesNotMatch(html, /(?:src|href)="(?:\/|https?:)/);
+  const manifest = JSON.parse(await readFile(new URL('phone/manifest.webmanifest', root)));
+  assert.equal(manifest.start_url, undefined);
+  assert.equal(new Set(files).size, files.length);
+  await Promise.all(files.map(path => readFile(new URL(path, root))));
+});
+
+test('the list for Pages and the worker holds every file the page can load', async () => {
+  const root = new URL('../', import.meta.url), listed = new Set(files), seen = new Set();
+  const html = await readFile(new URL('phone/index.html', root), 'utf8');
+  const open = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(([, path]) => new URL(path, new URL('phone/index.html', root)));
+  open.push(new URL('phone/sw.js', root));
+  while (open.length) {
+    const url = open.pop(), path = url.href.slice(root.href.length);
+    if (seen.has(path)) continue;
+    seen.add(path);
+    assert.ok(listed.has(path), path + ' is missing in phone/files.mjs');
+    if (path.startsWith('vendor/') || !/\.(m?js|css)$/.test(path)) continue;
+    const text = await readFile(url, 'utf8');
+    const links = path.endsWith('.css') ? text.matchAll(/url\("([^")]+)"\)/g)
+      : text.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*|new URL\()'(\.[^']*\.[a-z0-9]+)'/g);
+    for (const [, link] of links) open.push(new URL(link, url));
+  }
+  assert.ok(seen.has('web/figure/body.bin') && seen.has('web/figure/moves/floor.mjs') && seen.has('shared/en.mjs'));
+});
+
+test('the built page carries a version made from its contents', async () => {
+  const stage = await mkdtemp(join(tmpdir(), 'phone-pages-'));
+  try {
+    await copyPhone(stage);
+    assert.match(await readFile(join(stage, 'phone/files.mjs'), 'utf8'), /version = '[0-9a-f]{16}'/);
+  } finally { await rm(stage, { recursive: true, force: true }); }
+});

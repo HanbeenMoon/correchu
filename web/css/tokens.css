@@ -1,0 +1,30 @@
+/* Design tokens, shared by the Mac app, the phone page and the site. One ground, one ink, one accent. */
+@font-face{font-family:"Pretendard Variable";src:url("../../vendor/fonts/PretendardVariable.woff2") format("woff2-variations");font-weight:45 920;font-display:swap}
+:root{
+  color-scheme:light dark;
+  --ground:#e9ecea; --paper:#f5f7f6; --raise:#ffffff;
+  --ink:#111416; --ink-2:#565e62; --ink-3:#8a9296;
+  --line:rgba(17,20,22,.12); --line-2:rgba(17,20,22,.22); --press:rgba(17,20,22,.06);
+  --accent:#c62f12; --accent-ink:#ffffff; --accent-soft:rgba(198,47,18,.12);
+  --clay:#c9cdc9;
+  --r:14px; --r-s:10px; --pill:999px;
+  --gap:8px;
+  --ease:cubic-bezier(.22,.8,.24,1);
+  --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Segoe UI","Noto Sans KR",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --ground:#121517; --paper:#1b1f22; --raise:#24292d;
+  --ink:#f1f4f2; --ink-2:#9aa4a8; --ink-3:#6c767a;
+  --line:rgba(241,244,242,.14); --line-2:rgba(241,244,242,.26); --press:rgba(241,244,242,.08);
+  --accent:#ff6a47; --accent-ink:#170603; --accent-soft:rgba(255,106,71,.16);
+  --clay:#6d7578;
+}}
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --ground:#121517; --paper:#1b1f22; --raise:#24292d;
+  --ink:#f1f4f2; --ink-2:#9aa4a8; --ink-3:#6c767a;
+  --line:rgba(241,244,242,.14); --line-2:rgba(241,244,242,.26); --press:rgba(241,244,242,.08);
+  --accent:#ff6a47; --accent-ink:#170603; --accent-soft:rgba(255,106,71,.16);
+  --clay:#6d7578;
+}
+:root[data-theme=light]{color-scheme:light}

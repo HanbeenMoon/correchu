@@ -1,0 +1,111 @@
+/* The screens with numbers: 모든 숫자 (nums-), 등 사진 (photo-), 걸음과 수면 (health-). dt- is what they share. No cards, one ink. */
+.dt-page{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:22px;padding:28px 56px 44px;animation:rise .5s var(--ease)}
+.dt-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.dt-head p{margin-top:8px;color:var(--ink-2);font-size:18px}
+.dt-say{color:var(--ink-2)}
+.dt-title{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dt-foot{margin-top:18px}
+.dt-page>.chips,.dt-page .dt-head .chips{margin-left:-16px}
+.dt-page>.row .btn.bare,.dt-foot>.btn.bare:first-child{margin-left:-12px}
+
+/* a list on the left, one thing large on the right */
+.dt-split{display:grid;grid-template-columns:272px minmax(0,1fr);gap:48px;align-items:start}
+.dt-list{display:grid;gap:18px;margin-left:-12px}
+.dt-list h3{padding:0 12px 4px;color:var(--ink-2);font-size:14px}
+.dt-list button{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:6px 12px;border:0;border-radius:var(--r-s);background:none;color:var(--ink-2);font-size:14.5px;text-align:left;transition:background .16s var(--ease),color .16s var(--ease)}
+.dt-list button:hover{background:var(--press);color:var(--ink)}
+.dt-list button[aria-current]{background:var(--ink);color:var(--ground)}
+.dt-list span{flex:1;min-width:0}
+.dt-list b{font-weight:650;white-space:nowrap}
+.dt-list i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.dt-detail{position:sticky;top:20px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+
+/* charts */
+.dt-chart{min-width:0}
+.dt-chart svg{display:block;max-width:100%;overflow:visible;cursor:crosshair}
+.dt-read{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px;margin-bottom:12px}
+.dt-read strong{font-size:44px;font-weight:720;line-height:1.1;letter-spacing:-.04em}
+.dt-read span{color:var(--ink-2);font-size:15px}
+.dt-chart text,.dt-plumb text{fill:var(--ink-2);font-size:12.5px}
+.dt-band{fill:var(--press)}
+.dt-zero{stroke:var(--line)}
+.dt-join{stroke:var(--ink);stroke-width:1.4}
+.dt-was{stroke:var(--ink-3);stroke-width:1.2;stroke-dasharray:3 4}
+.dt-cross{stroke:var(--line-2);opacity:0}
+svg:is(:hover,:focus-visible) .dt-cross{opacity:1}
+.dt-dot{stroke:var(--ink);stroke-width:1.4}
+.dt-solid,.dt-small{fill:var(--ink)}
+.dt-ring{fill:var(--ground)}
+.dt-key{display:flex;flex-wrap:wrap;gap:4px 18px;color:var(--ink-2);font-size:14px}
+.dt-key span::before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border:1.4px solid var(--ink);border-radius:50%}
+.dt-chart .dt-key{margin-top:8px}
+.dt-key .dt-bandmark::before{width:18px;height:10px;border:0;border-radius:3px;background:var(--line)}
+.dt-key .dt-solidmark::before{background:var(--ink)}
+.dt-key .dt-smallmark::before{width:5px;height:5px;background:var(--ink)}
+.dt-plumb{display:block;width:100%;max-width:520px;overflow:visible}
+.dt-plumb text{font-size:13px}
+.dt-plumbline{stroke:var(--accent);stroke-width:1.4}
+.dt-bob{fill:var(--accent)}
+
+/* words and tables */
+.dt-why summary{width:max-content;padding:4px 0;color:var(--ink-2);font-size:14px;font-weight:600;cursor:pointer;list-style:none;text-decoration:underline;text-underline-offset:4px}
+.dt-why summary::-webkit-details-marker{display:none}
+.dt-why :is(p,ol){max-width:58ch;margin-top:6px;color:var(--ink-2);font-size:14px}
+.dt-why ol{padding-left:1.3em;list-style:decimal}
+.dt-table{width:100%;border-collapse:collapse;text-align:left;font-size:14.5px}
+.dt-table :is(th,td){padding:9px 16px 9px 0;vertical-align:top;font-weight:400}
+.dt-table thead th{color:var(--ink-2);font-size:13.5px;white-space:nowrap}
+.dt-table tbody tr:hover{background:var(--press)}
+.dt-table th[scope=row]{font-weight:600;white-space:nowrap}
+.dt-values{display:grid;gap:6px;max-width:420px}
+.dt-values div{display:flex;justify-content:space-between;gap:16px}
+.dt-values dt{color:var(--ink-2)}
+.dt-values dd{font-weight:650;text-align:right}
+
+/* ---- 모든 숫자 ---- */
+.nums-plumb,.nums-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+.nums-plumb,.nums-stack>section,.nums-days{max-width:860px}
+.nums-lanes{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:32px 48px}
+.nums-lanes .dt-read strong{font-size:28px}
+.nums-days td:nth-child(2){white-space:nowrap}
+
+/* ---- 걸음과 수면 ---- */
+.health-wrong{font-weight:650}
+
+/* ---- 등 사진 ---- */
+.photo-intro{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:48px}
+.photo-words{display:grid;align-content:start;gap:22px}
+.photo-words>.chips{margin-left:-16px}
+.photo-how{display:grid;gap:8px;font-size:18px}
+.photo-figure{position:sticky;top:0;width:100%;height:calc(100dvh - 250px);min-height:420px}
+.photo-past{margin:14px 0 0 -16px}
+.photo-past .chip{display:inline-flex;align-items:center;text-decoration:none}
+.photo-cam{position:fixed;inset:0;z-index:7;display:grid;place-items:center;background:var(--ground)}
+.photo-cam video{width:100%;height:100%;min-height:0;object-fit:contain}
+.photo-mirror{transform:scaleX(-1)}
+.photo-hidden{opacity:0}
+.photo-cam h1{position:absolute;left:50%;bottom:40px;width:max-content;max-width:calc(100% - 112px);padding:12px 28px;border-radius:var(--pill);background:var(--ground);font-size:clamp(34px,4vw,56px);text-align:center;transform:translateX(-50%)}
+.photo-count{position:absolute;color:var(--ink);font-size:220px;font-weight:720;line-height:1;text-shadow:0 0 24px var(--ground)}
+.photo-stop{position:absolute;right:56px;top:40px}
+.photo-edit{display:grid;grid-template-columns:minmax(0,calc(max(400px,100dvh - 260px) * var(--ar))) 340px;gap:48px;align-items:start}
+.photo-pic{position:relative;aspect-ratio:var(--ar)}
+.photo-pic canvas,.photo-points{position:absolute;inset:0;width:100%;height:100%}
+.photo-points{touch-action:none}
+.photo-points line{stroke:var(--ground);opacity:.85}
+.photo-points g{cursor:grab;outline:none}
+.photo-points .hit{fill:transparent}
+.photo-points .ring{fill:none;stroke:var(--ground)}
+.photo-points .core{fill:var(--ground)}
+.photo-points g[data-on] .ring{fill:var(--press);stroke:var(--ink)}
+.photo-points g[data-on] .core{fill:var(--ink)}
+.photo-points g:focus-visible .ring{stroke-width:4px;vector-effect:non-scaling-stroke}
+.photo-side{display:grid;gap:16px}
+.photo-side canvas{width:220px;height:220px;border-radius:var(--r);background:var(--press)}
+.photo-name{font-size:18px;font-weight:650}
+
+@media (max-width:1100px){
+  .dt-split{grid-template-columns:240px minmax(0,1fr);gap:32px}
+  .photo-edit{grid-template-columns:minmax(0,calc(max(400px,100dvh - 260px) * var(--ar))) 300px;gap:32px}
+}
+.dt-page:has(>.trouble){height:100%;align-content:center;padding-block:0}
+.dt-page>.trouble{height:auto;padding:0}

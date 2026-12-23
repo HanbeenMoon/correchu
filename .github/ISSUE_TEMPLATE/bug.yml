@@ -1,0 +1,27 @@
+name: 오류 신고 · Bug report
+description: 앱에서 잘 안 되는 것을 알려 주세요. Tell us what does not work.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        이 글은 누구나 볼 수 있어요. 보안 문제는 [비공개 신고](https://github.com/HanbeenMoon/juchu/security/advisories/new)를 써 주세요.
+        This is public. For security problems, use [private reporting](https://github.com/HanbeenMoon/juchu/security/advisories/new).
+  - type: checkboxes
+    attributes:
+      label: 개인정보 · Privacy
+      options:
+        - label: 사진, 영상, 자세 로그, 건강 정보를 넣지 않았어요. I included no photos, videos, pose logs or health details.
+          required: true
+  - type: input
+    id: version
+    attributes:
+      label: 앱, macOS, 폰 버전 · App, macOS and phone versions
+      description: 앱 버전은 설정의 앱 정보에 있어요. The app version is in Settings.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: 무엇을 했고 어떻게 됐나요 · What you did and what happened
+    validations:
+      required: true
