@@ -1,5 +1,5 @@
 // Makes the pictures of the README and of the landing page out of the real app, with example records and the app's 3D figure in front of the camera:
-// node docs/make-pictures.mjs [today session move body app-light app-dark app-en-light app-en-dark]   `session` needs a graphics card.
+// node docs/make-pictures.mjs [today session move body app-light app-dark app-en-light app-en-dark moves]   `session` needs a graphics card.
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -34,7 +34,7 @@ try {
   const page = async (hash, { actor, scheme } = {}) => { const p = await chrome.newPage(null, { w: 1280, h: 820 }); if (actor) await p.send('Page.addScriptToEvaluateOnNewDocument', { source: await readFile(new URL('../tests/browser/actor.js', import.meta.url), 'utf8') }); if (scheme) await p.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] }); await p.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 820, deviceScaleFactor: 2, mobile: false }); await p.goto(`${base}/${hash}`); return p; };
   const until = async (p, when, ms = 40000) => { for (const end = Date.now() + ms; Date.now() < end; await wait(60)) if (await p.eval(when)) return; throw new Error(`never: ${when}`); };
   /** The figure's shape has arrived and every canvas had time to draw it and to come to rest. */
-  const drawn = async (p) => { await until(p, `performance.getEntriesByType('resource').some((r) => /body\\.bin/.test(r.name) && r.responseEnd > 0)`); await wait(4500); };
+  const drawn = async (p) => { await until(p, `performance.getEntriesByType('resource').some((r) => /body\\.bin/.test(r.name) && r.responseEnd > 0)`); await wait(6000); };
   const today = async (scheme) => { const p = await page('#/', { scheme }); await drawn(p); return p; };
   const SHOTS = {
     today: () => today(),
@@ -59,6 +59,17 @@ try {
   // The settings belong to the server, so pictures with other settings come one group after the other.
   for (const [lang, look, names] of [['ko', 'light', ['today', 'session', 'move', 'body']], ['ko', null, ['app-light', 'app-dark']], ['en', null, ['app-en-light', 'app-en-dark']]]) {
     const now = names.filter(asked); if (!now.length) continue;
-    await put('/api/config', { ...config, lang, look }); await Promise.all(now.map(save));
+    await put('/api/config', { ...config, lang, look }); for (const n of now) await save(n); // one at a time: a page that is not in front stands still
+  }
+  if (asked('moves')) { // the landing page's list: every exercise at its key moment, the start of it faint behind, on a clear ground
+    const p = await page('#/'); await drawn(p);
+    const made = JSON.parse(await p.eval(`(async () => {
+      const { showFigure, keyTime } = await import('/figure/index.mjs'), { EXERCISE } = await import('/shared/exercises.mjs'), made = {}, canvas = document.body.appendChild(document.createElement('canvas'));
+      canvas.style.cssText = 'position:fixed;left:0;top:0;width:200px;height:200px';
+      for (const theme of ['light', 'dark']) { document.documentElement.dataset.theme = theme;
+        for (const id of Object.keys(EXERCISE)) { const f = await showFigure(canvas, { move: id, trace: true, pad: [.05, .06, .05, .07] }); f.seek(keyTime(f.move)); made['m-' + id + '-' + theme] = canvas.toDataURL('image/webp', .8).split(',')[1]; f.free(); } }
+      return JSON.stringify(made); })()`, { timeout: 120000 }));
+    for (const [name, data] of Object.entries(made)) await writeFile(join(site, `${name}.webp`), Buffer.from(data, 'base64'));
+    console.log('moves', Object.keys(made).length, p.errors.join(' ')); await p.close();
   }
 } finally { await chrome.close(); await server.close(); await rm(dataDir, { recursive: true, force: true }); }

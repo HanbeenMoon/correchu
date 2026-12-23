@@ -328,6 +328,22 @@ const SCENARIOS = {
     await later.open('#/'); await later.waitFor(`document.querySelector('.today h1')`); assert.notEqual(await later.eval(`document.querySelector('.today h1').textContent`), '오늘은 쉬어요', 'the day after that is a new day'); app.clean();
   }),
 
+  /** Where a movement began and the wrong example stand behind the figure: they show beside it and leave its own skin as it is. */
+  second_figure: scene({}, async (app) => {
+    const p = await app.page({ sim: false }); await p.open('#/moves/pelvis_center'); await p.waitFor(`document.querySelector('.move-stage')?.width > 300`, { label: 'the figure of the movement' });
+    const seen = await p.eval(`(async () => {
+      const { showFigure, keyTime } = await import('/figure/index.mjs'), canvas = document.body.appendChild(document.createElement('canvas')), out = {}; canvas.style.cssText = 'position:fixed;left:0;top:0;width:300px;height:300px';
+      for (const move of ['pelvis_center', 'arm_raise', 'jaw_straight']) {
+        const f = await showFigure(canvas, { move, floor: false }), paint = (trace, wrong) => { f.set({ trace, wrong }); f.seek(keyTime(f.move)); return canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data; }, alone = paint(false, false);
+        for (const [name, both] of [['start', paint(true, false)], ['mistake', paint(false, true)]]) {
+          let on = 0, beside = 0; for (let i = 0; i < alone.length; i += 4) { const off = Math.max(...[0, 1, 2, 3].map((k) => Math.abs(alone[i + k] - both[i + k]))); if (alone[i + 3] === 255) on += off > 3; else beside += off > 40; }
+          out[move + ' ' + name] = { on, beside };
+        } f.free();
+      } canvas.remove(); return out; })()`);
+    for (const move of ['pelvis_center', 'arm_raise']) for (const second of ['start', 'mistake']) { const { on, beside } = seen[`${move} ${second}`]; assert.ok(on < 20 && beside > 300, `${move} ${second}: ${on} pixels lie on the figure, ${beside} show beside it`); }
+    assert.ok(seen['jaw_straight mistake'].on > 300, `a jaw beside its line makes the mistake itself: ${JSON.stringify(seen)}`); app.clean();
+  }),
+
   /** One movement by itself, from its page, with its before and after. */
   one_move: scene({}, async (app) => {
     const p = await app.page({ speed: 8 }); await p.open('#/moves'); await title(p, '동작'); await press(p, '키 크게 서기'); await title(p, '키 크게 서기'); await press(p, '해보기');

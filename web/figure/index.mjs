@@ -88,12 +88,13 @@ export async function showFigure(canvas,options={}){
   }
   function draw(){
     if(!alive||!w||!h||!move) return;
-    const state=move.apply(time),look=o.look??LOOKS[dark()?'dark':'light'];
+    const wrong=o.wrong&&Boolean(move.data.wrong),itself=wrong&&Boolean(move.data.view?.line); // beside a line of its own the figure makes the mistake itself; a jaw behind a jaw would not show
+    const state=move.apply(time,{wrong:itself}),look=o.look??LOOKS[dark()?'dark':'light'];
     let ghost=null;
-    if(o.wrong&&move.data.wrong){double??=new Move(new Body(data),move.data,{mirror:o.mirror,bases:BASES});double.apply(time,{wrong:true});ghost=double.body;}
+    if(wrong&&!itself){double??=new Move(new Body(data),move.data,{mirror:o.mirror,bases:BASES});double.apply(time,{wrong:true});ghost=double.body;}
     else if(o.trace){first??=new Move(new Body(data),move.data,{mirror:o.mirror,bases:BASES});first.apply(0);ghost=first.body;}
     const cam=lensNow(),set=scenery.at(move);
-    studio.painter.paint({body,ghost,trace:!o.wrong&&o.trace,cam,look,solids:set.solids,shade:set.shade,focus:o.focus??(move.data.focus??[]).map((n)=>o.mirror?n.replace(/_(L|R)$/,(m,s)=>s==='L'?'_R':'_L'):n),glass:o.glass,beads:o.beads,spot:o.floor?[lens.at[0],lens.at[2],set.spot,set.floor]:null},w,h);
+    studio.painter.paint({body,ghost,trace:!wrong||itself,cam,look,solids:set.solids,shade:set.shade,focus:o.focus??(move.data.focus??[]).map((n)=>o.mirror?n.replace(/_(L|R)$/,(m,s)=>s==='L'?'_R':'_L'):n),glass:o.glass,beads:o.beads,spot:o.floor?[lens.at[0],lens.at[2],set.spot,set.floor]:null},w,h);
     ctx.clearRect(0,0,w,h);
     const view=move.data.view??{},before=view.line,hang=(p,size=1)=>{const[x,y]=cam.to(p),[,y1]=cam.to([p[0],p[1]+.1,p[2]]);plumb.draw(ctx,{x,floor:y,soft:!o.line,unit:(y-y1)/10*size,color:look.line,width:1.6*Math.min(2,devicePixelRatio||1)});}; // some movements follow a line that hangs in front of the body
     if(o.line&&!before) hang(o.lineAt??lens.bob);

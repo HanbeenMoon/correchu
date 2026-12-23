@@ -180,15 +180,19 @@ export class Painter{
       const{p,at}=this.floor;gl.useProgram(p);gl.uniformMatrix4fv(at.view,false,cam.m);gl.uniform4fv(at.spot,scene.spot);gl.uniform4fv(at.shadow,look.shadow);gl.uniform4fv(at.pool,look.pool);gl.uniform2f(at.size,w,h);this.#light(at,caps,look,cam);
       gl.depthMask(false);gl.bindVertexArray(this.ground);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.depthMask(true);
     }
-    const solids=scene.solids??[];
-    if(solids.length||scene.beads){
+    const solids=scene.solids??[],things=()=>{
+      if(!solids.length&&!scene.beads) return;
       const{p,at}=this.solid;gl.useProgram(p);gl.uniformMatrix4fv(at.view,false,cam.m);gl.uniform3fv(at.eye,cam.eye);this.#light(at,caps,look,cam);
       const one=(s,m,color,alpha=1)=>{gl.uniformMatrix4fv(at.model,false,m);gl.uniform3fv(at.clay,color);gl.uniform1f(at.alpha,alpha);gl.bindVertexArray(s.vao);gl.drawElements(gl.TRIANGLES,s.n,gl.UNSIGNED_SHORT,0);};
       for(const s of solids) one(this.#shape(s.kind,...s.size),s.m,look[s.color]??s.color,s.alpha);
       if(scene.beads){const s=this.#shape('box',.044,.0165,.034,.007,6);for(const v of spinePoints(scene.body)) one(s,place(v.p,mul(v.x,v.size),mul(v.tan,v.size),mul(v.z,v.size)),scene.beads===true?look.bone:look.hot);}
+    };
+    things();
+    if(scene.ghost){ // the second figure always stands behind the first: where their skins cross, it would lie on the first one like a stain
+      this.#figure(scene.ghost,scene,caps,{color:scene.trace?look.trace:look.hot,focus:[],alpha:scene.trace?.3:.5,glass:0,ghost:true});
+      gl.clear(gl.DEPTH_BUFFER_BIT);gl.colorMask(false,false,false,false);things();gl.colorMask(true,true,true,true);
     }
     this.#figure(scene.body,scene,caps,{color:look.clay,focus:scene.focus??[],alpha:1,glass:scene.glass??0});
-    if(scene.ghost) this.#figure(scene.ghost,scene,caps,{color:scene.trace?look.trace:look.hot,focus:[],alpha:scene.trace?.3:.34,glass:0,ghost:true});
   }
   #figure(body,scene,caps,o){
     const gl=this.gl,{cam,look}=scene,{p,at}=this.body;
