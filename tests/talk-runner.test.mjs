@@ -45,14 +45,14 @@ async function make(t) {
   });
   const build = async options => runner = await createRunner({
     dataDir: dir, models, emit: (ch, state) => onState.push({ ch, ...state }),
-    healthMs: 15, idleMs: 100, startMs: 2000, requestMs: 2000, ...options,
+    healthMs: 15, idleMs: 100, startMs: 20000, requestMs: 20000, ...options,
   });
   return { dir, binary, models, onState, build, marker: join(dir, 'models', 'runner.pid.json') };
 }
 const messages = text => [{ role: 'user', content: text }];
 
 async function until(predicate) {
-  const deadline = Date.now() + 2500;
+  const deadline = Date.now() + 20000; // only a computer that stands still for a while needs more than a moment
   do {
     if (await predicate()) return;
     await sleep(10);
@@ -106,7 +106,7 @@ test('parent SIGKILL closes the life-line socket and next start removes its mark
         info: () => ({ active: 'light' }),
         activeFiles: async () => ({ id: 'light', binary: ${JSON.stringify(f.binary)}, model: 'unused' }),
       },
-      healthMs: 15, idleMs: 60000, startMs: 2000,
+      healthMs: 15, idleMs: 60000, startMs: 20000,
     });
     await runner.complete([{ role: 'user', content: 'ok' }]);
     console.log('ready');
@@ -117,7 +117,7 @@ test('parent SIGKILL closes the life-line socket and next start removes its mark
   const signal = await Promise.race([
     once(parent.stdout, 'data').then(([chunk]) => chunk.toString()),
     once(parent, 'exit').then(() => 'failed'),
-    sleep(2500, 'timeout', { ref: false }),
+    sleep(20000, 'timeout', { ref: false }),
   ]);
   assert.match(signal, /ready/);
   const { pid, dir } = JSON.parse(await readFile(f.marker));

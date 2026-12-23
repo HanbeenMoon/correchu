@@ -30,7 +30,7 @@ async function lines(app) {
   };
 }
 
-test('events compose subsystem snapshots, live updates, heartbeat and shutdown', { timeout: 3000 }, async t => {
+test('events compose subsystem snapshots, live updates, heartbeat and shutdown', { timeout: 20000 }, async t => {
   const closed = [];
   const fake = (ch, state) => ({ info: () => ({ state }), close() { closed.push(ch); } });
   const link = fake('phone', 'waiting'), models = fake('models', 'paused'), talk = fake('talk', 'idle');

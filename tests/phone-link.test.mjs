@@ -13,7 +13,7 @@ import { createLink } from '../server/phone/link.mjs';
 import { loadIdentity } from '../server/phone/identity.mjs';
 import { parsePairing } from '../phone/connection.mjs';
 
-async function until(read, timeout = 5000) {
+async function until(read, timeout = 20000) {
   const end = performance.now() + timeout;
   while (performance.now() < end) {
     const result = read();

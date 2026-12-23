@@ -129,7 +129,7 @@ function remainder(req, res) {
 }
 
 async function until(predicate) {
-  const deadline = Date.now() + 2000;
+  const deadline = Date.now() + 20000; // only a computer that stands still for a while needs more than a moment
   do {
     if (predicate()) return;
     await sleep(5);

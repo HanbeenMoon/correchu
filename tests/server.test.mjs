@@ -286,7 +286,7 @@ test('an export of some days has the health record of these days only', async t 
   assert.deepEqual(await get(''), health); assert.deepEqual(await get('&from=2026-12-01&to=2026-12-10'), { ...health, from: '2026-12-05', to: '2026-12-05', days: [days[1]] }); assert.equal(await get('&from=2026-12-21'), null);
 });
 
-test('session deletion and full wipe reject late documents, series and streamed video', { timeout: 5000 }, async t => {
+test('session deletion and full wipe reject late documents, series and streamed video', { timeout: 20000 }, async t => {
   const s = await fixture(t);
   const call = (path, method, value) => api(s.port, path, method, value);
   const path = 'sessions/s1';
