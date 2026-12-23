@@ -42,7 +42,7 @@ export default{
     wrong:{at:'hinge',change:{pelvis:{pitch:42},spine:{bend:24,up:22},neck:{bend:-14}}},
   },
   one_leg:{
-    stay:'balance',view:{az:16,el:8},side:'R',focus:['glutes_R','calf_R'],things:[['stool',{x:-.57,y:.77,z:.03}]],planted:['foot_R'],
+    stay:'balance',view:{az:16,el:8},side:'R',focus:['glutes_R','calf_R'],things:[['stool',{x:-.66,y:.72,z:.10}]],planted:['foot_R'],
     poses:{
       ready:{from:'stand',pelvis:{at:[0,-.025,0]},leg_R:{plant:[.112,.025]},leg_L:{plant:[.112,.025]}},
       shift:{from:'ready',pelvis:{at:[-.12,-.031,.014]}},
@@ -89,12 +89,12 @@ export default{
     stay:'forward',view:{az:-76,el:10},side:'R',focus:['hipFront_R'],hold:'knee_R',floor:.02,planted:['knee_R','foot_L'],
     things:[['cushion',{at:[-.105,.01,.006],size:[.28,.02,.26,.009]}]],
     poses:{
-      ready:{from:'stand',leg_R:{thigh:2,knee:92,ankle:-66},leg_L:{plant:[.125,.47],toe:4},
+      ready:{from:'stand',leg_R:{thigh:2,knee:92,ankle:-59},leg_L:{plant:[.125,.47],toe:4},
         arm_L:{on:'hip_L',off:[.034,.04,-.004],palm:[-1,-.2,0],fingers:[-.2,-.5,1],pole:[1,.1,-.5]},
         arm_R:{on:'hip_R',off:[-.034,.04,-.004],palm:[1,-.2,0],fingers:[.2,-.5,1],pole:[-1,.1,-.5]}},
-      forward:{from:'ready',leg_R:{thigh:-16,knee:76,ankle:-44},pelvis:{pitch:-5},spine:{bend:5}},
+      forward:{from:'ready',leg_R:{thigh:-16,knee:76,ankle:-51},pelvis:{pitch:-5},spine:{bend:5}},
     },
     steps:[{to:'ready'},{to:'ready',sec:1,how:0},{to:'forward',sec:2.2,how:1,breath:'out'},{to:'forward',sec:2,how:2,breath:'in'},{to:'ready',sec:1.8,how:2}],
-    wrong:{at:'forward',change:{leg_R:{thigh:-22,knee:70,ankle:-38},pelvis:{pitch:18},spine:{low:-38,up:12},neck:{bend:5}}},
+    wrong:{at:'forward',change:{leg_R:{thigh:-22,knee:70,ankle:-50},pelvis:{pitch:18},spine:{low:-38,up:12},neck:{bend:5}}},
   },
 };

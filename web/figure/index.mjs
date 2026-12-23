@@ -53,7 +53,7 @@ function hangAt(b,points){
 
 export async function showFigure(canvas,options={}){
   const studio=await openStudio(),{data,canvas:source}=studio,ctx=canvas.getContext('2d');
-  const o={move:null,pose:null,mirror:false,wrong:false,trace:false,glass:0,beads:false,focus:null,aim:null,loop:true,speed:1,az:null,el:null,zoom:1,pad:[.06,.07,.06,.09],floor:true,look:null,line:false,lineAt:null,drag:false,...options};
+  const o={move:null,pose:null,mirror:false,wrong:false,trace:false,glass:0,beads:false,focus:null,aim:null,loop:true,speed:1,az:null,el:null,zoom:1,pad:[.06,.07,.06,.09],floor:true,look:null,line:false,lineAt:null,lineFrom:0,drag:false,...options};
   const body=new Body(data),plumb=new Plumb();let double=null,first=null,move=null,lens=null,scenery=null,time=0,playing=false,last=0,raf=0,alive=true,w=0,h=0,dirty=true,hang=null;
   const events={};
 
@@ -96,7 +96,7 @@ export async function showFigure(canvas,options={}){
     const cam=lensNow(),set=scenery.at(move);
     studio.painter.paint({body,ghost,trace:!wrong||itself,cam,look,solids:set.solids,shade:set.shade,focus:o.focus??(move.data.focus??[]).map((n)=>o.mirror?n.replace(/_(L|R)$/,(m,s)=>s==='L'?'_R':'_L'):n),glass:o.glass,beads:o.beads,spot:o.floor?[lens.at[0],lens.at[2],set.spot,set.floor]:null},w,h);
     ctx.clearRect(0,0,w,h);
-    const view=move.data.view??{},before=view.line,hang=(p,size=1)=>{const[x,y]=cam.to(p),[,y1]=cam.to([p[0],p[1]+.1,p[2]]);plumb.draw(ctx,{x,floor:y,soft:!o.line,unit:(y-y1)/10*size,color:look.line,width:1.6*Math.min(2,devicePixelRatio||1)});}; // some movements follow a line that hangs in front of the body
+    const view=move.data.view??{},before=view.line,hang=(p,size=1)=>{const[x,y]=cam.to(p),[,y1]=cam.to([p[0],p[1]+.1,p[2]]);plumb.draw(ctx,{x,floor:y,soft:!o.line,from:o.lineFrom*h/canvas.clientHeight,unit:(y-y1)/10*size,color:look.line,width:1.6*Math.min(2,devicePixelRatio||1)});}; // some movements follow a line that hangs in front of the body
     if(o.line&&!before) hang(o.lineAt??lens.bob);
     o.under?.(ctx,cam,{w,h,state,move,look});
     ctx.drawImage(source,0,source.height-h,w,h,0,0,w,h);

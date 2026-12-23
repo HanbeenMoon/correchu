@@ -15,6 +15,8 @@ const supportedHead = (side) => ({
   on: `headBack_${side}`, palm: [0, 0, 1], fingers: [side === 'L' ? -1 : 1, .25, 0],
   pole: [side === 'L' ? .55 : -.55, .15, .8],
 });
+// on the back, the head lies on the mat: the neck goes back a little and the chin comes down again
+const LAID = { bend: -20, nod: 16 };
 
 export default {
   bird_dog: {
@@ -37,10 +39,10 @@ export default {
     hold: 'upperBack', planted: ['foot_L', 'foot_R'],
     poses: {
       down: {
-        from: 'back', neck: { bend: 8 },
+        from: 'back', neck: LAID,
         arm_L: { aim: [.42, -.035, 1] }, arm_R: { aim: [-.42, -.035, 1] },
       },
-      up: { from: 'down', pelvis: { pitch: -117 }, spine: { bend: 2 }, neck: { bend: 52 } },
+      up: { from: 'down', pelvis: { pitch: -117 }, spine: { bend: 2 }, neck: { bend: 52, nod: 0 } },
     },
     steps: [{ to: 'down' }, { to: 'down', sec: .5, how: 0 }, { to: 'up', sec: 1.7, how: 1, breath: 'out' },
       { to: 'up', sec: 3, how: 2 }, { to: 'down', sec: 1.8, how: 2, breath: 'in' }],
@@ -66,7 +68,7 @@ export default {
     view: { az: 64, el: 18 }, side: 'R', focus: ['abdomen', 'obliques'], things: ['mat'], hold: 'back',
     poses: {
       ready: {
-        from: 'back', ...tabletop, neck: { bend: 7 },
+        from: 'back', ...tabletop, neck: LAID,
         arm_L: { aim: [.035, 1, 0], reach: .993, pole: [1, 0, .3], palm: [-1, 0, 0], fingers: [0, 1, 0] },
         arm_R: { aim: [-.035, 1, 0], reach: .993, pole: [-1, 0, .3], palm: [1, 0, 0], fingers: [0, 1, 0] },
       },
@@ -154,30 +156,30 @@ export default {
     view: { az: 90, el: 15 }, focus: ['ribs', 'abdomen'], things: ['mat', ['stool', { y: .43, z: .24 }]], hold: 'back',
     poses: {
       empty: {
-        from: 'back', ...tabletop, neck: { bend: 7 },
+        from: 'back', ...tabletop, neck: LAID,
         arm_L: { on: 'belly_L', off: [.045, .04, .03], palm: [0, 0, -1], fingers: [-1, .05, 0], pole: [1, .1, .1] },
-        arm_R: { on: 'chest_R', off: [-.02, -.02, .03], palm: [0, 0, -1], fingers: [1, .15, 0], pole: [-1, .1, -.1] },
+        arm_R: { on: 'chest_R', off: [.05, -.04, .028], palm: [0, 0, -1], fingers: [1, .3, 0], pole: [-1, 0, -1] },
       },
       full: { from: 'empty', arm_L: { off: [.045, .04, .05] } },
     },
     steps: [{ to: 'empty' }, { to: 'empty', sec: .8, how: 0 }, { to: 'full', sec: 4, how: 1, breath: 'in' },
       { to: 'empty', sec: 6, how: 2, breath: 'out' }],
-    wrong: { at: 'full', change: { girdle_L: { up: 22 }, girdle_R: { up: 22 }, neck: { bend: 17 },
-      arm_L: { off: [.045, .04, .03] }, arm_R: { off: [-.02, -.02, .08] } } },
+    wrong: { at: 'full', change: { girdle_L: { up: 22 }, girdle_R: { up: 22 }, neck: { bend: 17, nod: 0 },
+      arm_L: { off: [.045, .04, .03] }, arm_R: { off: [.05, -.04, .078] } } },
   },
   breath_rock: {
     view: { az: 86, el: 5 }, focus: ['lowerBack', 'ribs'], things: ['mat'], hold: 'upperBack',
     planted: ['foot_L', 'foot_R'],
     poses: {
       flat: {
-        from: 'back', pelvis: { pitch: -91 }, spine: { low: 2 }, neck: { bend: -5 },
+        from: 'back', pelvis: { pitch: -91 }, spine: { low: 2 }, neck: LAID,
         arm_L: handOnRibs('L'), arm_R: handOnRibs('R'),
       },
       arch: { from: 'flat', pelvis: { pitch: -85 }, spine: { low: -7 } },
     },
     steps: [{ to: 'flat' }, { to: 'flat', sec: .8, how: 0 }, { to: 'arch', sec: 4, how: 1, breath: 'in' },
       { to: 'flat', sec: 6, how: 2, breath: 'out' }],
-    wrong: { at: 'arch', change: { pelvis: { pitch: -106 }, spine: { low: -8 }, neck: { bend: 22 } } },
+    wrong: { at: 'arch', change: { pelvis: { pitch: -106 }, spine: { low: -8 }, neck: { bend: 22, nod: 0 } } },
   },
   knee_pushup_plus: {
     view: { az: 70, el: 13 }, focus: ['chest', 'upperBack', 'upperArm'], things: ['mat'], hold: 'knee_R',

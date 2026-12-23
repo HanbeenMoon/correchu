@@ -8,9 +8,9 @@ import { showFigureWhenSized } from './parts.js';
 /** Which patches of the figure's skin make an area. */
 export const REGIONS = Object.freeze({
   jaw: ['jaw'], neck: ['neck'], shoulder: ['shoulder', 'upperArm'], chest: ['chest'], upperBack: ['upperBack'], ribs: ['ribs', 'obliques'], belly: ['abdomen'],
-  lowerBack: ['lowerBack'], hip: ['glutes', 'hipFront'], thigh: ['thighFront', 'thighBack'], knee: ['knee'], foot: ['foot', 'calf'],
+  lowerBack: ['lowerBack'], hip: ['glutes', 'hipFront'], thigh: ['thighFront', 'thighBack'], knee: ['knee'], foot: ['foot', 'calf', 'shin'],
 });
-const AREA_OF = Object.fromEntries(Object.entries(REGIONS).flatMap(([a, list]) => list.map((r) => [r, a])).concat([['head', 'neck'], ['forearm', 'shoulder']]));
+const AREA_OF = Object.fromEntries(Object.entries(REGIONS).flatMap(([a, list]) => list.map((r) => [r, a])).concat([['head', 'neck'], ['forearm', 'shoulder'], ['groin', 'hip']]));
 const BACK = ['upperBack', 'lowerBack'], FRONT = ['jaw', 'chest', 'belly', 'knee'];
 
 /**
@@ -30,20 +30,26 @@ export function bodyPicker(host, { picked = [], names = AREAS, invite = false, t
     keys.forEach((k, i) => k.setAttribute('aria-pressed', String(on.includes(areas[i]))));
   };
   /** The name beside a point, on the side that has room for it. */
-  function put(x, y, gap = 0) {
-    tag.hidden = false; const wide = tag.offsetWidth, right = x + gap + 14 + wide < host.clientWidth - 6;
-    tag.style.left = `${right ? x + gap : x - gap - 28 - wide}px`; tag.style.top = `${y}px`;
+  function put(x, y) {
+    const wide = tag.offsetWidth, right = x + 14 + wide < host.clientWidth - 6;
+    tag.style.left = `${right ? x : x - 28 - wide}px`; tag.style.top = `${y}px`;
   }
   function hover(area, e) {
     if (area !== over) { over = area; paint(); canvas.style.cursor = area ? 'pointer' : 'grab'; }
-    tag.hidden = !area; if (!area) return;
+    tag.hidden = !area; tag.removeAttribute('data-beside'); if (!area) return;
     tag.textContent = t(names[area]);
     if (e) { const b = host.getBoundingClientRect(); put(e.clientX - b.left, e.clientY - b.top); }
     else { tag.style.left = '50%'; tag.style.top = '10%'; }
   }
   const quiet = () => { clearTimeout(calling); calling = 0; };
   /** Neck, chest, belly, thigh in turn, on the front that faces the person. */
-  const CALLED = { neck: 'neck02', chest: 'spine02', belly: 'spine04', thigh: 'thighTwist_L' }, beside = () => { const [x, y] = figure.at(figure.body.pos(CALLED[over])); put(x, y, 26); };
+  const CALLED = { neck: ['neck02', 'shoulder_L'], chest: ['spine01', 'forearm_L'], belly: ['spine04', 'hand_L'], thigh: ['thighTwist_L', 'hand_L'] };
+  /** The name stands just outside the body, and a thread leads from the place to it. */
+  function beside() {
+    const at = (bone) => figure.at(figure.body.pos(bone)), [x, y] = at(CALLED[over][0]), metre = (at('root')[1] - at('head')[1]) / .65;
+    tag.hidden = false; tag.setAttribute('data-beside', ''); const from = x + metre * .04, left = Math.min(at(CALLED[over][1])[0] + metre * .08 + 10, host.clientWidth - tag.offsetWidth - 6);
+    tag.style.left = `${left}px`; tag.style.top = `${y}px`; tag.style.setProperty('--thread', `${Math.max(0, left - from)}px`);
+  }
   function call(i = 0) {
     over = Object.keys(CALLED)[i % 4]; paint(); tag.textContent = t(names[over]); beside();
     calling = setTimeout(() => call(i + 1), 1500);

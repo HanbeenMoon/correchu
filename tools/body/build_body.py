@@ -5,8 +5,9 @@ usage: build_body.py <mpfb data dir> <out.bin>
 Data: https://github.com/makehumancommunity/mpfb2 (commit 30c159e4), folder src/mpfb/data. Needs numpy and scipy.
 World: metres, +Y up, +Z front, +X the body's own left, feet at y=0, every joint's rest rotation is identity.
 
-What is changed on the way: fingers closed and relaxed, eyes, lips, chest, groin and toes smoothed away, so that the
-figure is a studio mannequin and nobody in particular. 163 joints are merged into 37.
+What is changed on the way: fingers closed and relaxed, feet closed like in socks, eyes, lips, chest and groin smoothed
+away, so that the figure is a studio mannequin and nobody in particular. 163 joints are merged into 37. Its sportswear is
+painted by web/figure/view.mjs.
 """
 import gzip, json, struct, sys
 import numpy as np
@@ -173,13 +174,16 @@ floor = P[:, 1].min()
 P[:, 1] -= floor
 head = {n: h - [0, floor, 0] for n, h in head.items()}
 
-# ---- a blank face: eyes and mouth are cut out, the holes are closed with new skin ---------------------------------------
+# ---- a blank face and closed feet: eyes, mouth and toes are cut out, the holes are closed with new skin ------------------
 lift = np.array([0, floor, 0])
 CUTS = [(point(rig[f"eye.{s}"]["tail"]) - lift + [0, 0.001, -0.006], [0.030, 0.021, 0.050]) for s in ("L", "R")]
 CUTS.append((point(rig["oris05"]["tail"]) - lift + [0, -0.010, 0.0], [0.034, 0.021, 0.060]))
+CUTS += [(point(rig[f"breast.{s}"]["tail"]) - lift, [0.032, 0.032, 0.060]) for s in ("L", "R")]
 gone = np.zeros(len(P), bool)
 for c, r in CUTS:
     gone |= ((((P - c) / r) ** 2).sum(1) < 1)
+TIPS = ([0.10, 0.185, 0.205, 0.24], [0.209, 0.209, 0.203, 0.178])  # how far the front of the foot reaches, across the foot
+gone |= (P[:, 1] < 0.08) & (P[:, 2] > 0.160 - 0.35 * (np.abs(P[:, 0]) - 0.155))
 T = T[~gone[T].any(1)]
 root_of = np.arange(len(P))
 
@@ -214,6 +218,24 @@ while nxt:
         continue
     RINGS, ring = 7, loop
     mid = P[loop].mean(0)
+    if mid[1] < 0.08:                                     # a foot: the new skin is rounded like the front of a sock
+        rim, toe = P[loop], np.eye(W.shape[1])[index["toe.L" if mid[0] > 0 else "toe.R"]]
+        for q in range(1, RINGS + 1):
+            a = np.pi / 2 * q / RINGS
+            s, h = np.cos(a) ** 0.75 if q < RINGS else 0.0, np.sin(a) ** 0.8
+            new = mid + (rim - mid) * s if q < RINGS else mid[None].copy()
+            new[:, 2] += h * (np.interp(np.abs(new[:, 0]), *TIPS) - mid[2])
+            new[:, 1] -= 0.002 * h
+            first, n, m = len(P), len(loop), min(1.0, q / 3)
+            P = np.vstack([P, new])
+            W = np.vstack([W, (W[loop] if q < RINGS else W[loop].mean(0)[None]) * (1 - m) + toe * m])
+            ids = list(range(first, first + len(new)))
+            if q < RINGS:
+                T = np.vstack([T, [[ring[j], ring[(j + 1) % n], ids[j]] for j in range(n)], [[ring[(j + 1) % n], ids[(j + 1) % n], ids[j]] for j in range(n)]])
+            else:
+                T = np.vstack([T, [[ring[j], ring[(j + 1) % n], first] for j in range(n)]])
+            ring = ids
+        continue
     for q in range(1, RINGS):
         f = q / RINGS
         first = len(P)
@@ -291,8 +313,7 @@ belly = P[:, 2] > head["spine04"][2] + 0.05
 membrane(belly & (np.linalg.norm(P[:, :2] - [0, head["spine03"][1] + 0.004], axis=1) < 0.05), 0.0, L)
 membrane((np.abs(P[:, 1] - crotch_y) < 0.075) & (np.abs(P[:, 0]) < 0.07) & (P[:, 2] > head["thigh.L"][2] - 0.02), 0.1)
 soften((np.abs(P[:, 1] - crotch_y) < 0.09) & (np.abs(P[:, 0]) < 0.08), 30)
-toes = W[:, [index["toe.L"], index["toe.R"]]].sum(1) > 0.45
-soften(toes, 26)
+soften((P[:, 1] < 0.08) & (P[:, 2] > 0.13), 8)
 soften(np.ones(len(P), bool), 2, 0.4)
 P[:, 1] -= P[:, 1].min()
 
@@ -320,7 +341,7 @@ dom = np.array(names)[J4[:, 0]]
 back, frontn = N[:, 2] < -0.2, N[:, 2] > 0.2
 x, y = np.abs(P[:, 0]), P[:, 1]
 REGIONS = ["none", "lowerBack", "upperBack", "abdomen", "obliques", "chest", "glutes", "thighFront", "thighBack", "calf",
-           "shoulder", "neck", "ribs", "hipFront", "jaw", "upperArm", "knee", "foot", "forearm", "head"]
+           "shoulder", "neck", "ribs", "hipFront", "jaw", "upperArm", "knee", "foot", "forearm", "head", "shin", "groin"]
 R = np.zeros(len(P), np.uint8)
 
 
@@ -335,6 +356,7 @@ hip = head["thigh.L"][1]
 paint(low & back & (x < 0.12), "lowerBack")
 paint(up & back, "upperBack")
 paint(low & ~back & (x < 0.085), "abdomen")
+paint(low & ~back & (x < 0.085) & (y < hip + 0.02), "groin")  # never lit, so that a warm belly ends where a belly does
 paint(low & (x >= 0.085) & ~(back & (x < 0.12)), "obliques")
 paint(up & ~back, "chest")
 paint((up | (dom == "spine03")) & (x > 0.10) & (y < head["spine01"][1] - 0.06), "ribs")
@@ -342,6 +364,7 @@ paint(thigh & ~back, "thighFront")
 paint(thigh & back, "thighBack")
 paint(back & (y > hip - 0.13) & (y < hip + 0.08) & (x < 0.19) & np.isin(dom, ["root", "thigh.L", "thigh.R", "spine05"]), "glutes")
 paint(~back & (y > hip - 0.09) & (y < hip + 0.05) & (x > 0.03) & (x < 0.17) & np.isin(dom, ["root", "thigh.L", "thigh.R"]), "hipFront")
+paint(np.array([d.startswith("shin") for d in dom]) & ~back, "shin")
 paint(np.array([d.startswith("shin") for d in dom]) & back, "calf")
 paint(np.array([d.startswith(("shoulder", "clavicle")) for d in dom]), "shoulder")
 paint(np.array([d.startswith("upperarm") for d in dom]), "upperArm")

@@ -35,24 +35,34 @@ vec3 surface(vec3 base,vec3 p,vec3 n,vec3 shade){ // lamp from the upper left, s
   float edge=pow(1.-clamp(dot(n,v),0.,1.),3.);
   return base*(lamp.x*k2+lamp.y*sky+lamp.z*back)+vec3(lamp.w)*edge*shade.x*(.35+.65*k);
 }`;
+const WEAR=`
+vec2 wear(vec3 p){ // a T-shirt and shorts, cut out in the resting position: metres inside the edge of the top (x) and of the shorts (y), below 0 is skin. The edges lie where the skin does not fold.
+  p.x=abs(p.x);
+  float waist=p.y-.985+.1*p.z,hem=.19-dot(p-vec3(.104,.887,0.),vec3(.104,-.991,.082));
+  float sleeve=max(.1-dot(p-vec3(.177,1.343,.019),vec3(.663,-.749,0.)),.19-p.x),neck=(1.447-.62*p.z-p.y)*.85;
+  return vec2(min(min(sleeve,neck),waist),min(min(-waist,hem),.27-p.x));
+}`;
 const BODY_V=`#version 300 es
 precision highp float;precision highp int;
 layout(location=0) in vec3 at;layout(location=1) in vec3 normal;layout(location=2) in uvec4 joint;layout(location=3) in vec4 weight;layout(location=4) in vec3 breathe;layout(location=5) in float heat;
-uniform vec4 bone[111];uniform mat4 view;uniform float breath;${LIGHT}
-centroid out vec3 vp,vn,vs;centroid out float vh;
+uniform vec4 bone[111];uniform mat4 view;uniform float breath,worn;${LIGHT}${WEAR}
+centroid out vec3 vp,vn,vs,vr;centroid out float vh;
 mat3x4 J(uint j){int i=int(j)*3;return mat3x4(bone[i],bone[i+1],bone[i+2]);}
 void main(){
   mat3x4 m=J(joint.x)*weight.x+J(joint.y)*weight.y+J(joint.z)*weight.z+J(joint.w)*weight.w;
-  vp=vec4(at+breathe*breath,1.)*m;vn=normalize(vec4(normal,0.)*m);
+  vec2 w=wear(at);vr=at;vp=vec4(at+breathe*breath+normal*worn*.004*smoothstep(-.006,.006,max(w.x,w.y)),1.)*m;vn=normalize(vec4(normal,0.)*m);
   vs=vec3(mix(1.,open(vp+vn*.004,vn),.92)*mix(.55,1.,smoothstep(-.02,.22,vp.y+max(vn.y,0.)*.2)),lit(vp+vn*.01,1.35),0.);
   vh=heat;gl_Position=view*vec4(vp,1.);
 }`;
 const BODY_F=`#version 300 es
 precision highp float;
-centroid in vec3 vp,vn,vs;centroid in float vh;out vec4 o;
-uniform vec3 clay,hot;uniform float alpha,glass,flat_;${TONE}
+centroid in vec3 vp,vn,vs,vr;centroid in float vh;out vec4 o;
+uniform vec3 clay,hot,top,shorts;uniform float alpha,glass,flat_,worn;${TONE}${WEAR}
+float cut(float d){float w=fwidth(d)*.75+1e-5;return smoothstep(-w,w,d);}
 void main(){
-  vec3 n=normalize(vn),c=surface(mix(clay,hot,smoothstep(.12,.88,vh)*.92),vp,n,vs);float a=alpha;
+  vec3 n=normalize(vn),skin=clay;
+  if(worn>0.){vec2 w=wear(vr),k=vec2(cut(w.x),cut(w.y))*worn;skin*=1.-.2*worn*smoothstep(-.016,0.,max(w.x,w.y))*(1.-max(k.x,k.y));skin=mix(mix(skin,top,k.x),shorts,k.y);}
+  vec3 c=surface(mix(skin,hot,smoothstep(.12,.88,vh)*.92),vp,n,vs);float a=alpha;
   if(glass>0.){float e=1.-abs(dot(n,normalize(eye-vp)));a*=mix(1.,mix(.16,.95,e*e),glass);}
   c=mix(c,hot,flat_);c=toScreen(c)+grain(gl_FragCoord.xy)/255.;o=vec4(c*a,a);
 }`;
@@ -84,8 +94,8 @@ void main(){
 
 const hex=(h)=>[1,3,5].map((i)=>{const c=parseInt(h.slice(i,i+2),16)/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;});
 export const LOOKS={
-  light:{clay:hex('#c3c6c1'),hot:hex('#d8401c'),wood:hex('#d9dcd8'),mat:hex('#c9cfcc'),ink:hex('#3a4044'),bone:hex('#f3efe6'),lamp:[.98,.42,.2,.05],shadow:[.05,.065,.075,.62],pool:[1,1,1,0],line:'#c62f12',trace:hex('#8f9896')},
-  dark:{clay:hex('#b9bdb9'),hot:hex('#ff5a33'),wood:hex('#5a6266'),mat:hex('#3b4347'),ink:hex('#8b9498'),bone:hex('#fff6e6'),lamp:[.78,.2,.1,.1],shadow:[0,0,0,.75],pool:[.62,.68,.7,.075],line:'#ff6a47',trace:hex('#7d888c')},
+  light:{clay:hex('#c3c6c1'),hot:hex('#d8401c'),wood:hex('#d9dcd8'),mat:hex('#c9cfcc'),ink:hex('#3a4044'),top:hex('#8d9593'),shorts:hex('#4a5255'),bone:hex('#f3efe6'),lamp:[.98,.42,.2,.05],shadow:[.05,.065,.075,.62],pool:[1,1,1,0],line:'#c62f12',trace:hex('#8f9896')},
+  dark:{clay:hex('#b9bdb9'),hot:hex('#ff5a33'),wood:hex('#5a6266'),mat:hex('#3b4347'),ink:hex('#8b9498'),top:hex('#7c8482'),shorts:hex('#4b5357'),bone:hex('#fff6e6'),lamp:[.78,.2,.1,.1],shadow:[0,0,0,.75],pool:[.62,.68,.7,.075],line:'#ff6a47',trace:hex('#7d888c')},
 };
 const multiply=(a,b)=>{const o=new Float32Array(16);for(let c=0;c<4;c++) for(let r=0;r<4;r++) o[c*4+r]=a[r]*b[c*4]+a[r+4]*b[c*4+1]+a[r+8]*b[c*4+2]+a[r+12]*b[c*4+3];return o;};
 
@@ -199,6 +209,7 @@ export class Painter{
     gl.useProgram(p);gl.uniformMatrix4fv(at.view,false,cam.m);gl.uniform3fv(at.eye,cam.eye);this.#light(at,o.ghost?[]:caps,look,cam);
     gl.uniform4fv(at.bone,body.rows(this.rows));gl.uniform1f(at.breath,body.breath);gl.uniform3fv(at.clay,o.color);gl.uniform3fv(at.hot,o.ghost&&scene.trace?look.trace:look.hot);
     gl.uniform1f(at.alpha,o.alpha);gl.uniform1f(at.glass,o.glass);gl.uniform1f(at.flat_,o.ghost?.55:0);
+    gl.uniform1f(at.worn,o.ghost?0:1-o.glass);gl.uniform3fv(at.top,look.top);gl.uniform3fv(at.shorts,look.shorts);
     const heat=this.heat(o.focus);
     gl.bindVertexArray(this.vao);gl.bindBuffer(gl.ARRAY_BUFFER,heat);gl.vertexAttribPointer(5,1,gl.FLOAT,false,0,0);
     const go=()=>gl.drawElements(gl.TRIANGLES,this.data.index.length,gl.UNSIGNED_SHORT,0);
