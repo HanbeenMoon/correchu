@@ -13,7 +13,7 @@ import { ask } from '../dialog.js';
 import { dayLabel, el, josa } from '../lib.js';
 import { ownBody } from '../ownbody.js';
 import { failed, showFigureWhenSized, thumb } from '../parts.js';
-import { flagAdvice } from '../scores.js';
+import { adviceFor, flagAdvice } from '../scores.js';
 
 /** What a part's distance from the plumb line is made of, from the feet up. */
 const PARTS = {
@@ -128,8 +128,8 @@ export function mount(root, ctx) {
 
     view.toggleAttribute('data-short', !list.length || flags.length > 0); paintStrip(flags.length ? [] : list); paintWords({ doc, sessions, flags, list, felt, today, change, two, now, marked, generic });
     canvas.hidden = !now && !generic; if (canvas.hidden) return;
-    const pad = [.1, .11, .1, .055]; // even left and right: the camera turns about the middle of the canvas
-    if (generic) { still = await showFigureWhenSized(canvas, { ...(legs(doc) ? { move: 'one_leg' } : { pose: { from: 'stand' }, az: 180 }), focus: [], pad, line: true }); if (!alive) still?.free(); return; }
+    const pad = [.1, .17, .1, .055]; // even left and right: the camera turns about the middle of the canvas
+    if (generic) { still = await showFigureWhenSized(canvas, { ...(legs(doc) ? { move: 'one_leg' } : { pose: { from: 'stand' }, az: 180 }), focus: [], pad, line: true, lineFrom: 56 }); if (!alive) still?.free(); return; }
     await stand({ doc, moments: two ? [before, after] : [now], marked, pad, flags });
   }
 
@@ -137,7 +137,7 @@ export function mount(root, ctx) {
   async function stand({ doc, moments, marked, pad, flags }) {
     const two = moments.length > 1, phases = two ? ['pre', 'post'] : ['pre', 'post', 'single'], usable = kept(doc).filter((c) => phases.includes(c.phase) && c.quality.level !== 'bad');
     const views = Object.keys(VIEW).filter((s) => (two ? phases.every((p) => usable.some((c) => c.phase === p && c.stepId === s)) : usable.some((c) => c.stepId === s)));
-    own = await ownBody(canvas, { moments, at: 0, view: VIEW[views[0] ?? 'static_front'][0], larger: config.larger ? LARGER : 1, pad });
+    own = await ownBody(canvas, { moments, at: 0, view: VIEW[views[0] ?? 'static_front'][0], larger: config.larger ? LARGER : 1, pad, lineFrom: 56 });
     if (!alive) { own?.free(); return; }
     if (flags.length) { own.figure.set({ zoom: .82 }); own.go(moments.length - 1); return; }
     own.mark(marked.map((m) => ({ part: m.part, tilt: m.tilt, get text() { return `${size(m.pre + (m.post - m.pre) * own.at)}${m.tilt ? '°' : 'cm'}`; } }))); // read at every picture, so the number goes with the figure
@@ -179,11 +179,10 @@ export function mount(root, ctx) {
   }
 
   function paintWords(all) {
-    const { doc, flags, list, felt, today } = all, [title, sub] = flags.length ? [t`이것부터 봐 주세요`] : headline(all), hero = title === felt?.text;
+    const { doc, flags, list, felt, today } = all, alarm = adviceFor(flags), [title, sub] = alarm.length ? [alarm[0].now, alarm[0].about] : headline(all), hero = title === felt?.text;
     const more = el('button.btn.bare', { type: 'button', onclick: () => paintMore(all) }, t`메모와 지우기`), body = !list.length && !flags.length && doc.captures.length > 0;
     words.replaceChildren(...[
-      el('h1', { text: tie(title) }), sub ? el('p.sub', { text: sub }) : null,
-      flags.length ? el('div.result-flags', { role: 'alert' }, flagAdvice(flags)) : null,
+      el('div', { role: alarm.length ? 'alert' : null }, el('h1', { text: tie(title) }), sub ? el('p.sub', { text: sub }) : null, alarm.length > 1 ? flagAdvice(flags, 1) : null),
       felt && !flags.length ? el('div.result-felt', {}, hero ? null : el('h2', { text: felt.text }), felt.line) : null,
       felt?.worse && today && !flags.length ? el('p.result-calm', { text: t`오늘보다 내일 몸이 더 중요해요. 내일도 더 불편하면 운동을 줄일게요.` }) : null,
       el('div.result-go', {}, el('a.btn.big.main', { href: body ? '#/body' : '#/' }, body ? t`내 몸 보기` : t`끝`), body ? el('a.btn.bare', { href: '#/' }, t`끝`) : null, el('a.btn.bare', { href: '#/numbers' }, t`모든 숫자`), more),

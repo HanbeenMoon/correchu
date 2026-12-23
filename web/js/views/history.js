@@ -1,7 +1,7 @@
 // Every number, for who wants them: one value large at a time, and the plumb line, the feelings and the days.
 import { EXERCISE } from '../../../shared/exercises.mjs';
 import { t } from '../../../shared/i18n.mjs';
-import { STEADY_DAYS, compareToBaseline, placeChange, sessionName } from '../../../shared/insight.mjs';
+import { STEADY_DAYS, compareToBaseline, dayValue, placeChange, sessionName } from '../../../shared/insight.mjs';
 import { GOAL, goalHistory } from '../../../shared/goals.mjs';
 import { METRICS, REACTION_KEYS, SCORES, TIER_TEXT, metricLabel } from '../../../shared/metric-defs.mjs';
 import { addDays, brokenOff } from '../../../shared/plan.mjs';
@@ -60,13 +60,14 @@ function plumbLevels(sessions, shown) {
 }
 
 function valueDetail(x, sessions, shown, asTable, goalWeight) {
-  const { key, rows, base, error, current } = x, d = METRICS[key], unit = t(d.unit);
-  const points = [], joins = [];
+  const { key, rows, error, current } = x, d = METRICS[key], unit = t(d.unit);
+  const points = [], joins = []; let start;
+  const usual = d.tier !== 'C' && new Set(sessions.filter((s) => dayValue(s, key) !== null).map((s) => s.date)).size > 3 ? compareToBaseline(sessions, key) : null; // from the fourth day on, as in 내 몸
   for (const row of rows) {
     const from = points.length, pair = row.pre && row.post;
     for (const [phase, name, kind, dx] of PHASES) {
       const p = row[phase]; if (!p) continue;
-      const [value, side] = sized(key, p.v);
+      const [value, side] = sized(key, p.v); if (p === current) start = points.length; // the list beside it shows this one
       points.push({ date: row.date, y: p.v, kind: p.q === 'low' ? 'ring' : kind, dx: pair ? dx : 0, value, note: [side, shortDay(row.date), t(name), p.q === 'low' ? t`잘 안 잡힘` : ''].filter(Boolean).join(' · ') });
     }
     if (pair) joins.push([from, from + 1]);
@@ -74,9 +75,9 @@ function valueDetail(x, sessions, shown, asTable, goalWeight) {
   const verdict = d.tier === 'C' ? t`방향만 보는 값이에요` : x.low ? t`이번엔 잘 안 잡혔어요` : x.verdict == null ? t`아직 비교 전이에요` : changed(x) ? t`처음보다 달라졌어요` : t`처음과 비슷해요`;
   const effects = prePostEffect(shown, key, sessions).effects.filter((e) => !e.low);
   const [before, after] = ['pre', 'post'].map((phase) => (effects.length ? sized(key, mean(effects.map((e) => e[phase]))) : null));
-  const both = effects.length ? t`운동 전후 평균 ${before[1] === after[1] ? before[0] : before.reverse().join(' ')} → ${after.reverse().join(' ')}` : '';
+  const both = effects.length ? t`운동 전후 평균 ${before.reverse().join(' ')} → ${before[0] === after[1] ? after[0] : after.reverse().join(' ')}` : '';
   const goal = key === 'weight' && Number.isFinite(goalWeight) ? t`목표까지 ${Math.abs(current.v - goalWeight).toFixed(1)}kg` : '';
-  // The table marks the direction with the same arrows as the axis of the chart.
+  // A cell has no room for the side in words: an arrow stands for it, and the line above the table says which.
   const cell = (v) => { const [size, side] = sized(key, v); return `${d.plus && side === t(d.plus) ? '↑ ' : d.minus && side === t(d.minus) ? '↓ ' : ''}${size}`; };
   const table = () => el('div', {}, d.signed ? el('p.dt-key', { text: `↑ ${t(d.plus ?? '')}   ↓ ${t(d.minus ?? '')}` }) : null,
     el('table.dt-table', {}, el('thead', {}, el('tr', {}, [t`날짜`, ...PHASES.map(([, name]) => t(name))].map((text) => el('th', { scope: 'col', text })))),
@@ -84,10 +85,10 @@ function valueDetail(x, sessions, shown, asTable, goalWeight) {
   return [
     el('div.dt-title', {}, el('h2', { text: t(metricLabel(key)) }), el('button.chip', { type: 'button', 'data-table': true, 'aria-pressed': String(asTable) }, t`표`)),
     el('p.dt-say', { text: [verdict, goal].filter(Boolean).join(' · ') }),
-    asTable ? table() : chart({ name: t(metricLabel(key)), points, joins, unit, top: d.signed ? t(d.plus ?? '') : '', bottom: d.signed ? t(d.minus ?? '') : '', band: d.tier !== 'C' && base != null ? [base - error.mdc, base + error.mdc] : null }),
+    asTable ? table() : chart({ name: t(metricLabel(key)), points, joins, start, unit, top: d.signed ? t(d.plus ?? '') : '', bottom: d.signed ? t(d.minus ?? '') : '', band: usual ? [usual.base - usual.mdc, usual.base + usual.mdc] : null }),
     asTable || !(rows.some((r) => r.pre) && rows.some((r) => r.post)) ? null : el('p.dt-key', {}, el('span.dt-ringmark', { text: t`운동 전` }), el('span.dt-solidmark', { text: t`운동 후` })),
     both ? el('p.dt-say', { text: both }) : null,
-    why(t(d.how), d.caution ? t(d.caution) : '', d.tier === 'C' ? '' : error.source === 'personal' ? t`띠는 이어서 잰 날들 사이에 흔들린 폭이에요.` : t`띠는 임시 폭이에요. 열흘쯤 이어서 재면 내 값으로 바뀌어요.`, t(TIER_TEXT[d.tier])),
+    why(t(d.how), d.caution ? t(d.caution) : '', !usual ? '' : error.source === 'personal' ? t`띠는 이어서 잰 날들 사이에 흔들린 폭이에요.` : t`띠는 임시 폭이에요. 열흘쯤 이어서 재면 내 값으로 바뀌어요.`, t(TIER_TEXT[d.tier])),
   ].filter(Boolean);
 }
 

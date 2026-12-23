@@ -19,7 +19,7 @@ const AGAIN = { camera: ['place', 'camera'], safety: ['safety', 'doctor'] };
 /** How far down the bob hangs on each page, as a share of the window. The last page puts it between the feet. */
 const DEPTH = { hello: .30, promise: .36, safety: .42, doctor: .45, care: .51, gear: .57, length: .63, height: .74, place: .82, camera: .82, models: .82 };
 const FLAGS = [
-  ['numb', '팔다리가 저리거나 힘이 빠져요', ['forearm', 'upperArm', 'thighFront', 'calf']], ['chest', '가슴이 아프거나 숨이 차요', ['chest']],
+  ['numb', '팔다리가 저리거나 힘이 빠져요', ['forearm', 'upperArm', 'thighFront', 'thighBack', 'knee', 'shin', 'calf', 'foot']], ['chest', '가슴이 아프거나 숨이 차요', ['chest']],
   ['injury', '최근에 다치거나 수술했어요', ['knee', 'shoulder']], ['pregnant', '임신 중이에요', ['abdomen']],
 ];
 const GROUPS = {
@@ -27,9 +27,9 @@ const GROUPS = {
   core: ['배와 허리', ['belly', 'lowerBack']], hip: ['엉덩이와 다리', ['hip', 'thigh', 'knee', 'foot']],
 };
 const GROUP_OF = Object.fromEntries(Object.entries(GROUPS).flatMap(([g, [, areas]]) => areas.map((a) => [a, g])));
-/** Who uses what. The cushion is a thicker one than in the movement itself, so that it can be seen. */
+/** Who uses what, where it can be seen: the towel under the head, and a cushion thicker than in the movement itself. */
 const SHOWN_WITH = {
-  chair: MOVES.box_squat, towel: MOVES.trunk_turn, band: MOVES.band_w, roller: MOVES.roller_chest,
+  chair: MOVES.box_squat, towel: MOVES.chin_nod, band: MOVES.band_w, roller: MOVES.roller_chest,
   cushion: { ...MOVES.half_kneel_front, floor: .07, things: [['cushion', { at: [-.105, .035, -.03], size: [.36, .07, .36, .03] }]] },
 };
 const LOW = 120, HIGH = 230, FLOOR = .9, REACH = .8, FOV = 18; // the measuring post: the floor line, and how much of the window 230 cm take
@@ -42,6 +42,8 @@ const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mix = (a, b, k) => (Array.isArray(a) ? a.map((x, i) => mix(x, b[i], k)) : a + (b - a) * k);
 const pose = (still, view, things) => ({ poses: { still: { from: 'stand', ...still } }, steps: [{ to: 'still' }, { to: 'still', sec: 6 }], view, things });
 const seen = (id, view) => ({ ...MOVES[id], view: { ...MOVES[id].view, ...view } });
+/** All of the body, also where the movement itself is shown from close by. */
+const whole = Object.fromEntries(Object.entries(MOVES).map(([id, m]) => [id, m.view?.near ? seen(id, { near: null }) : m]));
 
 const HEART = pose({ arm_R: { on: 'chest_L', pole: [-1, -.5, .1] }, neck: { bend: 8, nod: 5 } }, { az: 28, el: 5 });
 const SEATED = (az) => ({ ...pose({ from: 'sit' }, { az, el: 7 }, ['stool']) });
@@ -212,10 +214,10 @@ export function mount(root, ctx) {
     gear() {
       const gear = new Set(config.gear ?? DEFAULT_GEAR), save = () => void ctx.setConfig({ gear: [...gear] });
       const play = (id) => show(scene(SHOWN_WITH[id], { pad: STRIP, props: true }));
-      say(t`무엇이 있나요?`, next(undefined, () => { save(); go(1); }));
+      say(t`무엇이 있나요?`, line(t`집에 있는 것을 눌러 주세요. 없는 것은 빼고 골라 드려요.`), next(undefined, () => { save(); go(1); }));
       low.replaceChildren(el('div.start-gear', { role: 'group', 'aria-label': t`무엇이 있나요?` }, ['chair', 'towel', 'cushion', 'band', 'roller'].map((id) => {
         const pic = thumb(SHOWN_WITH[id], { trace: false, focus: [], look: props(themeLook()) }); leave.push(() => pic.free());
-        return toggle('button', gear.has(id), () => { if (!gear.delete(id)) gear.add(id); save(); play(id); return gear.has(id); }, pic.canvas, el('span', {}, icon('check', 18), t(GEAR[id])));
+        return toggle('button', gear.has(id), () => { if (!gear.delete(id)) gear.add(id); save(); play(id); return gear.has(id); }, pic.canvas, el('span', {}, el('i.tick', {}, icon('check', 18)), t(GEAR[id])));
       })));
       play('chair');
     },
@@ -223,7 +225,7 @@ export function mount(root, ctx) {
       let list = [], at = 0, minutes = Number(config.length ?? DEFAULT_LENGTH);
       const number = el('p.start-number'), strip = el('div.start-day', { 'aria-hidden': 'true' });
       const save = () => void ctx.setConfig({ length: minutes, level: 1 });
-      const turnTo = (i) => { at = i % list.length; [...strip.children].forEach((c, k) => c.toggleAttribute('data-on', k === at)); show(scene(MOVES[list[at]], { pad: STRIP, onloop: () => turnTo(at + 1) })); };
+      const turnTo = (i) => { at = i % list.length; [...strip.children].forEach((c, k) => c.toggleAttribute('data-on', k === at)); show(scene(whole[list[at]], { pad: STRIP, onloop: () => turnTo(at + 1) })); };
       function plan() {
         number.textContent = t`${minutes}분`;
         const before = list; list = todaysPlan({ date: ctx.today(), sessions: [], reactions: [], config: { ...config, length: minutes, level: 1 } }).plan.exercises.map((x) => x.id);
@@ -239,7 +241,7 @@ export function mount(root, ctx) {
       let cm = config.heightCm ?? 170, grab = 0;
       const tall = { at: 0, view(aspect) { const span = 2 * Math.tan(FOV * Math.PI / 360), far = BODY * HIGH / (REACH * span * cm); return { at: [-.14 * span * aspect * far, (FLOOR - .5) * span * far, 0], far, az: 0, el: 0 }; } };
       const field = el('input', { type: 'text', inputmode: 'numeric', maxlength: 3, role: 'spinbutton', 'aria-label': t`키, cm`, 'aria-valuemin': LOW, 'aria-valuemax': HIGH });
-      const foot = el('small'), bar = el('div.start-bar', {}, el('i'), el('label', {}, field, el('span', { text: 'cm' }), foot)), post = el('div.start-post', {}, Array.from({ length: 12 }, (_, i) => el('b', { style: { top: `${(FLOOR - (LOW + i * 10) / HIGH * REACH) * 100}%` } })), bar);
+      const foot = el('small'), bar = el('div.start-bar', {}, el('i'), el('u', {}, icon('updown', 26)), el('label', {}, field, el('span', { text: 'cm' }), foot)), post = el('div.start-post', {}, Array.from({ length: 12 }, (_, i) => el('b', { style: { top: `${(FLOOR - (LOW + i * 10) / HIGH * REACH) * 100}%` } })), bar);
       const set = (v, { glide = 0, typed = false } = {}) => { cm = Math.max(LOW, Math.min(HIGH, Math.round(v))); if (!typed) field.value = cm; field.setAttribute('aria-valuenow', cm); foot.textContent = feet(cm); bar.style.top = `${(FLOOR - cm / HIGH * REACH) * 100}%`; stage?.glide(glide); };
       const save = () => void ctx.setConfig({ heightCm: cm });
       const at = (e) => { const b = post.getBoundingClientRect(); return (FLOOR - (e.clientY - b.top) / b.height) * HIGH / REACH; };
@@ -250,7 +252,7 @@ export function mount(root, ctx) {
       for (const n of ['pointerup', 'pointercancel']) post.addEventListener(n, () => { if (post.classList.contains('held')) { post.classList.remove('held'); save(); } });
       field.addEventListener('input', typed); field.addEventListener('focus', () => field.select()); field.addEventListener('change', () => { typed(); set(cm); save(); });
       document.addEventListener('keydown', key); leave.push(() => document.removeEventListener('keydown', key));
-      say(t`키가 얼마예요?`, next(undefined, () => { typed(); save(); go(1); })); layer.append(post);
+      say(t`키가 얼마예요?`, line(t`선을 위아래로 끌어 맞추거나 숫자를 눌러 적어 주세요.`), next(undefined, () => { typed(); save(); go(1); })); layer.append(post);
       show(scene(STANDING, { view: tall.view, line: [.5, DEPTH.height] })); set(cm, { glide: 1000 });
     },
     place() {

@@ -30,6 +30,8 @@ export function modelWizard(host, ctx) {
     try { const next = await api.models.act(what, body); if (alive) update(next); } catch (e) { ctx.toast(e.message, 'warn'); }
   };
   const needs = (id) => manifest.packs.find((p) => p.id === id).needs;
+  /** It runs here, or some of it is here already. */
+  const possible = (p) => p.fits || p.done > 0 || p.id === info.active;
   /** Why a pack cannot be had here, in a few words. */
   function reason(p) {
     const n = needs(p.id);
@@ -44,7 +46,7 @@ export function modelWizard(host, ctx) {
       bob(PACKS[p.id][2], 26), el('strong', { text: t(PACKS[p.id][0]) }), el('span.models-size', { text: gb(p.bytes) }), el('span', { text: t(PACKS[p.id][1]) }), el('em'))));
     for (const [i, p] of info.packs.entries()) {
       const b = packs.children[i];
-      b.setAttribute('aria-pressed', String(p.id === chosen)); b.toggleAttribute('data-no', !p.fits);
+      b.setAttribute('aria-pressed', String(p.id === chosen && possible(p))); b.disabled = !possible(p); b.toggleAttribute('data-no', !p.fits);
       b.querySelector('em').textContent = p.id === info.active ? t`쓰는 중` : p.state === 'ready' ? t`받았어요` : !p.fits ? reason(p) : p.id === info.recommended ? t`이 컴퓨터에 맞아요` : '';
     }
   }

@@ -26,7 +26,7 @@ const NAMED = {
 /** The same for words handed over in a line of code. */
 const PASSED = /\b(?:lost|word)\(.*|WATCH_TEXT = t`[^`]*`|let help = .*?title: t`[^`]*`.*?title: t`[^`]*`|\b(?:say|ready): .*?'[^']*[가-힣][^']*'/g;
 /** Shown beside the words that are said, or in the same brackets, but never said themselves. */
-const SHOWN = ['다음 세트에서 자세를 새로 잡을게요', '화면 안에 서면 다시 볼게요', '폰 화면이 켜져 있는지 봐 주세요', '다음에는 더 작고 편하게 하세요', '온몸', '거리', '밝기', '오른손', '이', '가'];
+const SHOWN = ['다음 세트에서 자세를 새로 잡을게요', '화면 안에 서면 다시 볼게요', '폰 화면이 켜져 있는지 봐 주세요', '다음에는 더 작고 편하게 하세요', '온몸', '거리', '밝기', '오른손 들기', '이', '가'];
 
 test('a text is cut into the pieces that are recorded, or not at all', () => {
   const has = (key) => ['쉬세요', '다음은 왼쪽', '손은 멀리, 숨은 등으로', '머리', '팔이 안 보여요'].includes(key), keys = (text) => cut(text, has)?.map((p) => p.key + (p.more ? ',' : '')) ?? null;

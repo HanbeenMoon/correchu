@@ -4,7 +4,7 @@ import { median, quantile } from '../../shared/geometry.mjs';
 import { t } from '../../shared/i18n.mjs';
 import { sideTilt } from '../../shared/sensor.mjs';
 import { serverTime } from './api.js';
-import { DIR_TEXT, bodySeries, faceSeries, keptFace, quiet, sayWhole, waitReady } from './capture.js';
+import { DIR_TEXT, bodySeries, faceSeries, gateHint, keptFace, quiet, sayWhole, waitReady } from './capture.js';
 import { exerciseGuide } from './guide.js';
 import { round } from './lib.js';
 
@@ -152,11 +152,12 @@ export async function runExercise(ex, { sets, sensitivity = 1, speakShare = 1, s
   async function lost(text) { stage.hint(text, 'warn'); void audio.say(text, { interrupt: true }); unseen++; await control.sleep(1500); return null; }
   let tip = ''; // what the screen says instead of nothing while a set runs
   const easier = () => (env.advice && control.time() < env.advice.until ? env.advice.text : ''); // how to go on with less pain
-  const follow = (start, { stance = null, phase = () => 'hold', seated = false, onFrame } = {}) => tracker.onFrame((x) => {
+  const follow = (start, { stance = null, phase = () => 'hold', seated = false, onFrame } = {}) => { let told = -Infinity; return tracker.onFrame((x) => {
     if (control.paused || !coach) return;
     onFrame?.(x);
     const r = coach.push({ t: x.t, f: x.ok ? liveExtras(x.f, start, { stance }) : null, ok: x.ok, phase: hold.on || hold.cut ? 'rest' : phase(x) });
-    if (r.tracking === 'lost') { stage.hint(t`몸이 잘 안 보여요`, 'warn'); stage.meters([]); return; }
+    if (r.tracking === 'lost') { if (x.t - told > 2000) { told = x.t; stage.hint(x.lm ? gateHint(x) || t`몸이 잘 안 보여요` : t`화면 안으로 들어와 주세요`, 'warn'); } stage.meters([]); return; } // what to do, not only what is wrong; a new reason not in every picture
+    told = -Infinity;
     if (!hold.on) stage.hint(tip || easier() || watchHint(), '');
     const rank = coach.order(); if (r.tracking === 'ok') stage.meters([...r.rules].sort((a, b) => rank.indexOf(a.id) - rank.indexOf(b.id))); // one unclear picture leaves them as they are
     const out = r.rules.some((q) => q.level === 'out'), k = tracker.scale, shift = coach.ref('pelvis_shift') ?? coach.ref('pelvis_shift_up');
@@ -164,7 +165,7 @@ export async function runExercise(ex, { sets, sensitivity = 1, speakShare = 1, s
     if (x.kind === 'body') stage.draw({ plumb: seated ? 'hip' : 'ankle', tone: out ? 'warn' : 'ok', ...(shift !== null && !seated && !watching ? { refX: ank + ((x.view === 'back' ? 1 : -1) * shift) / k, bandPx: (coach.band('pelvis_shift') ?? coach.band('pelvis_shift_up')) / k } : {}) });
     else stage.draw({ tone: out ? 'warn' : 'ok' });
     if (r.hold) stopMovement(r.hold, r.cue); else if (!hold.on && !hold.cut) speak(r.cue);
-  });
+  }); };
 
   async function ready(needStill = true) {
     const step = { view: ex.view, need: ex.need, kind: 'coach' };

@@ -420,8 +420,8 @@ const SCENARIOS = {
   walks_out: scene({}, async (app) => {
     const p = await app.page({ speed: 4 }); await p.open('#/run?only=tall_stand'); await sees(p, 'the first look', (s) => s.step === 'static_front'); await person(p, { gone: true });
     await sees(p, 'where to stand', (s) => /화면 앞에 서/.test(s.hint)); await app.shot(p, 'nobody'); await wait(1200); assert.deepEqual(await app.records(), [], 'nothing is measured without a person');
-    await person(p, { gone: false }); await working(p, 'tall_stand', { timeout: 30000 }); await wait(400); await person(p, { gone: true }); await sees(p, 'that nobody is seen', (s) => /안 보/.test(s.hint)); await app.shot(p, 'walked-out');
-    await person(p, { gone: false }); await sees(p, 'the hint goes', (s) => !/안 보/.test(s.hint) && s.live); await visit(p); const doc = await app.newest(); assert.deepEqual([doc.captures.map((c) => [c.quality.level, ...c.quality.reasons]), doc.exercises.map((e) => [e.tracked, e.stopped])], [[['ok'], ['ok']], [[true, false]]]); app.clean();
+    await person(p, { gone: false }); await working(p, 'tall_stand', { timeout: 30000 }); await wait(400); await person(p, { gone: true }); await sees(p, 'where to go', (s) => /화면 안으로/.test(s.hint)); await app.shot(p, 'walked-out');
+    await person(p, { gone: false }); await sees(p, 'the hint goes', (s) => !/화면 안으로/.test(s.hint) && s.live); await visit(p); const doc = await app.newest(); assert.deepEqual([doc.captures.map((c) => [c.quality.level, ...c.quality.reasons]), doc.exercises.map((e) => [e.tracked, e.stopped])], [[['ok'], ['ok']], [[true, false]]]); app.clean();
   }),
 
   /** No permission, camera in use, no camera: each says what to do, trying again works, and there is a way out. */

@@ -36,8 +36,10 @@ function library(root, ctx) {
   });
   const host = el('div.moves-body'), title = el('h1', { 'aria-live': 'polite' }), grid = el('div.moves-grid', {}, items.map((x) => x.box));
   const chips = [[null, '전체'], ...Object.entries(PLACES)].map(([id, name]) => el('button.chip', { type: 'button', 'data-place': id ?? '', onclick: () => { if (id) place = place === id ? null : id; else area = place = null; change(); } }, t(name)));
+  /** The area picked on the body, as a choice that can be taken back. */
+  const only = el('button.chip.moves-only', { type: 'button', onclick: () => { area = null; change(); chips[0].focus({ preventScroll: true }); } });
   const none = el('button.btn.moves-none', { type: 'button', hidden: true, onclick: () => { area = place = null; change(); } }, t`모두 보기`);
-  root.replaceChildren(el('section.moves', {}, host, el('div.moves-list', {}, title, el('div.chips', { role: 'group', 'aria-label': t`자세` }, chips), none, grid)));
+  root.replaceChildren(el('section.moves', {}, host, el('div.moves-list', {}, title, el('div.chips', { role: 'group', 'aria-label': t`동작 고르기` }, only, chips), none, grid)));
   const picker = bodyPicker(host, { picked: area ? [area] : [], tap: (a) => { area = area === a ? null : a; change(); }, pad: [.05, .05, .05, .1] });
   if (BEHIND.includes(area)) void picker.ready.then(() => { if (alive) picker.turn(180); });
 
@@ -46,7 +48,7 @@ function library(root, ctx) {
     for (const x of items) { x.on = (!area || x.e.areas.includes(area)) && (!place || x.e.place === place); x.box.toggleAttribute('data-out', !x.on); }
     const n = items.filter((x) => x.on).length, name = area && AREAS[area];
     title.textContent = !n ? t`여기에 맞는 동작이 없어요` : area ? t`${t(name)}${josa(name, '을', '를')} 쓰는 동작 ${n}가지` : place ? t`${t(PLACES[place])} 하는 동작 ${n}가지` : t`동작 ${n}가지`;
-    none.hidden = n > 0;
+    none.hidden = n > 0; only.hidden = !area; if (area) { only.replaceChildren(t(name), icon('wrong', 16)); only.setAttribute('aria-label', t`${t(name)} 고른 것 풀기`); }
     for (const c of chips) c.setAttribute('aria-pressed', String(c.dataset.place ? c.dataset.place === place : !area && !place));
   }
   /** Pictures that stay glide to their new place, new ones appear, and nothing is drawn again. */
@@ -140,7 +142,7 @@ function one(root, ctx, e) {
       el('a.btn.big.main.move-go', { href: `#/run?only=${e.id}`, onclick: () => void ctx.audio.unlock() }, t`해보기`), e.stop && el('p.move-stop', { text: t(e.stop) }), more)));
   paintOut(); paintPlay();
 
-  showFigureWhenSized(canvas, { move: e.id, line: e.place === 'stand', drag: true, pad: [.1, .09, .1, .08] }).then((f) => {
+  showFigureWhenSized(canvas, { move: e.id, line: e.place === 'stand', lineFrom: 20, drag: true, pad: [.1, .09, .1, .08] }).then((f) => {
     if (!alive || !f) { f?.free(); return; }
     figure = f; f.on('frame', paintMoment); if (still()) f.seek(keyTime(f.move)); else { f.seek(0); f.play(); f.poke(24); } paintPlay();
   }).catch((err) => { if (alive) ctx.toast(err.message, 'warn'); });

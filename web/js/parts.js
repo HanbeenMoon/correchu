@@ -30,14 +30,11 @@ export async function showFigureWhenSized(canvas, options) {
   return canvas.isConnected ? showFigure(canvas, options) : null;
 }
 
-/** Minutes in words, never "0분". */
-export const minutes = (seconds) => t`${Math.max(1, Math.round(seconds / 60))}분`;
-
 /** One question with a few large answers. Resolves with nothing; calls pick(value). */
 export const choices = (list, pick) => el('div.choices', {}, list.map(([value, text]) => el('button.btn', { type: 'button', onclick: () => pick(value) }, text)));
 
-/** A screen whose records did not come: what happened, and one button. */
-export const failed = (ctx, e) => el('section.trouble', { role: 'alert' }, el('h1', { text: t`불러오지 못했어요` }), el('p', { text: e.message }), el('button.btn.ink', { type: 'button', onclick: () => ctx.navigate(ctx.route.hash, true) }, t`다시 해 보기`));
+/** A screen whose records did not come: what happened, when the app has words for it, and one button. */
+export const failed = (ctx, e) => el('section.trouble', { role: 'alert' }, el('h1', { text: t`불러오지 못했어요` }), e?.code || e?.status ? el('p', { text: e.message }) : null, el('button.btn.ink', { type: 'button', onclick: () => ctx.navigate(ctx.route.hash, true) }, t`다시 해 보기`));
 
 /** The body beside words that have nothing to show yet. Returns the canvas and its cleanup. */
 export function standIn(data) {

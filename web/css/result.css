@@ -54,6 +54,8 @@
 .result-move span{display:-webkit-box;margin-top:8px;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;word-break:keep-all}
 .result-move[data-quiet] canvas{opacity:.4}
 
+@media (max-width:1179px){.result-controls{width:min(250px,24vw)}}
+
 /* no movements to show: the figure takes their room */
 .result[data-short]{--foot:28px}
 
@@ -71,9 +73,10 @@
 .result[data-kind=flags] .result-stage{opacity:.32}
 .result[data-kind=flags] .result-words{width:min(560px,48vw)}
 .result[data-kind=flags] .result-go{position:sticky;bottom:-8px;padding:12px 0 8px;background:var(--ground)}
-.result-flags .flag-now{gap:20px;margin-top:24px}
-.result-flags strong{font-size:21px;font-weight:700;line-height:1.35;letter-spacing:-.02em}
-.result-flags p{color:var(--ink);font-size:18px}
+.result[data-kind=flags] h1{color:var(--accent);text-wrap:balance}
+.result[data-kind=flags] .sub{color:var(--ink);font-size:20px}
+.result[data-kind=flags] .flag-now{margin-top:34px}
+.result[data-kind=flags] .flag-now strong{font-size:24px}
 
 .result-more{display:grid;max-width:430px;gap:10px;animation:rise .3s var(--ease)}
 .result-more h2:not(:first-child){margin-top:18px}

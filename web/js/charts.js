@@ -52,20 +52,21 @@ function timeTicks(from, to, most) {
 
 /**
  * points: [{ date, y, kind: 'solid' | 'ring' | 'small', dx, value, note }] in time order. joins: pairs of indexes.
- * band: [low, high] of the usual range. top and bottom name the two directions of a signed value.
+ * band: [low, high] of the usual range. top and bottom name the two directions of a signed value: the scale then counts away from 0 both
+ * ways, without a sign. start: the point that is read first.
  * The picture is drawn anew for every width, so that the letters keep their size.
  */
-export function chart({ name, points, joins = [], band = null, unit = '', top = '', bottom = '', from = points[0].date, to = points.at(-1).date, height = 260, fromZero = true, least = 0, range = null }) {
+export function chart({ name, points, joins = [], band = null, unit = '', top = '', bottom = '', from = points[0].date, to = points.at(-1).date, height = 260, fromZero = true, least = 0, range = null, start = points.length - 1 }) {
   const value = el('strong'), note = el('span'), read = el('p.dt-read', { 'aria-live': 'polite' }, value, note);
   const frame = el('div.dt-chart', {}, read, band ? el('p.dt-key', {}, el('span.dt-bandmark', { text: t`평소 범위` })) : null);
-  let at = points.length - 1, xs = [], cross = null;
+  let at = start, xs = [], cross = null;
   const show = (i) => {
     at = Math.max(0, Math.min(points.length - 1, i));
     value.textContent = points[at].value; note.textContent = points[at].note;
     cross?.setAttribute('x1', xs[at]); cross?.setAttribute('x2', xs[at]);
   };
   function draw(width) {
-    const left = 44, right = width - 14, head = top ? 34 : 22, foot = height - (bottom ? 40 : 24);
+    const sided = Boolean(top || bottom), left = sided ? 52 : 44, right = width - 14, head = top ? 34 : 22, foot = height - (bottom ? 40 : 24);
     const a = dateTime(from), span = dateTime(to) - a, x = (date) => (span ? left + 8 + (dateTime(date) - a) / span * (right - left - 16) : (left + right) / 2);
     const seen = [...points.map((p) => p.y), ...(band ?? [])], min = Math.min(...seen), max = Math.max(...seen), grow = Math.max(0, least - (max - min)) / 2;
     const ticks = range ?? roundedScale(fromZero ? Math.min(0, min) : Math.max(Math.min(0, min), min - grow), fromZero ? Math.max(0, max) : max + grow);
@@ -74,9 +75,9 @@ export function chart({ name, points, joins = [], band = null, unit = '', top = 
     cross = line(0, head, 0, foot, 'cross');
     const picture = svg('svg', { viewBox: `0 0 ${width} ${height}`, width, height, tabindex: 0, role: 'group', 'aria-label': `${name}. ${t`좌우 화살표로 값 보기`}` },
       ...(band ? [svg('rect', { class: 'dt-band', x: left, y: y(band[1]), width: right - left, height: Math.max(1, y(band[0]) - y(band[1])) })] : []),
-      ...(low < 0 && high > 0 ? [line(left, y(0), right, y(0), 'zero')] : []),
-      ...ticks.map((v) => word(left - 10, y(v) + 4, v.toLocaleString('en-US'), 'end')),
-      word(0, 12, top ? `${unit} ↑ ${top}` : unit), ...(bottom ? [word(0, height - 2, `↓ ${bottom}`)] : []),
+      ...(sided && low <= 0 && high >= 0 || low < 0 && high > 0 ? [line(left, y(0), right, y(0), 'zero')] : []),
+      ...ticks.map((v) => word(left - 10, y(v) + 4, sided && v ? `${Math.abs(v).toLocaleString('en-US')}${unit}` : v.toLocaleString('en-US'), 'end')),
+      word(0, 12, !sided ? unit : high > 0 ? top : ''), ...(sided && low < 0 ? [word(0, height - 2, bottom)] : []),
       ...timeTicks(from, to, Math.max(2, Math.floor(width / 110))).map(([date, text]) => word(x(date), foot + 20, text, 'middle')),
       cross,
       ...joins.map(([i, k]) => line(xs[i], y(points[i].y), xs[k], y(points[k].y), 'join')),

@@ -2,7 +2,7 @@
 // in words that can be read from the mat and are spoken as well. At the end the place is remembered, so that every later day is seen the same way.
 import { t } from '../../shared/i18n.mjs';
 import { LM, framing } from '../../shared/landmarks.mjs';
-import { lightCheck, lightHint } from './camera.js';
+import { lightCheck, lightHint, switchPicture } from './camera.js';
 import { gateHint } from './capture.js';
 import { covered, onCover } from './cover.js';
 import { icon } from './icons.js';
@@ -20,14 +20,14 @@ const CHECKS = [
   { id: 'far', name: '거리', say: (f) => { const { size } = framing(f.lm); return size > NEAR ? t`한 걸음 뒤로` : size < FAR ? t`한 걸음 앞으로` : ''; } },
   { id: 'middle', name: '가운데', say: (f) => { const off = framing(f.lm).x - .5; return Math.abs(off) < ASIDE ? '' : off < 0 ? t`왼쪽으로 조금` : t`오른쪽으로 조금`; } },
   { id: 'light', name: '밝기', soft: true, say: (f, light) => lightHint(light) },
-  { id: 'hand', name: '오른손', soft: true, say: (f) => (up(f.lm, LM.wristR, LM.shoulderR) && !up(f.lm, LM.wristL, LM.shoulderL) ? '' : up(f.lm, LM.wristL, LM.shoulderL) ? t`다른 손이에요. 오른손을 들어 주세요` : t`오른손을 들어 주세요`) },
+  { id: 'hand', name: '오른손 들기', soft: true, say: (f) => (up(f.lm, LM.wristR, LM.shoulderR) && !up(f.lm, LM.wristL, LM.shoulderL) ? '' : up(f.lm, LM.wristL, LM.shoulderL) ? t`다른 손이에요. 오른손을 들어 주세요` : t`오른손을 들어 주세요`) },
 ];
 
 /** Asks for the camera itself. onready(result) after the place is stored, onskip() when the person leaves it for later. Returns the cleanup. */
 export function placing(host, ctx, { onready, onskip }) {
   const { config, audio } = ctx; let alive = true, rig = null, off = () => {}, timer = 0, i = 0, since = null, stuck = null, spoken = '', spokenAt = 0, still = null, away = 0, asleep = false, done = false;
   const big = el('h1', { tabindex: '-1' }), sub = el('p.quiet-text', { role: 'status' }), bar = el('i'), hold = el('div.placing-hold', { 'aria-hidden': 'true' }, bar), row = el('div.placing-row');
-  const marks = el('ol.placing-marks', { 'aria-label': t`확인할 것` }, CHECKS.map((c) => el('li', {}, icon('check', 16), el('span', { text: t(c.name) })))), canvas = el('canvas', { 'aria-hidden': 'true' }), picture = el('div.placing-picture', {}, canvas);
+  const marks = el('ol.placing-marks', { 'aria-label': t`확인할 것` }, CHECKS.map((c) => el('li', {}, el('i.tick', {}, icon('check', 18)), el('span', { text: t(c.name) })))), canvas = el('canvas', { 'aria-hidden': 'true' }), picture = el('div.placing-picture', {}, canvas);
   const later = el('button.btn.bare', { type: 'button', onclick: () => { audio.hush(); onskip(); } }, t`나중에`);
   const node = el('section.placing', {}, el('div.placing-words', {}, places(), big, sub, hold, row, later), picture, marks); host.replaceChildren(node);
 
@@ -56,7 +56,8 @@ export function placing(host, ctx, { onready, onskip }) {
   function stop() { off(); off = () => {}; clearInterval(timer); rig?.close(); rig = null; }
   function trouble({ title, steps, settings }) {
     stop(); picture.dataset.state = 'off'; big.textContent = title; sub.textContent = steps.join(' ');
-    row.replaceChildren(el('button.btn.main.big', { type: 'button', onclick: () => void open() }, t`다시 켜기`), ...(settings && window.shell ? [el('button.btn.big', { type: 'button', onclick: () => void window.shell.openPrivacySettings('camera') }, t`설정 열기`)] : []));
+    const list = settings && window.shell; // the list itself is one press away
+    row.replaceChildren(...(settings ? [switchPicture()] : []), ...(list ? [el('button.btn.main.big', { type: 'button', onclick: () => void window.shell.openPrivacySettings('camera') }, t`설정 열기`)] : []), el(`button.btn.big${list ? '' : '.main'}`, { type: 'button', onclick: () => void open() }, t`다시 켜기`));
     row.querySelector('button').focus();
   }
 

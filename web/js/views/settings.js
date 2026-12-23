@@ -153,16 +153,16 @@ export function mount(root, ctx) {
 
   async function privacy() {
     const state = await api.state();
-    const csv = [['metrics', t`잰 값`], ['scores', t`몸 느낌`], ['exercises', t`운동`], ['reactions', t`다음 날`]];
+    const csv = [['metrics', t`잰 값`], ['scores', t`몸 느낌`], ['exercises', t`운동`], ['reactions', t`다음 날 느낌`]];
     return [
       el('p.set-lead', { text: t`모든 기록은 이 컴퓨터 안에만 있어요.` }),
       row(t`영상 저장`, toggle(t`영상 저장`, Boolean(config.saveVideo), async (v) => { await save({ saveVideo: v }); void render(); }, { before: videoWarning })),
       state.videoBytes ? row(t`저장한 영상`, button(t`영상 지우기`, wipeVideo), size(state.videoBytes)) : null,
       row(t`기록`, button(t`폴더 열기`, () => attempt(() => api.openDataDir())), t`기록 ${state.counts.sessions}개, ${size(state.bytes ?? 0)}`),
       row(t`모두 내보내기`, link(t`파일 하나로`, api.exportUrl({ format: 'json' }), { download: true }), t`보관하거나 다른 프로그램에 넣을 때 써요`),
-      row(t`표로 내보내기`, csv.map(([table, word]) => link(word, api.exportUrl({ format: 'csv', table }), { download: true })), t`엑셀이나 넘버스에서 열려요`),
+      row(t`표로 내보내기`, el('div.set-tables', {}, csv.map(([table, word]) => link(word, api.exportUrl({ format: 'csv', table }), { download: true }))), t`엑셀이나 넘버스에서 열려요`),
       el('div.set-gap'),
-      row(t`모든 기록`, button(t`지우기`, wipe)),
+      row(t`모든 기록`, button(t`지우기`, wipe, 'button.btn.danger'), t`기록과 내 답을 모두 지워요. 되돌릴 수 없어요`),
     ];
   }
 

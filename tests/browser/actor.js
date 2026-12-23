@@ -1,7 +1,7 @@
 // Runs in the page before the app starts: the camera shows the app's own 3D figure, which does what the stage asks for, in the right form or in the
-// wrong one (actor.wrong). So the real pose model has a person to look at, and nobody has to stand in front of a camera.
+// wrong one (actor.wrong), to the other side if asked (actor.mirror). So the real pose model has a person to look at, and nobody has to stand in front of a camera.
 (() => {
-  const W = 1280, H = 720, state = globalThis.actor = { wrong: false, turn: 0 };
+  const W = 1280, H = 720, state = globalThis.actor = { wrong: false, mirror: false, turn: 0 };
   let feed = null;
   const words = () => { const vis = (q) => { const n = document.querySelector(q); return n && !n.hidden && n.offsetParent ? n.textContent.trim() : ''; }; return { big: document.querySelector('.st-big')?.textContent.trim() ?? '', cue: vis('.st-cue'), hint: vis('.st-hint') }; };
   async function open() {
@@ -39,7 +39,7 @@
     async function tick() {
       const now = performance.now(), dt = Math.min(.1, (now - last) / 1000), d = document.querySelector('.stage')?.dataset ?? {}, w = words(), ex = EXERCISE[d.step]; last = now;
       const side = d.side || ''; if (side && side !== leg) { leg = side; }
-      await load(ex ? d.step : '', ex?.sides === 'each' && leg ? leg !== first(ex, MOVES) : false);
+      await load(ex ? d.step : '', ex?.sides === 'each' && leg ? leg !== first(ex, MOVES) : state.mirror);
       if (!f?.move) return; const g = goal(ex, w.big);
       if (g.loop) time = (time + dt) % f.duration;
       else if (g.from !== undefined) time = time < g.from - .05 || time > g.to + .05 ? (Math.abs(time - g.from) > .05 && time > .05 && time < f.duration - .05 ? Math.max(0, time - dt * 2) < g.from ? g.from : time - dt * 2 : g.from) : Math.min(g.to, time + dt);

@@ -1,5 +1,7 @@
 // Opening a camera and explaining in plain words why it did not open.
-import { t } from '../../shared/i18n.mjs';
+import { BRAND } from '../../shared/brand.mjs';
+import { getLang, t } from '../../shared/i18n.mjs';
+import { el } from './lib.js';
 
 const CAMERA_ERRORS = {
   NotAllowedError: { title: '카메라를 쓸 수 있게 해 주세요', steps: ['시스템 설정의 카메라 목록에서 주추를 켜 주세요.'], settings: true },
@@ -10,6 +12,9 @@ const CAMERA_ERRORS = {
 };
 /** { title, steps, settings }: what a person can do about it. settings: the system's own camera list helps. */
 export const cameraHelp = (err) => { const x = CAMERA_ERRORS[err?.name === 'SecurityError' ? 'NotAllowedError' : err?.name]; return x ? { title: t(x.title), steps: x.steps.map((s) => t(s)), settings: Boolean(x.settings) } : { title: t`카메라가 켜지지 않아요`, steps: [String(err?.message ?? '')], settings: false }; };
+
+/** The line to look for in the system settings, drawn: the name of the app and its switch, which goes on. */
+export const switchPicture = () => el('div.switch-picture', { 'aria-hidden': 'true' }, el('b', { text: t`카메라` }), el('div', {}, el('img', { src: '/css/mark.svg', alt: '' }), el('span', { text: getLang() === 'en' ? BRAND.nameEn : BRAND.name }), el('u', {}, el('i'))));
 
 export async function listCameras() {
   const all = (await navigator.mediaDevices?.enumerateDevices?.()) ?? [];

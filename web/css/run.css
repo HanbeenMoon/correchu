@@ -18,6 +18,7 @@
 @keyframes tick{0%{transform:scale(1.22)}40%{transform:scale(1)}}
 .st-far{width:calc(46vw - 56px);margin-top:auto;padding-top:18px}
 .st-big{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.stage:not(.paused) :is(.st-held,.st-on),.stage.paused :is(.st-word:not(.st-held),.st-cue,.st-sub,.st-meters,.st-hint:not([data-tone=warn]),.btn.main:not(.st-on),[data-key=pause]){display:none}
 .st-word,.st-cue{width:max-content;font-size:clamp(60px,10.4vh,96px);font-weight:740;line-height:1.08;letter-spacing:-.05em;white-space:nowrap}
 .st-word:empty{display:none}
 .stage[data-mode=guide][data-next] .st-far{width:calc(38vw - 40px)}
@@ -35,7 +36,7 @@
 .st-meter b{position:absolute;top:0;height:26px;border-radius:13px;background:var(--line)}
 .st-meter i{position:absolute;top:3px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:var(--ink);transition:left .12s linear}
 .st-meter[data-level=out] i{background:var(--accent)}
-.stage .btn.big{margin-top:26px}
+.stage .btn.big{min-height:68px;margin-top:26px;padding:0 42px;font-size:24px}
 .st-keys{position:absolute;right:44px;bottom:30px;display:flex;gap:4px;opacity:0;transition:opacity .22s var(--ease)}
 .st-keys .icon-btn{height:44px;padding:0 14px;font-size:15px}
 .stage[data-awake] .st-keys,.stage.paused .st-keys,.st-keys:focus-within{opacity:1}
@@ -59,7 +60,7 @@
 .question-words .sub{margin-top:14px;color:var(--ink-2);font-size:18px}
 .question-words .btn.big{margin-top:34px}
 .question-two{display:flex;flex-wrap:wrap;gap:10px;margin-top:34px}.question-two .btn.big{margin-top:0}
-.question-words .btn.bare{display:flex;margin:14px 0 0 -12px}
+.question-odd{display:flex;margin-top:12px}
 .question-list{min-height:30px;margin-top:14px;color:var(--ink-2);font-size:19px;font-weight:600}
 .question-scale:empty{display:none}
 .question-scale{margin-top:26px;animation:rise .35s var(--ease)}
@@ -68,15 +69,40 @@
 .question-words.wide{width:min(620px,60vw)}
 .question-goals{display:grid;gap:26px;margin-top:34px}
 .question-goals strong{display:block;font-size:20px;font-weight:650}
-.pain-word{font-size:30px;font-weight:700;letter-spacing:-.03em}
+.pain-word{font-size:32px;font-weight:700;letter-spacing:-.03em}
 .pain .dial{margin-top:12px}
-.pain .dial .word{font-size:13px;transform:translateX(-50%)}
+.pain .dial{height:64px}
+.pain .dial .word{font-size:16px;transform:translateX(-50%)}
 .pain-was{position:absolute;top:0;width:2px;height:34px;margin-left:-1px;border-radius:2px;background:var(--ink-3)}
-.flags>div:first-child{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}
-.dialog:has(.flags){width:min(600px,calc(100vw - 48px))}
-.flags .btn{min-height:40px;height:auto;padding-block:6px;white-space:normal;text-align:left}
-.flag-now{display:grid;gap:12px;margin-top:18px}
-.flag-now p{margin-top:2px;color:var(--ink-2)}
+.flags>div:first-child{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.flags .btn{height:auto;padding-block:8px;white-space:normal;text-align:left}
+/* what to do is the large line, in the colour of a warning; what it is about stands below it */
+.flag-now{display:grid;gap:18px;margin-top:24px}
+.flag-now strong{display:block;color:var(--accent);font-size:clamp(26px,2.7vw,34px);font-weight:720;line-height:1.24;letter-spacing:-.03em;text-wrap:balance}
+.flag-now p{margin-top:4px;color:var(--ink-2)}
+
+/* something went wrong: the line hangs here too, and its bob waits */
+.run>.trouble{position:relative;overflow:hidden}
+.run>.trouble::before{content:"";position:absolute;left:73%;top:0;width:1.5px;height:52%;background:var(--accent)}
+.run>.trouble::after{content:"";position:absolute;left:73%;top:52%;width:15px;height:26px;margin-left:-6.75px;background:var(--accent);clip-path:path("M7.5 0C11 0 15 4 15 9.500C15 14.500 10.500 20 7.500 26C4.500 20 0 14.500 0 9.500C0 4 4 0 7.500 0Z")}
+
+/* ---- a question answered from the mat ---- */
+.dialog.far{width:min(780px,calc(100vw - 48px));padding:40px 44px 36px;border-radius:30px;font-size:19px}
+.dialog.far h2{font-size:clamp(34px,3.7vw,46px);font-weight:720;line-height:1.14;letter-spacing:-.04em}
+.dialog.far .btn{min-height:58px;padding-inline:26px;font-size:20px}
+.dialog.far .flags .btn{min-height:50px;padding-inline:20px;font-size:18px}
+.dialog.far .dialog-actions{justify-content:flex-start;margin-top:32px}
+.dialog.far>.btn.quiet{margin:10px 0 0;background:var(--press);color:var(--ink)}
+.dialog.far>.btn.quiet:hover{background:var(--line)}
+.dialog.far :is(p,li){margin-top:12px}
+.dialog.far .pain-word{margin-top:18px;font-size:40px}
+.dialog.far .pain .dial{height:92px;margin-top:20px}
+.dialog.far .pain .track{top:20px;height:2px}
+.dialog.far .pain .stop{top:15px;height:12px}
+.dialog.far .pain .bob{top:2px;width:38px;height:38px;margin-left:-19px}
+.dialog.far .pain .word{top:50px;font-size:24px;font-weight:650}
+.dialog.far .pain-was{height:42px}
+.dialog.far .quiet-text{min-height:1.5em;font-size:20px}
 
 /* ---- placing the computer ---- */
 .placing{position:absolute;inset:0;display:grid;grid-template-columns:minmax(300px,35%) 1fr;grid-template-rows:1fr auto 1fr;gap:18px 44px;align-items:center;padding:56px;background:var(--ground)}
@@ -98,8 +124,25 @@
 .placing:has([data-state=off]){background:none}
 .placing:has([data-state=off]) :is(.placing-marks,.placing-picture){visibility:hidden}
 .placing:has([data-state=off]) .placing-hold{display:none}
-.placing-marks{grid-column:2;grid-row:3;align-self:start;display:flex;flex-wrap:wrap;gap:6px 24px;margin:0;padding:0;list-style:none;font-size:15px;color:var(--ink-2)}
-.placing-marks li{display:flex;align-items:center;gap:6px;transition:color .2s}
-.placing-marks svg{opacity:0;margin-right:-22px;transition:opacity .2s,margin .2s var(--ease)}
-.placing-marks li[data-state=now]{color:var(--ink);font-weight:650}
-.placing-marks li[data-state=done] svg{opacity:1;margin-right:0}
+/* read from the mat: what is done has a full circle, what is asked now a warm one that is larger */
+.placing-marks{grid-column:2;grid-row:3;align-self:start;display:flex;flex-wrap:wrap;gap:8px 26px;margin:0;padding:0;list-style:none;font-size:clamp(18px,1.75vw,24px);font-weight:600;color:var(--ink-2)}
+.placing-marks li{display:flex;align-items:center;gap:9px;transition:color .2s}
+.placing-marks li[data-state=now]{color:var(--accent);font-weight:720}
+.placing-marks li[data-state=now] .tick{border:7px solid var(--accent)}
+.placing-marks li[data-state=done]{color:var(--ink)}
+.tick{display:grid;place-items:center;flex:none;width:24px;height:24px;border:2px solid var(--line-2);border-radius:50%;transition:background .2s var(--ease),border .2s var(--ease)}
+.tick svg{opacity:0}
+:is([data-state=done],[aria-pressed=true]) .tick{border-color:var(--ink);background:var(--ink);color:var(--ground)}
+:is([data-state=done],[aria-pressed=true]) .tick svg{opacity:1}
+
+/* the line to look for in the system settings */
+.switch-picture{width:min(380px,100%);margin-top:18px;padding:16px 18px;border-radius:18px;background:var(--paper);font-size:17px}
+.switch-picture b{display:block;color:var(--ink-2);font-size:14px;font-weight:600}
+.switch-picture div{display:flex;align-items:center;gap:12px;margin-top:12px;font-weight:650}
+.switch-picture img{width:34px;height:34px;padding:5px;border-radius:9px;background:var(--raise)}
+.switch-picture u{position:relative;width:46px;height:28px;margin-left:auto;border-radius:14px;animation:switch-on 3.2s var(--ease) infinite both}
+.switch-picture i{position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:var(--raise);animation:switch-knob 3.2s var(--ease) infinite both}
+@keyframes switch-on{0%,30%{background:var(--line-2)}45%,100%{background:var(--ink)}}
+@keyframes switch-knob{0%,30%{transform:none}45%,100%{transform:translateX(18px)}}
+.placing-row .switch-picture{flex:0 0 100%;margin:0 0 14px}
+@media (prefers-reduced-motion:reduce){.switch-picture :is(u,i){animation-duration:.01s;animation-iteration-count:1}}

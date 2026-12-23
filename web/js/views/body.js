@@ -16,19 +16,21 @@ import { failed } from '../parts.js';
 import { createSession } from '../session.js';
 
 const RIGHT = ['오른쪽', '왼쪽', '오른쪽으로', '왼쪽으로'], AHEAD = ['앞쪽', '뒤쪽', '앞으로', '뒤로'];
+const LINE = ['수직선 오른쪽', '수직선 왼쪽'], LEAN = ['앞으로 기울었어요', '뒤로 기울었어요'];
+/** of: what the number measures, in small letters beside it. where: on which side it lies, when the ways alone do not say of what. */
 const FRONT = {
-  head: { name: '머리', keys: ['pelvis_shift', 'trunk_shift', 'head_shift'], tilt: 'head_tilt', mark: 'ear', ways: RIGHT },
-  shoulder: { name: '어깨', keys: ['pelvis_shift', 'trunk_shift'], tilt: 'shoulder_tilt', mark: 'shoulder', ways: RIGHT },
-  hip: { name: '골반', keys: ['pelvis_shift'], tilt: 'pelvis_tilt', mark: 'hip', ways: RIGHT },
+  head: { name: '머리', of: '머리 가운데', keys: ['pelvis_shift', 'trunk_shift', 'head_shift'], tilt: 'head_tilt', mark: 'ear', ways: RIGHT, where: LINE },
+  shoulder: { name: '어깨', of: '어깨 가운데', keys: ['pelvis_shift', 'trunk_shift'], tilt: 'shoulder_tilt', mark: 'shoulder', ways: RIGHT, where: LINE },
+  hip: { name: '골반', of: '골반 가운데', keys: ['pelvis_shift'], tilt: 'pelvis_tilt', mark: 'hip', ways: RIGHT, where: LINE },
 };
 const VIEWS = {
   front: { name: '앞', parts: FRONT }, back: { name: '뒤', parts: FRONT },
   side: { name: '옆', parts: {
-    head: { name: '머리', keys: ['head_forward'], mark: 'ear', ways: AHEAD }, shoulder: { name: '몸통', keys: ['trunk_forward'], mark: 'shoulder', ways: AHEAD },
-    hip: { name: '골반', keys: ['pelvis_forward'], mark: 'hip', ways: AHEAD },
+    head: { name: '머리', of: '어깨에서 귀까지', keys: ['head_forward'], mark: 'ear', ways: AHEAD, where: LEAN }, shoulder: { name: '몸통', of: '골반에서 어깨까지', keys: ['trunk_forward'], mark: 'shoulder', ways: AHEAD, where: LEAN },
+    hip: { name: '골반', of: '골반 가운데', keys: ['pelvis_forward'], mark: 'hip', ways: AHEAD, where: ['수직선 앞쪽', '수직선 뒤쪽'] },
   } },
 };
-const PART_OF = { head: 'head', jaw: 'head', neck: 'head', shoulder: 'shoulder', upperArm: 'shoulder', chest: 'shoulder', upperBack: 'shoulder', ribs: 'shoulder', abdomen: 'hip', obliques: 'hip', lowerBack: 'hip', glutes: 'hip', hipFront: 'hip', thighFront: 'hip', thighBack: 'hip' };
+const PART_OF = { head: 'head', jaw: 'head', neck: 'head', shoulder: 'shoulder', upperArm: 'shoulder', chest: 'shoulder', upperBack: 'shoulder', ribs: 'shoulder', abdomen: 'hip', obliques: 'hip', lowerBack: 'hip', glutes: 'hip', hipFront: 'hip', groin: 'hip', thighFront: 'hip', thighBack: 'hip' };
 
 // ---- what the other measurements look like. Poses are given for the person's own right and left; the picture is a mirror. ----
 const both = (right) => [right, mirrorPose(right)];
@@ -44,9 +46,9 @@ const EXTRA = {
   heel: { name: '뒤꿈치 들기', keys: ['hr_r_reps', 'hr_l_reps'], diff: 'hr_diff', more: (side, n) => (side > 0 ? t`오른발로 ${n}번 더 들었어요` : t`왼발로 ${n}번 더 들었어요`), line: true,
     move: () => { const [r, l] = both(heelDown), up = (p, leg) => ({ ...p, pelvis: { at: [p.pelvis.at[0], .062, .03] }, [leg]: { ...p[leg], heel: 34 } }), poses = { middle: { from: 'stand' }, r, l, rUp: up(r, 'leg_R'), lUp: up(l, 'leg_L') };
       return { view: { az: 48, el: 6 }, focus: [], poses, steps: [{ to: 'middle' }, ...['r', 'l'].flatMap((side) => [{ to: side, sec: 1.1, side }, ...[0, 1, 2].flatMap(() => [{ to: `${side}Up`, sec: .8, side }, { to: side, sec: .9, side }]), { to: 'middle', sec: 1.1, side }])] }; } },
-  jaw: { name: '턱', keys: ['jaw_dev'], ways: RIGHT, grows: true,
+  jaw: { name: '턱', of: '얼굴 가운데에서 턱 끝까지', keys: ['jaw_dev'], ways: RIGHT, grows: true,
     move: ([mm = 0], larger) => ({ view: { az: 0, el: 1, near: ['head', .5] }, focus: [], poses: { still: { from: 'stand', jaw: { side: mm * larger / JAW_MM } } }, steps: [{ to: 'still' }] }) },
-  breath: { name: '숨', keys: ['br_rate'], ways: ['', '', '많아요', '적어요'],
+  breath: { name: '숨', of: '1분에 쉬는 숨', keys: ['br_rate'], ways: ['', '', '많아요', '적어요'],
     move: ([rate = 12]) => ({ view: { az: 0, el: 4, near: ['spine01', 1.25] }, focus: ['ribs'], poses: { out: { from: 'stand' }, in: { from: 'stand', girdle_L: { up: 3 }, girdle_R: { up: 3 } } }, steps: [{ to: 'out' }, { to: 'in', sec: 24 / rate, breath: 'in' }, { to: 'out', sec: 36 / rate, breath: 'out' }] }) },
 };
 
@@ -99,20 +101,21 @@ function dayLine({ days, at, move, pick }) {
   return { node, set(i) { hang(x[i]); say(i); }, /** Runs from the first day to this one, together with the figure. */ run(ms) { if (n < 2 || still()) return; for (const it of [bob, word]) it.animate([{ left: '0%', transform: it === word ? 'none' : getComputedStyle(it).transform }, { left: it.style.left, transform: getComputedStyle(it).transform }], { duration: ms, easing: 'ease-in-out' }); } };
 }
 
-/** Every day as a dot, right of the line when the part was right of it; the latest day lies lowest. hover(i) with null when the pointer leaves. */
+/** Every day as a dot beside its date, right of the line when the part was right of it; the latest day lies lowest. hover(i) with null when the pointer leaves. */
 function dots({ days, keys, usual, ways, height, hover, pick }) {
-  const W = 320, rows = days.map((d, i) => ({ i, date: d.date, ...read(d.session, keys) })).filter((r) => Number.isFinite(r.v)), zero = METRICS[keys[0]].signed !== false, band = usual?.known ? [usual.base - usual.mdc, usual.base + usual.mdc] : [];
+  const W = 320, G = 92, rows = days.map((d, i) => ({ i, date: d.date, ...read(d.session, keys) })).filter((r) => Number.isFinite(r.v)), zero = METRICS[keys[0]].signed !== false, band = usual?.known ? [usual.base - usual.mdc, usual.base + usual.mdc] : [];
   const all = [...rows.map((r) => r.v), ...band, ...(zero ? [0] : [])]; let lo = Math.min(...all), hi = Math.max(...all);
   if (zero) { const most = Math.max(-lo, hi) * .4; lo = Math.min(lo, -most); hi = Math.max(hi, most); } // the other side of the line stays in sight
   const room = (hi - lo || 1) * .08; lo -= room; hi += room;
-  const top = 20, foot = height - 24, x = (v) => (v - lo) / (hi - lo) * W, y = (k) => (rows.length > 1 ? top + 8 + k / (rows.length - 1) * (foot - top - 16) : (top + foot) / 2), r = rows.length > 70 ? 2 : 3.4;
-  const word = (at, h, text, anchor) => svg('text', { x: at, y: h, 'text-anchor': anchor }, text), circles = rows.map((d, k) => svg('circle', { cx: x(d.v), cy: y(k), r, ...(d.low ? { class: 'low' } : {}) }));
+  const top = 20, foot = height - 24, x = (v) => G + (v - lo) / (hi - lo) * (W - G), y = (k) => (rows.length > 1 ? top + 8 + k / (rows.length - 1) * (foot - top - 16) : (top + foot) / 2), r = rows.length > 70 ? 2 : 3.4;
+  const every = rows.length < 2 || y(1) - y(0) >= 17; // room for every date, or only for the first and the latest
+  const word = (at, h, text, anchor) => svg('text', { x: at, y: h, 'text-anchor': anchor }, text), dates = rows.map((d, k) => (every || !k || k === rows.length - 1 ? word(0, y(k) + 4.5, k === rows.length - 1 ? t`최근 ${shortDay(d.date)}` : shortDay(d.date), 'start') : null)), circles = rows.map((d, k) => svg('circle', { cx: x(d.v), cy: y(k), r, ...(d.low ? { class: 'low' } : {}) }));
   const node = svg('svg', { class: 'body-dots', viewBox: `0 0 ${W} ${height}`, 'aria-hidden': 'true' },
-    ...(band.length ? [svg('rect', { x: x(band[0]), y: top, width: x(band[1]) - x(band[0]), height: foot - top, rx: 6 }), word(Math.max(16, Math.min(W - 16, x(usual.base))), 12, t`평소`, 'middle')] : []),
-    ...(zero ? [svg('line', { x1: x(0), x2: x(0), y1: top - 6, y2: foot + 6 })] : []), ...circles, ...(zero ? [word(0, height - 4, t(ways[1]), 'start'), word(W, height - 4, t(ways[0]), 'end')] : []));
+    ...(band.length ? [svg('rect', { x: x(band[0]), y: top, width: x(band[1]) - x(band[0]), height: foot - top, rx: 6 }), word(Math.max(G + 16, Math.min(W - 16, x(usual.base))), 12, t`평소`, 'middle')] : []),
+    ...(zero ? [svg('line', { x1: x(0), x2: x(0), y1: top - 6, y2: foot + 6 })] : []), ...dates.filter(Boolean), ...circles, ...(zero ? [word(G, height - 4, t(ways[1]), 'start'), word(W, height - 4, t(ways[0]), 'end')] : []));
   const near = (e) => { const b = node.getBoundingClientRect(), px = (e.clientX - b.left) / b.width * W, py = (e.clientY - b.top) / b.height * height; let best = 0, d = Infinity; rows.forEach((q, k) => { const s = Math.hypot((x(q.v) - px) / 3, y(k) - py); if (s < d) { d = s; best = k; } }); return rows[best].i; };
   node.addEventListener('pointermove', (e) => hover(near(e))); node.addEventListener('pointerleave', () => hover(null)); node.addEventListener('click', (e) => pick(near(e)));
-  return { node, set(i) { circles.forEach((c, k) => { c.setAttribute('r', rows[k].i === i ? 6 : r); c.toggleAttribute('data-on', rows[k].i === i); }); const on = circles[rows.findIndex((d) => d.i === i)]; if (on) node.append(on); } };
+  return { node, set(i) { circles.forEach((c, k) => { c.setAttribute('r', rows[k].i === i ? 6 : r); c.toggleAttribute('data-on', rows[k].i === i); dates[k]?.toggleAttribute('data-on', rows[k].i === i); }); const on = circles[rows.findIndex((d) => d.i === i)]; if (on) node.append(on); } };
 }
 
 export function mount(root, ctx) {
@@ -179,8 +182,9 @@ export function mount(root, ctx) {
       el('div.body-parts', { role: 'group', 'aria-label': t`어디` }, days.length || extra ? Object.entries(VIEWS[extra ? 'front' : view].parts).map(([k, p]) => chip(t(p.name), !extra && k === part, () => (extra ? open({ view: 'front', part: k }) : choose(k)), `p-${k}`)) : null,
         has.length ? el('span.body-gap') : null, has.map((k) => chip(t(EXTRA[k].name), k === extra, () => open({ extra: k }), k))));
   }
+  const minutes = (name) => Math.max(1, Math.ceil(protocolSeconds(name, 'pre', { off: config.stepsOff ?? [] }) / 60));
   function paintAct() {
-    const quick = '#/run?only=measure', full = `${quick}&kind=weekly`, first = due && days.length > 0, minutes = (name) => Math.ceil(protocolSeconds(name, 'pre', { off: config.stepsOff ?? [] }) / 60);
+    const quick = '#/run?only=measure', full = `${quick}&kind=weekly`, first = due && days.length > 0;
     const now = t`지금 재기, ${minutes('look')}분`, whole = t`자세히 재기, ${minutes('weekly')}분`;
     act.replaceChildren(...[first ? el('p', { text: t`이번 주에 한 번 자세히 재 볼까요?` }) : null,
       el('div.row', {}, el('a.btn.main.big', { href: first ? full : quick }, first ? whole : now), el('a.btn.bare', { href: first ? quick : full }, first ? now : whole))].filter(Boolean));
@@ -199,7 +203,7 @@ export function mount(root, ctx) {
     if (!x) { h.replaceChildren(hidden(t(p.name)), el('span', { text: t`이날은 못 쟀어요` })); say.textContent = ''; }
     else {
       const signed = METRICS[key].signed !== false, close = signed && (Number(size(key, x.v)) === 0 || Math.abs(x.v) < (usual?.mdc ?? 0) / 2);
-      h.replaceChildren(hidden(t(p.name)), el('strong', { text: `${size(key, x.v)}${unit}` }), el('span', { text: !signed ? '' : close ? t`수직선 가까이` : t(p.ways[x.v > 0 ? 0 : 1]) }));
+      h.replaceChildren(el('strong', { text: `${size(key, x.v)}${unit}` }), el('span', {}, el('small', { text: t(p.of) }), ' ', !signed ? '' : close ? t`수직선 가까이` : t((p.where ?? p.ways)[x.v > 0 ? 0 : 1])));
       const off = usual ? x.v - usual.base : 0, moved = usual && ['more', 'less'].includes(classifyChange(off, usual.mdc)), way = t(p.ways[off > 0 ? 2 : 3]);
       say.textContent = x.low ? t`흐릿하게 잡힌 날이에요` : !usual?.judged(d.date) ? t`평소를 모으는 중이에요` : !moved ? t`평소와 같아요` : signed ? t`평소보다 ${way} ${size(key, off)}${unit}` : t`평소보다 ${size(key, off)}${unit} ${way}`;
     }
@@ -217,7 +221,7 @@ export function mount(root, ctx) {
     const p = what(), say = el('p.body-say', { 'aria-live': 'polite' }); plot = bars = null; usual = null;
     if (!days.length) { // nothing to show from here
       const none = !sessions.some((s) => Object.keys(METRICS).some((k) => METRICS[k].group === '서기' && dayValue(s, k) !== null));
-      panel.replaceChildren(el('h1.body-none', { text: view === 'side' && !none ? t`옆모습은 아직 안 쟀어요` : t`20초만 서 있으면 내 몸이 여기 보여요` })); place(canvas.clientHeight * .36); return;
+      panel.replaceChildren(el('h1.body-none', { text: view === 'side' && !none ? t`옆모습은 아직 안 쟀어요` : t`${minutes('look')}분만 재면 내\u00a0몸이 여기 보여요` })); place(canvas.clientHeight * .36); return;
     }
     if (p.more) {
       bars = Object.fromEntries([['r', t`오른쪽`], ['l', t`왼쪽`]].map(([k, text]) => [k, el('div.body-bar', {}, el('span', { text }), el('b'), el('i'))]));
@@ -263,7 +267,7 @@ export function mount(root, ctx) {
     const [a, b] = await Promise.all([api.sessions(), api.reactions()]); if (!alive) return;
     sessions = a.sessions; due = todaysPlan({ date: ctx.today(), sessions, reactions: b.reactions, config }).plan.checkDue;
     days = listFor(); at = shown = Math.max(0, days.length - 1); begin(); root.firstChild.dataset.in = '';
-    const asked = { view, larger }, body = await ownBody(canvas, { moments: moments(days), at: days.length, view, larger, pad: [.06, .1, .06, .065] }); if (!alive || !body) { body?.free(); return; }
+    const asked = { view, larger }, body = await ownBody(canvas, { moments: moments(days), at: days.length, view, larger, pad: [.06, .145, .06, .065], lineFrom: 56 }); if (!alive || !body) { body?.free(); return; }
     own = body; own.figure.on('frame', onFrame);
     if (extra || view !== asked.view || larger !== asked.larger) { turnTo(); own.poke(14); return; } // somebody was quicker than the figure
     markPart(); own.figure.refresh();

@@ -214,8 +214,8 @@ export function painDecision({ before = 0, now }) {
 export const RED_FLAGS = Object.freeze([
   { id: 'chest', text: '가슴이 아프거나 조여요', now: '앉아서 쉬세요. 가라앉지 않으면 119에 전화하세요.' },
   { id: 'breath', text: '갑자기 숨이 차요', now: '앉아서 쉬세요. 가라앉지 않으면 119에 전화하세요.' },
-  { id: 'sudden', text: '갑자기 한쪽 힘이 빠지거나 말이 어눌해요', now: '금방 나아졌더라도 지금 119에 전화하세요.' },
-  { id: 'saddle', text: '사타구니가 둔하거나 대소변이 조절되지 않아요', now: '지금 응급실로 가세요.' },
+  { id: 'sudden', first: true, text: '갑자기 한쪽 힘이 빠지거나 말이 어눌해요', now: '금방 나아졌더라도 지금 119에 전화하세요.' },
+  { id: 'saddle', first: true, text: '사타구니가 둔하거나 대소변이 조절되지 않아요', now: '지금 응급실로 가세요.' },
   { id: 'dizzy', text: '어지럽거나 식은땀이 나요', now: '바로 앉거나 누우세요. 정신이 흐려지면 119에 전화하세요.' },
   { id: 'numbness', text: '저리거나 감각이 둔해요', now: '오늘은 여기까지 하세요. 계속되면 병원에 가 보세요.' },
   { id: 'weakness', text: '팔이나 다리에 힘이 빠져요', now: '오늘은 쉬세요. 나아지지 않으면 미루지 말고 병원에 가세요.' },

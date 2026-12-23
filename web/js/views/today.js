@@ -5,7 +5,7 @@ import { DEFAULT_LENGTH, FOCUS, LENGTHS, askFirst, mayBeOld } from '../../../sha
 import { feltToday, todaysPlan } from '../../../shared/today.mjs';
 import { icon } from '../icons.js';
 import { el, josa } from '../lib.js';
-import { choices, dial, failed, minutes, showFigureWhenSized, thumb } from '../parts.js';
+import { choices, dial, failed, showFigureWhenSized, thumb } from '../parts.js';
 
 const PLACE = { stand: '서서', sit: '앉아서', mat: '매트에서' };
 
@@ -44,6 +44,13 @@ export function mount(root, ctx) {
     ctx.toast(t`${name}${josa(name, '을', '를')} 뺐어요`, '', 7000, [t`다시 넣기`, async () => { await put((config.exercisesOff ?? []).filter((x) => x !== e.id)); if (alive) plan_(); }]);
   }
 
+  /** Everything that was taken out comes back at once. */
+  async function back(off) {
+    const put = async (list) => { await ctx.setConfig({ exercisesOff: list }); if (alive) { held = false; asking = null; plan_(); } };
+    await put([]); words.querySelector('[data-start]')?.focus({ preventScroll: true });
+    ctx.toast(t`동작을 다시 넣었어요`, '', 7000, [t`되돌리기`, () => put(off)]);
+  }
+
   /** A reason to see a doctor was named: the movements may be looked at, exercising waits for that answer. */
   function doctorFirst() {
     const on = async (asked) => { await ctx.setConfig({ safety: { ...config.safety, asked } }); if (!alive) return; if (asked === 'same') ctx.toast(t`평소보다 심해지면 멈추고 병원에 가세요.`); if (config.heightCm) plan_(); else ctx.navigate('#/start?page=care'); }; // the other questions were left out then
@@ -60,12 +67,13 @@ export function mount(root, ctx) {
       words.replaceChildren(el('h1', { text: t`오늘은 쉬어요` }), el('p.sub', { text: t(plan.why[0] ?? '') }), el('a.btn.big', { href: '#/moves/breath_lying' }, t`숨만 고르기`));
       return;
     }
-    const seconds = plan.exercises.reduce((s, x) => s + x.seconds, 0);
+    const off = config.exercisesOff ?? [], none = !count && off.length > 0, length = Number(config.length ?? DEFAULT_LENGTH);
+    const whole = plan.minutes + plan.measureMinutes, about = Math.abs(whole - length) <= 2 ? t`동작 ${count}가지` : t`${count}가지 동작, ${t`${whole}분`}`; // the slider says the time, unless today really takes another
     words.replaceChildren(...[
       el('h1', { text: done ? t`오늘 운동했어요` : t(FOCUS.find((f) => f.id === plan.focus)?.name ?? plan.title) }),
-      el('p.sub', { text: done && plan.load.level !== 'light' ? t`한 번 더 해도 되고, 쉬어도 돼요.` : [plan.load.level === 'light' ? plan.why[0] : '', count ? t`${count}가지 동작, ${minutes(seconds)}` : t`할 동작을 모두 빼 두어서, 오늘은 재기만 해요.`].filter(Boolean).join(' ') }),
+      el('p.sub', { text: done && plan.load.level !== 'light' ? t`한 번 더 해도 되고, 쉬어도 돼요.` : [plan.load.level === 'light' ? plan.why[0] : '', count ? about : t`할 동작을 모두 빼 두어서, 오늘은 재기만 해요.`].filter(Boolean).join(' ') }),
       el(`button.btn.big${done ? '' : '.main'}`, { type: 'button', 'data-start': true, onclick: () => { void ctx.audio.unlock(); ctx.navigate('#/run'); } }, done ? t`한 번 더` : t`시작`),
-      dial({ label: t`오늘 쓸 시간`, value: Number(config.length ?? DEFAULT_LENGTH), values: Object.keys(LENGTHS).map((m) => [Number(m), t`${m}분`]), onpick: (v) => { const here = words.contains(document.activeElement); void ctx.setConfig({ length: v }); plan_(); if (here) words.querySelector('.dial input')?.focus({ preventScroll: true }); } }),
+      none ? el('button.btn.today-back', { type: 'button', onclick: () => void back(off) }, t`뺀 동작 다시 넣기`) : dial({ label: t`오늘 쓸 시간`, value: length, values: Object.keys(LENGTHS).map((m) => [Number(m), t`${m}분`]), onpick: (v) => { const here = words.contains(document.activeElement); void ctx.setConfig({ length: v }); plan_(); if (here) words.querySelector('.dial input')?.focus({ preventScroll: true }); } }),
     ].filter(Boolean));
   }
 
@@ -121,7 +129,7 @@ export function mount(root, ctx) {
   async function load() {
     if (!(await read())) return;
     plan_();
-    stage = await showFigureWhenSized(canvas, { move: day.plan.exercises[0]?.id ?? 'breath_lying', pad: [.41, .115, .05, .1], line: true });
+    stage = await showFigureWhenSized(canvas, { move: day.plan.exercises[0]?.id ?? 'breath_lying', pad: [.41, .165, .05, .1], line: true, lineFrom: 56 });
     if (!alive) { stage?.free(); return; }
     stage.on('frame', ({ time }) => { strip.children[chosen]?.style.setProperty('--done', String(time / stage.duration)); });
     let loops = 0, last = 0;

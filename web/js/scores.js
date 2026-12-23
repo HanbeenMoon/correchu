@@ -12,8 +12,13 @@ export function painDial({ value, before = null, onpick, oninput = onpick }) {
   paint(value); return el('div.pain', {}, word, line);
 }
 
-/** What to do now, one line per warning sign. */
-export const flagAdvice = (flags) => el('ul.flag-now', {}, flags.map((f) => el('li', {}, el('strong', { text: t(f.text) }), el('p', { text: t(f.now) }))));
+/** What to do now and what it is about: [{ now, about }]. Signs that ask for the same share an entry; what cannot wait comes first. */
+export function adviceFor(flags) {
+  const list = [...flags].sort((a, b) => Boolean(b.first) - Boolean(a.first));
+  return [...new Set(list.map((f) => f.now))].map((now) => ({ now: t(now), about: list.filter((f) => f.now === now).map((f) => t(f.text)).join(', ') }));
+}
+/** The same on the page, what to do in large type. */
+export const flagAdvice = (flags, from = 0) => el('ul.flag-now', {}, adviceFor(flags).slice(from).map((x) => el('li', {}, el('strong', { text: x.now }), el('p', { text: x.about }))));
 
 /** Yes/no switches for warning signs. What to do shows as soon as one is chosen, not after the form is sent. */
 export function flagList(items, { onChange } = {}) {

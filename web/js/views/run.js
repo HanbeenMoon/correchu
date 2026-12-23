@@ -23,6 +23,7 @@ import { flagAdvice, flagList, painDial } from '../scores.js';
 import { createSecond } from '../second.js';
 import { createSession } from '../session.js';
 import { createStage } from '../stage.js';
+import { switchPicture } from '../camera.js';
 
 /** What the address may ask for besides the whole visit: '#/run?only=measure&kind=daily', '#/run?only=neck_turn'. */
 const KINDS = ['glance', 'short', 'daily', 'weekly', 'baseline', 'strength'];
@@ -50,7 +51,7 @@ export function mount(root, ctx) {
     return page((words, done, body) => {
       const on = new Set(picked); let pain = before;
       const list = el('p.question-list', { 'aria-live': 'polite' }), scale = el('div.question-scale'), button = go('', () => done({ places: [...on], pain: on.size || before ? pain ?? 0 : 0 }));
-      const odd = el('button.btn.bare', { type: 'button', onclick: async () => { const f = await flagsAsked(); if (f.length) done({ places: [...on], pain, flags: f }); } }, t`저리거나 어지럽거나 숨이 차요`);
+      const odd = el('button.btn.question-odd', { type: 'button', onclick: async () => { const f = await flagsAsked(); if (f.length) done({ places: [...on], pain, flags: f }); } }, t`저리거나 어지럽거나 숨이 차요`);
       const paint = () => {
         list.textContent = [...on].map((a) => t(AREAS[a])).join(', ') || t`있으면 몸에서 눌러 주세요`; button.textContent = on.size || before ? next : none;
         if ((on.size || before) && !scale.firstChild) { pain ??= 3; scale.append(painDial({ value: pain, before, onpick: (v) => { pain = v; } })); }
@@ -66,12 +67,12 @@ export function mount(root, ctx) {
     const said = new Map(goals.map((g) => [g, 5])); // what the dial shows counts, touched or not
     words.classList.add('wide'); words.append(title(t`이번 주에는 얼마나 돼요?`), el('div.question-goals', {}, goals.map((g) => el('div', {}, el('strong', { text: g }), dial({ label: g, value: 5, values: Array.from({ length: 11 }, (_, i) => [i, i === 0 ? t`안 돼요` : i === 10 ? t`예전처럼` : '']), oninput: (v) => said.set(g, v), onpick: (v) => said.set(g, v) })))), go(t`다음`, () => done([...said].map(([text, v]) => ({ text, v })))));
   });
-  const flagsAsked = async () => { const list = flagList(RED_FLAGS), value = () => list.value; return (await ask({ title: t`어떤 느낌이에요?`, body: list.node, actions: [{ label: t`확인`, primary: true, value }], escape: value })) ?? []; };
+  const flagsAsked = async () => { const list = flagList(RED_FLAGS), value = () => list.value; return (await ask({ title: t`어떤 느낌이에요?`, far: true, body: list.node, actions: [{ label: t`확인`, primary: true, value }], escape: value })) ?? []; };
 
   const fail = (e) => {
     if (!alive) return;
-    const help = e?.help ?? { title: t`문제가 생겼어요`, steps: [e?.message ?? String(e)] };
-    screen.replaceChildren(el('section.trouble', { role: 'alert' }, el('h1', { text: help.title }), el('ul', {}, help.steps.filter(Boolean).map((s) => el('li', { text: s }))), el('div.row', {}, el('button.btn.ink', { type: 'button', onclick: () => ctx.navigate(ctx.route.hash, true) }, t`다시 해 보기`), el('button.btn', { type: 'button', onclick: () => ctx.navigate('#/') }, t`나가기`))));
+    const help = e?.help ?? { title: t`문제가 생겼어요`, steps: [e?.message ?? String(e)] }, open = help.settings && window.shell && (() => void window.shell.openPrivacySettings('camera')); // the list itself is one press away
+    screen.replaceChildren(el('section.trouble', { role: 'alert' }, el('h1', { text: help.title }), el('ul', {}, help.steps.filter(Boolean).map((s) => el('li', { text: s }))), el('div.row', {}, open && go(t`설정 열기`, open), go(t`다시 해 보기`, () => ctx.navigate(ctx.route.hash, true), open ? '' : '.main'), go(t`나가기`, () => ctx.navigate('#/'), '.bare')), help.settings && switchPicture()));
   };
 
   // ---- keys, phone, camera while the stage is open ----
@@ -140,7 +141,7 @@ export function mount(root, ctx) {
     void audio.say(help.title, { interrupt: true });
     try {
       while (alive) {
-        const again = await ask({ title: help.title, body: help.steps.length ? el('ul', {}, help.steps.filter(Boolean).map((x) => el('li', { text: x }))) : null, actions: [{ label: t`다시 켜기`, primary: true, value: true }, { label: t`여기서 끝내기`, value: false }] });
+        const again = await ask({ title: help.title, far: true, body: help.steps.length ? el('ul', {}, help.steps.filter(Boolean).map((x) => el('li', { text: x }))) : null, actions: [{ label: t`다시 켜기`, primary: true, value: true }, { label: t`여기서 끝내기`, value: false }] });
         if (!alive || again === null) continue;
         if (!again) { now.end = 'all'; session.event('stop', 'camera'); control.press('stop', { reason: 'camera' }); return; }
         try {
@@ -172,9 +173,11 @@ export function mount(root, ctx) {
     const words = { go: small ? t`더 작게 이어서 하기` : t`이어서 하기`, skip: t`다음 동작으로`, stop: t`오늘은 여기까지` }, choice = (v) => painDecision({ before, now: v }).action;
     let v = Number.isInteger(given) ? given : Math.max(3, before), action = choice(v), odd = [];
     if (!Number.isInteger(given)) {
-      const other = () => (action !== 'skip' ? 'skip' : v <= 4 ? 'go' : 'stop'), main = el('span'), second = el('span'), tip = el('p.quiet-text'); // the number decides what is offered first, the person what happens
-      const paint = (n) => { v = n; action = choice(n); main.textContent = words[action]; second.textContent = words[other()]; tip.textContent = action === 'go' ? small : ''; }; paint(v);
-      const r = await ask({ title: t`얼마나 아파요?`, body: el('div', {}, painDial({ value: v, onpick: paint, oninput: paint }), tip), actions: [{ label: main, primary: true, value: () => action }, { label: second, value: other }, { label: t`저리거나 힘이 빠져요`, value: 'odd', quiet: true }], escape: null });
+      const keys = {}, tip = el('p.quiet-text'); // the number decides which answer stands out, the person what happens. Each one keeps its place.
+      const paint = (n) => { v = n; action = choice(n); tip.textContent = action === 'go' ? small : ''; for (const [k, b] of Object.entries(keys)) b.classList.toggle('primary', k === action); keys.go.disabled = action !== 'go' && n > 4; };
+      const scale = painDial({ value: v, onpick: paint, oninput: paint }), asked = ask({ title: t`얼마나 아파요?`, far: true, focus: scale.querySelector('input'), body: el('div', {}, scale, tip), escape: null,
+        actions: [...['go', 'skip', 'stop'].map((k) => ({ label: words[k], value: k, ref: (b) => { keys[k] = b; } })), { label: t`저리거나 힘이 빠져요`, value: 'odd', quiet: true }] });
+      paint(v); const r = await asked;
       if (r === null) return; // closed without an answer: a slip of the key
       if (r === 'odd') { odd = await flagsAsked(); if (odd.length) return redFlag(odd); }
       action = r === 'odd' ? 'go' : r;
@@ -186,7 +189,7 @@ export function mount(root, ctx) {
     control.press(action, { reason: `pain:${v}` });
   }
   async function stopCheck() {
-    const r = await ask({ title: t`여기서 끝낼까요?`, escape: 'go', actions: [{ label: t`계속하기`, primary: true, value: 'go' }, ...(now.part === 'exercise' && !alone ? [{ label: t`마지막 모습 보고 끝내기`, value: 'exercise' }] : []), { label: t`끝내기`, value: 'all' }, { label: t`저리거나 어지럽거나 숨이 차요`, value: 'odd', quiet: true }] });
+    const r = await ask({ title: t`여기서 끝낼까요?`, far: true, escape: 'go', actions: [{ label: t`계속하기`, primary: true, value: 'go' }, ...(now.part === 'exercise' && !alone ? [{ label: t`마지막 모습 보고 끝내기`, value: 'exercise' }] : []), { label: t`끝내기`, value: 'all' }, { label: t`저리거나 어지럽거나 숨이 차요`, value: 'odd', quiet: true }] });
     if (r === 'odd') { const f = await flagsAsked(); if (f.length) await redFlag(f); return; }
     if (r === 'go') return;
     now.end = r; session.event('stop', now.part === 'measure' && now.phase === 'post' ? 'after' : r); control.press('stop', { reason: 'user' }); // the movements were done
@@ -194,7 +197,7 @@ export function mount(root, ctx) {
   async function redFlag(ids) {
     for (const id of ids) session.event('redflag', id);
     void session.save(); // at once: it decides about today and tomorrow, even if nothing has been measured yet
-    now.end = 'all'; if (alive) { audio.warn(); void audio.say(t`멈출게요. 화면을 봐 주세요.`, { interrupt: true }); await ask({ title: t`운동을 멈췄어요`, body: flagAdvice(RED_FLAGS.filter((f) => ids.includes(f.id))), actions: [{ label: t`확인`, primary: true, value: true }] }); }
+    now.end = 'all'; if (alive) { audio.warn(); void audio.say(t`멈출게요. 화면을 봐 주세요.`, { interrupt: true }); await ask({ title: t`운동을 멈췄어요`, far: true, body: flagAdvice(RED_FLAGS.filter((f) => ids.includes(f.id))), actions: [{ label: t`확인`, primary: true, value: true }] }); }
     control.press('stop', { reason: `redflag:${ids.join(',')}` });
   }
 
