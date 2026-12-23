@@ -21,7 +21,7 @@ const BACK = ['upperBack', 'lowerBack'], FRONT = ['jaw', 'chest', 'belly', 'knee
 export function bodyPicker(host, { picked = [], names = AREAS, invite = false, tap, pad = [.05, .06, .05, .08], label = t`몸에서 고르기` } = {}) {
   const canvas = el('canvas', { 'aria-hidden': 'true' }), tag = el('span.pick-tag', { hidden: true }), hidden = el('div.pick-keys', { role: 'group', 'aria-label': label });
   const flip = el('button.icon-btn.pick-turn', { type: 'button', onclick: () => turn() }, icon('turn'), t`돌리기`);
-  let figure = null, on = [...picked], over = null, gone = false, down = null, spin = 0, az = 0, calling = 0;
+  let figure = null, on = [...picked], over = null, gone = false, down = null, spin = 0, az = 0, calling = 0, watch = null;
   const areas = Object.keys(REGIONS), keys = areas.map((a) => el('button', { type: 'button', text: t(names[a]), onclick: () => tap?.(a), onfocus: () => { face(a); hover(a, null); }, onblur: () => hover(null) }));
   hidden.append(...keys); host.classList.add('pick'); host.replaceChildren(canvas, hidden, tag, flip);
 
@@ -43,9 +43,9 @@ export function bodyPicker(host, { picked = [], names = AREAS, invite = false, t
   }
   const quiet = () => { clearTimeout(calling); calling = 0; };
   /** Neck, chest, belly, thigh in turn, on the front that faces the person. */
+  const CALLED = { neck: 'neck02', chest: 'spine02', belly: 'spine04', thigh: 'thighTwist_L' }, beside = () => { const [x, y] = figure.at(figure.body.pos(CALLED[over])); put(x, y, 26); };
   function call(i = 0) {
-    const list = ['neck', 'chest', 'belly', 'thigh'], a = list[i % list.length]; over = a; paint();
-    const [x, y] = figure.at(figure.body.pos({ neck: 'neck02', chest: 'spine02', belly: 'spine04', thigh: 'thighTwist_L' }[a])); tag.textContent = t(names[a]); put(x, y, 26);
+    over = Object.keys(CALLED)[i % 4]; paint(); tag.textContent = t(names[over]); beside();
     calling = setTimeout(() => call(i + 1), 1500);
   }
   for (const type of ['pointerdown', 'pointerenter', 'keydown']) host.addEventListener(type, () => { if (calling) { quiet(); hover(null); } });
@@ -65,9 +65,9 @@ export function bodyPicker(host, { picked = [], names = AREAS, invite = false, t
   });
   canvas.addEventListener('pointerup', (e) => { const moved = down?.[3]; down = null; if (!moved) { const a = at(e); if (a) tap?.(a); } });
   canvas.addEventListener('pointerleave', () => { if (!down) hover(null); });
-  const ready = showFigureWhenSized(canvas, { pose: { from: 'stand' }, pad, az, line: false }).then((f) => { if (gone || !f) { f?.free(); return null; } figure = f; paint(); if (invite && !on.length) calling = setTimeout(() => { if (!gone && !on.length) call(); }, 1800); return f; });
+  const ready = showFigureWhenSized(canvas, { pose: { from: 'stand' }, pad, az, line: false }).then((f) => { if (gone || !f) { f?.free(); return null; } figure = f; paint(); watch = new ResizeObserver(() => { if (calling && CALLED[over]) beside(); }); watch.observe(host); if (invite && !on.length) calling = setTimeout(() => { if (!gone && !on.length) call(); }, 1800); return f; });
   return {
     ready, turn, get figure() { return figure; }, set(patch) { if (calling) { quiet(); hover(null); } if (patch.picked) on = [...patch.picked]; paint(); },
-    free() { gone = true; quiet(); cancelAnimationFrame(spin); figure?.free(); },
+    free() { gone = true; quiet(); watch?.disconnect(); cancelAnimationFrame(spin); figure?.free(); },
   };
 }
