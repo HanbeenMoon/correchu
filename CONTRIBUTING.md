@@ -66,6 +66,7 @@ npm run dev             # local server for a browser (no phone link)
 npm test                # unit tests
 npm run test:browser    # screen tests (needs Chrome)
 npm run test:phone      # the phone page and its link, in Chrome
+npm run test:webkit     # the published pages in WebKit, as on an iPhone (needs Playwright, see its first lines)
 npm run test:pose       # the real pose model watches the 3D figure exercise (needs a graphics card)
 npm run test:electron   # app tests
 npm run build:mac       # zip and dmg, on a Mac

@@ -19,7 +19,7 @@ This makes a self-signed code-signing certificate (20 years) and never overwrite
 3. Commit, then tag `v<version>` and push the tag.
 4. The workflow
    - runs `npm test` on Linux
-   - waits for the reviewer of the `release` environment, then on macOS checks that the tag matches `package.json`, runs `npm run test:electron`, builds with `scripts/build-mac.mjs` through `scripts/sign-keychain.sh`, checks the certificate and runs the built app with `--self-test`
+   - waits for the reviewer of the `release` environment, then on macOS checks that the tag matches `package.json`, runs `npm run test:electron`, builds with `scripts/build-mac.mjs` through `scripts/sign-keychain.sh`, checks the certificate, runs the built app with `--self-test` and compares the app in the disk image with it
    - in a job of its own, records build provenance for the files and creates a **draft** release with `juchu-mac-arm64.dmg`, `juchu-mac-arm64.zip` and `SHA256SUMS`
 5. Try the draft's dmg on a Mac, including the first start in [open-on-mac.md](open-on-mac.md). Then publish the draft. `install.sh` stays in the repository and downloads the latest **published** release.
 

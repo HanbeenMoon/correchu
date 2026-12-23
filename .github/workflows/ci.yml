@@ -42,6 +42,22 @@ jobs:
           hdiutil attach -nobrowse -readonly -mountpoint /tmp/juchu-image dist/mac/arm64/juchu-mac-arm64.dmg
           diff -r /tmp/juchu-image/Juchu.app dist/mac/arm64/Juchu-darwin-arm64/Juchu.app
           hdiutil detach /tmp/juchu-image
+  # Every browser on an iPhone is WebKit, and the browser tests below run Chrome. Version and image of Playwright go together.
+  webkit:
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199 # v1.66.1-noble
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - run: npm ci --omit=dev
+      - run: npm run build:pages
+      - run: npm i --prefix "$RUNNER_TEMP/webkit" playwright@1.66.1
+      - run: WEBKIT="$RUNNER_TEMP/webkit" node tests/webkit/pages.mjs
   # The pages are drawn in 3D and Linux runners have no graphics card, so the real browser runs on the Mac ones, in parts. A private copy pays ten times for these minutes.
   browser:
     if: ${{ !github.event.repository.private }}
