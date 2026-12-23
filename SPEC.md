@@ -142,7 +142,7 @@ MediaPipe pose and face landmarks on this machine. `shared/features.mjs` turns a
 | `shoulder_rise_l` | `rise_l` | ±1.2cm | 0.9 s | always | 왼 어깨를 내려요 | – |
 | `height_drop` | `tall` | ±1.5cm | 1.2 s | always | – | 정수리를 위로 |
 | `head_tilt` | `head_tilt` | ±4° | 0.9 s | always | 고개를 세워요 | 고개를 세워요 |
-| `pelvis_drop` | `pelvis_drop` | ±4° | 0.6 s | always | 올린 발 쪽 골반 위로 | – |
+| `pelvis_drop` | `pelvis_drop` | ±4° around -2.5° | 0.6 s | always | 올린 발 쪽 골반 위로 | – |
 | `back_level` | `imu_tilt` | ±4° | 0.5 s | always | 허리를 수평으로 | 허리를 수평으로 |
 | `jaw_side` | `jaw_dev` | ±2mm | 0.4 s | always | 턱은 가운데로 | 턱은 가운데로 |
 <!-- /table:rules -->

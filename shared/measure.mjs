@@ -2,6 +2,7 @@
 //
 // A frame is { t, f, ok, reason, ...extra } where t is ms from the capture start, f the feature object of features.mjs.
 // A metric value is { v, sd, n, q } with q = 'ok' | 'low' (shown, marked) | 'bad' (not used). why: the reason when only this value is weak and its recording is not.
+import { LIFTED_HIP } from './features.mjs';
 import { mean, median, quantile, robustMean, sd, signedPeak, smooth } from './geometry.mjs';
 
 export const QUALITY = Object.freeze({ minValidRatio: 0.6, lowValidRatio: 0.85, minFrames: 15, maxJitterDeg: 1.5 });
@@ -283,7 +284,7 @@ export function summarizeSingleLeg(frames, { stance, base = null, cameraMoved = 
       metrics[`sl_${side}_sway`] = val(path / ((tt.at(-1) - tt[0]) / 1000), 0, settled.length, q);
       const change = (k) => { const z = ref(k); return z === null ? [] : nums(settled.map((v) => v.f[k] - z)); }, tilt = change('pelvis_tilt'), lean = change('trunk_lean');
       // Pelvis tilt is + when the right side is lower. On the right leg the lifted side is the left one.
-      if (enough(tilt, settled)) metrics[`sl_${side}_drop`] = val((R ? -1 : 1) * median(tilt), sd(tilt), tilt.length, q);
+      if (enough(tilt, settled)) metrics[`sl_${side}_drop`] = val((R ? -1 : 1) * median(tilt) + LIFTED_HIP, sd(tilt), tilt.length, q);
       if (enough(lean, settled)) metrics[`sl_${side}_lean`] = val((R ? 1 : -1) * median(lean), sd(lean), lean.length, q);
     }
   }

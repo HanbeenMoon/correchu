@@ -138,6 +138,17 @@ test('live extras: shoulder rise, height and pelvis drop against the start', () 
   assert.equal(o.rise_r, 2); assert.equal(o.rise_l, 0); assert.equal(o.tall, -2); assert.equal(o.pelvis_drop, 5);
 });
 
+test('on one leg a level pelvis and both feet on the ground pass, and a hip that hangs is noticed', () => {
+  // What the real pose model read for the app's own figure (tests/browser/actor.browser.mjs): on both feet, on the right leg level, and with the left hip 14 degrees down.
+  const both = -.6, level = 3, hangs = -2.9, start = { pelvis_tilt: both };
+  for (const sensitivity of [1, .7]) for (const [tilt, said] of [[both, false], [level, false], [hangs, true]]) {
+    const c = createCoach({ rules: ['pelvis_drop'], options: { sensitivity } }), at = (v) => liveExtras({ pelvis_tilt: v }, start, { stance: 'R' }); let cues = 0;
+    c.calibrate(Array.from({ length: 30 }, () => ({ ok: true, f: at(both) })));
+    for (let t = 0; t < 3000; t += STEP) cues += c.push({ t, f: at(tilt) }).cue?.rule === 'pelvis_drop';
+    assert.equal(cues > 0, said, `${tilt} at ${sensitivity}`); assert.equal(c.inside(), !said);
+  }
+});
+
 test('band suggestions move in small steps and need evidence', () => {
   assert.equal(suggestSensitivity({ history: [] }), null);
   assert.deepEqual(suggestSensitivity({ current: 1, history: [{ inBandPct: 40, cues: 12, minutes: 2 }] }), { to: 1.2, why: 'too_many' });

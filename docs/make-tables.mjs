@@ -25,7 +25,7 @@ export const TABLES = {
     return table(['Group', 'Tier', 'Metric (provisional smallest change)'], [...groups.values()].map((list) => [list[0][1].group, list[0][1].tier, list.map(([key, d]) => `${code(key)} ${d.mdc0}${d.unit}`).join(', ')]));
   },
   rules: () => table(['Rule', 'Watches', 'Least band', 'Dwell', 'Judged', 'Said above (+)', 'Said below (−)'],
-    Object.entries(RULES).map(([id, r]) => [code(id), code(r.watch), `±${r.floor}${r.unit}`, `${r.dwell / 1000} s`, WHEN[r.phase] ?? 'always', r.plus?.say ?? '–', r.minus?.say ?? '–'])),
+    Object.entries(RULES).map(([id, r]) => [code(id), code(r.watch), `±${r.floor}${r.unit}${r.ref ? ` around ${r.ref}${r.unit}` : ''}`, `${r.dwell / 1000} s`, WHEN[r.phase] ?? 'always', r.plus?.say ?? '–', r.minus?.say ?? '–'])),
   limits: () => table(['Limit', 'Value'], [
     ['Same cue again after', `${COACH_DEFAULTS.ruleCooldown / 1000} s`], ['Between any two cues', `${COACH_DEFAULTS.gap / 1000} s`], ['Cues a minute, at most', COACH_DEFAULTS.perMinute],
     ['"Doing well", at most once in', `${COACH_DEFAULTS.praiseGap / 1000} s`], ['Counts as back inside at', `${COACH_DEFAULTS.hysteresis * 100}% of the band`], ['Coaching stops when the body is lost for', `${COACH_DEFAULTS.maxLostMs / 1000} s`],

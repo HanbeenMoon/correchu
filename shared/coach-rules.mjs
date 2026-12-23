@@ -4,11 +4,13 @@
 // their usual wobble, has lasted a moment, and nothing was said just before. Bad tracking never produces a cue.
 // Words come first. When they do not help, because the deviation stays or keeps coming back, the movement is stopped: going on would
 // only practise the compensation. That is this app's own cautious rule, not a proven limit.
+import { LIFTED_HIP } from './features.mjs';
 import { median, oneEuro, quantile, sd } from './geometry.mjs';
 
 /**
  * watch      feature that is followed
  * floor      smallest band half-width that one camera can support (same unit as the feature)
+ * ref        the value to aim for, where that is not the start position
  * dwell      ms outside the band before it counts
  * plus/minus what to say when the value is above / below the reference (+ is the person's right, see CONTRACTS.md)
  * one        'plus' | 'minus' when only that direction matters
@@ -45,7 +47,7 @@ export const RULES = Object.freeze({
     minus: { say: '정수리를 위로', show: '정수리 위로' } },
   head_tilt: { watch: 'head_tilt', unit: '°', floor: 4, dwell: 900, prio: 1, name: '고개 기울기',
     plus: { say: '고개를 세워요', show: '고개 세우기' }, minus: { say: '고개를 세워요', show: '고개 세우기' } },
-  pelvis_drop: { watch: 'pelvis_drop', unit: '°', floor: 4, dwell: 600, prio: 3, one: 'plus', name: '골반 높이',
+  pelvis_drop: { watch: 'pelvis_drop', unit: '°', floor: 4, ref: -LIFTED_HIP, dwell: 600, prio: 3, one: 'plus', name: '골반 높이',
     plus: { say: '올린 발 쪽 골반 위로', show: '올린 발 쪽 골반 위로' } },
   back_level: { watch: 'imu_tilt', unit: '°', floor: 4, dwell: 500, prio: 3, name: '허리 수평',
     plus: { say: '허리를 수평으로', show: '허리 수평' }, minus: { say: '허리를 수평으로', show: '허리 수평' } },
@@ -121,7 +123,7 @@ export const STOP_RULES = Object.freeze({
 });
 
 /**
- * rules: [{ id, floor?, ref?, hold? }] or ids. ref: 'start' (default) or a number, the value to aim for. hold: false for a rule that never stops the movement.
+ * rules: [{ id, floor?, ref?, hold? }] or ids. ref: 'start' (default, unless the rule has its own) or a number, the value to aim for. hold: false for a rule that never stops the movement.
  * calibrate(frames) sets the reference and the personal wobble from a few quiet seconds at the start.
  */
 export function createCoach({ rules, bands = {}, options = {} }) {

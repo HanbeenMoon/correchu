@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bodyPoints, movie, project, mulberry } from './fixtures/body.mjs';
-import { frameGate, frontalFeatures, sagittalFeatures, standingScale, poseHeadYaw } from '../shared/features.mjs';
+import { LIFTED_HIP, frameGate, frontalFeatures, sagittalFeatures, standingScale, poseHeadYaw } from '../shared/features.mjs';
 import { NEED } from '../shared/landmarks.mjs';
 import { backPhotoMetrics, byHandMetrics, byHandProblem, captureQuality, combineFrontBack, findReps, replacedCaptures, summarizeBendSide, summarizeSecondSide, summarizeSession, summarizeSide, summarizeSingleLeg, summarizeSquat, summarizeStatic, summarizeTurn } from '../shared/measure.mjs';
 import { BY_HAND } from '../shared/metric-defs.mjs';
@@ -124,7 +124,7 @@ test('single-leg stance: time, pelvis drop and lean for both sides', () => {
     const { metrics: m } = summarizeSingleLeg(track(movie(pose, 15, { view: 'front', noise: 1.5, seed: 5 }), 'front'), { stance });
     const s = R ? 'r' : 'l';
     near(m[`sl_${s}_time`].v, 11, 0.5, stance);
-    near(m[`sl_${s}_drop`].v, 4, 0.6, `${stance} the lifted side hangs`);
+    near(m[`sl_${s}_drop`].v, 4 + LIFTED_HIP, 0.6, `${stance} the lifted side hangs`);
     assert.ok(m[`sl_${s}_lean`].v > 3, `${stance} leans over the standing leg`);
     assert.ok(m[`sl_${s}_sway`].v < 2.5, `${stance} sway ${m[`sl_${s}_sway`].v}`);
   }

@@ -76,7 +76,7 @@ export const EXERCISES = Object.freeze([
     how: ['벽이나 의자를 손 닿는 곳에 둬요.', '안내하는 쪽 발로 서고 반대 발을 살짝 들어요. 골반은 수평으로 둬요.', '흔들리면 발을 내렸다가 다시 해요.'],
     say: '안내하는 쪽 발로 서고, 골반은 수평.', holdSec: 20, sets: 2, restSec: 15,
     rules: ['pelvis_drop', 'trunk_lean'],
-    sees: '골반 처짐, 몸통 기울기, 버틴 시간', blind: '발목과 발바닥의 작은 움직임',
+    sees: '골반이 많이 처지는 것, 몸통 기울기, 버틴 시간', blind: '골반이 조금 처지는 것, 발목의 작은 움직임',
     place: 'stand', areas: ['hip', 'foot', 'knee'], gear: [], level: 1, avoid: ['numb'],
     dont: '골반이 한쪽으로 처지지 않기',
     easier: '손끝을 벽에 대고 하기', harder: '팔을 가슴에 모으고 하기',

@@ -278,7 +278,7 @@ export default {
   '들어 올린 왼쪽 골반이 처짐': 'Lifted left hip drops',
   '들어 올린 왼쪽 골반이 올라감': 'Lifted left hip rises',
   '골반 높이 유지': 'Hips stay level',
-  '두 발로 섰을 때와의 차이': 'Difference from standing on both feet',
+  '두 발로 섰을 때와의 차이. 다리를 들면 모델이 그쪽 골반을 높게 읽어서 2.5°를 더해요': 'Difference from standing on both feet. The model reads the hip of a lifted leg too high, so 2.5° are added',
   '왼발 서기 골반 처짐': 'Hip drop on left foot',
   '들어 올린 오른쪽 골반이 처짐': 'Lifted right hip drops',
   '들어 올린 오른쪽 골반이 올라감': 'Lifted right hip rises',

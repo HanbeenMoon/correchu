@@ -10,6 +10,12 @@ import { DEG, angleAt, clamp, leanFromVertical, mid, tiltLR } from './geometry.m
  */
 export const EAR_ANKLE_SHARE = 0.886;
 
+/**
+ * With one leg lifted the pose model reads that side of the pelvis too high, by 1.6 to 6 degrees, the more the higher the knee. This many degrees
+ * are added back, for a leg lifted a little. Measured on the app's own figure, whose pelvis is known: level reads 3 up, 14 degrees down reads 2.5 down.
+ */
+export const LIFTED_HIP = 2.5;
+
 /** Approximate centimetres per pixel from a standing person. */
 export function standingScale(lm, view, w, h, heightCm) {
   const P = toAnatomical(lm, view, w, h);
