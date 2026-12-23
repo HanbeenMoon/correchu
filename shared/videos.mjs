@@ -65,7 +65,7 @@ export const VIDEOS = Object.freeze({
     { lang: 'en', url: 'https://www.youtube.com/watch?v=OW6YHlxY6JI', start: 4, title: 'Open Book Stretch - Physical Therapy Exercises', channel: 'TSAOG Orthopaedics & Spine', by: '미국 정형외과 병원', seconds: 60 },
   ],
   glute_bridge: [
-    { lang: 'ko', url: 'https://www.youtube.com/watch?v=zbDmKkbHF5c', start: 0, title: '[건강운동법🙆🏻] 브릿지 운동', channel: '고대병원', by: '고려대 안암병원과 함께 만든 영상', seconds: 38 },
+    { lang: 'ko', url: 'https://www.youtube.com/watch?v=zbDmKkbHF5c', start: 0, title: '[건강운동법🙆🏻] 브릿지 운동', channel: '고대병원', by: '고려대 안암병원과 함께 만든 영상', seconds: 38 },
     { lang: 'en', url: 'https://www.youtube.com/watch?v=ExFzjIRtDho', start: 12, title: 'Pilates for back pain: The Bridge | NHS', channel: 'NHS', by: '영국 NHS', seconds: 67 },
   ],
   half_kneel_front: [
