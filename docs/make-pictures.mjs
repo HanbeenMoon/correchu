@@ -1,10 +1,11 @@
 // Makes the pictures of the README and of the landing page out of the real app, with example records and the app's 3D figure in front of the camera:
-// node docs/make-pictures.mjs [today session move body app-light app-dark app-en-light app-en-dark moves]   `session` needs a graphics card.
+// node docs/make-pictures.mjs [today session move body app-light app-dark app-en-light app-en-dark moves stills]   `session` needs a graphics card.
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startServer } from '../server/server.mjs';
 import { addDays } from '../shared/plan.mjs';
+import { STORY } from '../site/story.js';
 import { launch } from '../tests/browser/cdp.mjs';
 
 const out = new URL('./images/', import.meta.url).pathname, site = new URL('../site/', import.meta.url).pathname, wanted = process.argv.slice(2), args = process.env.APP_CHROME_ARGS?.split(' ') ?? [];
@@ -38,11 +39,11 @@ try {
   const today = async (scheme) => { const p = await page('#/', { scheme }); await drawn(p); return p; };
   const SHOTS = {
     today: () => today(),
-    async session() { // the figure lets a knee fall inwards, and the stage has just said so
-      const p = await page('#/run?only=box_squat', { actor: true }); await p.waitFor('globalThis.actor'); await p.eval('void (actor.wrong = true)');
-      const go = `(() => { for (const b of document.querySelectorAll('.stage button.main, .question button')) if (b.offsetParent && /^(시작|바로 하기|건너뛰고 시작|0)$/.test(b.textContent.trim())) b.click(); const cue = document.querySelector('.st-cue'); return /^[2-5] \\/ /.test(document.querySelector('.st-big')?.textContent ?? '') && Boolean(cue?.offsetParent && !cue.hidden && cue.dataset.tone !== 'good' && cue.textContent.trim()); })()`;
+    async session() { // the figure leans on one leg, and the stage has just said so
+      const p = await page('#/run?only=box_squat', { actor: true }); await p.waitFor('globalThis.actor'); await p.eval('void (actor.wrong = actor.mirror = true)');
+      const go = `(() => { for (const b of document.querySelectorAll('.stage button.main, .question button')) if (b.offsetParent && /^(시작|바로 하기|건너뛰고 시작|0)$/.test(b.textContent.trim())) b.click(); const cue = document.querySelector('.st-cue'); return /^[2-5] \\/ /.test(document.querySelector('.st-big')?.textContent ?? '') && Boolean(cue?.offsetParent && !cue.hidden && cue.dataset.tone !== 'good' && cue.textContent.trim() && document.querySelector('.st-meter[data-level=out]')); })()`;
       for (const end = Date.now() + 240000; !await p.eval(go); await wait(60)) if (Date.now() > end) throw new Error(`the movement never began: ${await p.eval('document.body.innerText.slice(0, 300)')}`);
-      await wait(500); return p;
+      await wait(160); return p; // before it has come back
     },
     async move() { const p = await page('#/moves/box_squat'); await drawn(p); return p; },
     async body() { const p = await page('#/body'); await drawn(p); await wait(2500); return p; },
@@ -71,5 +72,31 @@ try {
       return JSON.stringify(made); })()`, { timeout: 120000 }));
     for (const [name, data] of Object.entries(made)) await writeFile(join(site, `${name}.webp`), Buffer.from(data, 'base64'));
     console.log('moves', Object.keys(made).length, p.errors.join(' ')); await p.close();
+  }
+  if (asked('stills')) { // the large pictures of the landing page, for whoever has no WebGL or no script, and the one that goes with a shared link
+    const lean = { from: 'stand', pelvis: { at: [0, 0, .015] }, spine: { bend: 4, up: 14 }, neck: { bend: 20, nod: -9 }, girdle_L: { fwd: 8 }, girdle_R: { fwd: 8 } }, side = { az: -62, el: 5, line: true }, pad = [.06, .13, .06, .07];
+    const STILLS = {
+      story: [450, 670, { move: STORY, line: true, time: 2.2, pad }], before: [320, 550, { ...side, pose: lean, pad }], after: [320, 550, { ...side, pose: { from: 'stand' }, pad }],
+      level: [750, 450, { move: 'bird_dog', on: 'low_back', az: 52, el: 24, focus: [], pad: [.03, .06, .03, .06] }],
+    };
+    const p = await page('#/'); await drawn(p);
+    for (const theme of ['light', 'dark']) for (const [name, [w, h, o]] of Object.entries(STILLS)) {
+      const data = await p.eval(`(async () => {
+        const { showFigure, keyTime } = await import('/figure/index.mjs'), { MOVES } = await import('/figure/moves/index.mjs'), { on, time, ...o } = ${JSON.stringify(o)};
+        document.documentElement.dataset.theme = '${theme}'; const canvas = document.body.appendChild(document.createElement('canvas')); canvas.style.cssText = 'position:fixed;left:0;top:0;width:${w}px;height:${h}px';
+        if (on) o.move = { ...MOVES[o.move], things: [...MOVES[o.move].things, ['phone', { on }]] };
+        const f = await showFigure(canvas, o), crown = (b) => { let top = [0, 0, 0]; for (let v = 0; v < b.data.count; v++) { const q = b.vertex(v); if (q[1] > top[1]) top = q; } return top[2]; };
+        if (o.move) f.seek(time ?? keyTime(f.move)); if (o.line) f.set({ lineAt: [0, 0, '${name}' === 'before' ? -.012 : crown(f.body)] }); // the line belongs to the place, not to the head that leans away from it
+        const data = canvas.toDataURL('image/webp', .86).split(',')[1]; f.free(); canvas.remove(); return data; })()`, { timeout: 60000 });
+      await writeFile(join(site, `${name}-${theme}.webp`), Buffer.from(data, 'base64'));
+    }
+    const body = (await readFile(join(site, 'story-light.webp'))).toString('base64');
+    await p.send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 630, deviceScaleFactor: 1, mobile: false });
+    await p.eval(`(async () => { document.documentElement.dataset.theme = 'light'; document.body.replaceChildren();
+      const add = (tag, css, more) => { const n = Object.assign(document.createElement(tag), more); n.style.cssText = 'position:absolute;' + css; document.body.append(n); return n; };
+      add('div', 'inset:0;background:var(--ground)', {}); await add('img', 'left:64px;top:-8px;height:646px', { src: 'data:image/webp;base64,${body}' }).decode();
+      add('div', 'left:556px;top:154px;font-weight:760;font-size:172px;letter-spacing:-.06em;line-height:1', { textContent: '주추' });
+      add('div', 'left:568px;top:354px;font-weight:640;font-size:41px;letter-spacing:-.03em;line-height:1.42;white-space:pre', { textContent: '보고 따라 하는 집 운동\\nHome exercise you can follow' }); await document.fonts.ready; return 1; })()`);
+    await wait(900); await p.screenshot(join(site, 'og.png')); console.log('stills', p.errors.join(' ')); await p.close();
   }
 } finally { await chrome.close(); await server.close(); await rm(dataDir, { recursive: true, force: true }); }

@@ -5,7 +5,7 @@ const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = (x) => x 
 root.classList.add('js');
 
 // ---- language
-const pull = $('.pull'), stage = $('#stage'), title = $('.stage-name'), tiles = $$('.move'), nameOf = (b) => $(`span[lang=${root.lang}]`, b).textContent;
+const bar = $('.bar'), pull = $('.pull'), stage = $('#stage'), title = $('.stage-name'), tiles = $$('.move'), nameOf = (b) => $(`span[lang=${root.lang}]`, b).textContent;
 function speak(lang, keep) {
   root.lang = lang; document.title = lang === 'ko' ? '주추, 보고 따라 하는 집 운동' : 'Juchu, home exercise you can follow';
   if (keep) try { localStorage.setItem('juchu.lang', lang); } catch { /* private window: the choice lasts for this visit */ }
@@ -13,10 +13,31 @@ function speak(lang, keep) {
   for (const i of $$('img[data-alt-en]')) { i.dataset.altKo ??= i.alt; i.alt = lang === 'ko' ? i.dataset.altKo : i.dataset.altEn; }
   pull.setAttribute('aria-label', lang === 'ko' ? '몸을 세우거나 숙이기' : 'Lift or lower the body');
   if (title.textContent && chosen) title.textContent = nameOf(chosen);
+  for (const p of $$('.told')) p.textContent = '';
 }
-let chosen = null;
-for (const b of $$('.langs button')) b.addEventListener('click', () => speak(b.dataset.lang, true));
+let chosen = null, quiet = 0;
+for (const b of $$('.langs button')) b.addEventListener('click', () => {
+  speak(b.dataset.lang, true);
+  if (!b.offsetWidth) $('.langs [aria-pressed=false]').focus(); // a phone shows only the other language, and the focus must not vanish with the button
+});
 speak(root.lang, false);
+
+// ---- on a phone: the page goes to the person's Mac, by the share sheet or by hand. It says only what it knows: the sheet does not tell where the link went.
+const address = $('link[rel=canonical]').href;
+for (const b of $$('.send')) b.addEventListener('click', async () => {
+  const place = b.closest('.acts, .bar'), told = $('.told', place);
+  told.textContent = '';
+  if (navigator.share) try { await navigator.share({ title: document.title, url: address }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  try {
+    await navigator.clipboard.writeText(address);
+    told.textContent = ko() ? '주소를 복사했어요. 나에게 보내 두고 맥에서 열어요.' : 'Address copied. Message it to yourself and open it on your Mac.';
+  } catch {
+    const plain = address.replace(/^https:\/\/|\/$/g, '');
+    told.textContent = ko() ? `맥에서 이 주소를 열어요: ${plain}` : `On your Mac, open ${plain}`;
+  }
+  if (place !== bar) told.scrollIntoView({ block: 'nearest' });
+  else { clearTimeout(quiet); quiet = setTimeout(() => { told.textContent = ''; }, 8000); }
+});
 
 // ---- what comes into view. The safety and install words are simply there and never wait for a script.
 const seen = new IntersectionObserver((list) => { for (const e of list) if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }, { threshold: .08 });
@@ -34,9 +55,9 @@ $('#count').hidden = false;
 new PerformanceObserver((list) => { for (const e of list.getEntries()) if (new URL(e.name).host !== location.host) others.add(e.name + e.startTime); count.textContent = others.size; }).observe({ type: 'resource', buffered: true });
 
 // ---- the body
-const TALL = 2.2, UP = 6.2, END = 9.2, SIDE = -62, chapter = Object.fromEntries($$('[data-chapter]').map((s) => [s.dataset.chapter, s])), beats = $$('.beats li');
-let figure = null, story = null, mode = 'story', raf = 0, last = 0, still = 0, visible = true, line = 0, crowns = [], lifted = calm.matches ? TALL : 0, intro = null, touched = false, held = false;
-const leaving = $$('.hero > :not(.acts), .pin > *, .beats > li, .hold > h2');
+const TALL = 2.2, UP = 6.2, END = 9.2, SIDE = -62, chapter = Object.fromEntries($$('[data-chapter]').map((s) => [s.dataset.chapter, s])), beats = $$('.beats li'), acts = $('.hero .acts');
+let figure = null, story = null, mode = 'story', raf = 0, last = 0, still = 0, visible = true, line = 0, crowns = [], lifted = calm.matches ? TALL : 0, intro = null, held = false;
+const leaving = $$('.hero > :not(.acts), .pin > *, .beats > li, .hold > :not(.wall)');
 const now = { t: lifted, az: SIDE, eye: 0 }, goal = { t: lifted, az: SIDE, eye: 0 };
 
 /** Where the page is: the moment of the take, the side it is seen from, and how much of the camera's view is drawn. */
@@ -51,6 +72,9 @@ function aim() {
   // On a phone the words leave before they slide under the body.
   for (const x of leaving) x.classList.toggle('under', narrow.matches && x.getBoundingClientRect().top < top - 6);
   pull.toggleAttribute('data-off', away > .25 || mode !== 'story');
+  // The bar has no ground of its own while the line and its handle run through it.
+  bar.toggleAttribute('data-solid', narrow.matches ? away > .25 : scrollY > 8);
+  bar.toggleAttribute('data-get', acts.getBoundingClientRect().bottom < Math.max(top, bar.offsetHeight));
   wake();
 }
 /** The height of the lifted bead for a moment of the lift, and back. */
@@ -92,7 +116,8 @@ function change(next) {
 }
 /** A hard cut between two takes, softened by one blink of the canvas. */
 function cut(then) { if (calm.matches) { then(); return; } stage.toggleAttribute('data-cut', true); setTimeout(() => { then(); stage.toggleAttribute('data-cut', false); }, 150); }
-const padFor = (what) => (narrow.matches ? [.06, .19, .06, what === 'moves' ? .16 : .07] : [.08, .13, .08, what === 'moves' ? .17 : .09]);
+/** Room around the body. Above it: the bar, and on a wide screen the handle under the bar. */
+const padFor = (what) => { const H = stage.offsetHeight; return narrow.matches ? [.06, Math.max(.19, 68 / H), .06, .07] : [.08, Math.max(.13, 122 / H), .08, what === 'moves' ? .17 : .09]; };
 
 /** Plays one of the moves on the large body. Without WebGL its still picture takes the place. */
 function pick(b, mine = true) {
@@ -143,8 +168,9 @@ const value = () => pull.setAttribute('aria-valuenow', Math.round(lifted / TALL 
 
 // ---- pulling the bead: the body goes with it, and a sideways pull swings the line
 let grip = null;
+const used = () => { pull.removeAttribute('data-hint'); pull.toggleAttribute('data-used', true); };
 pull.addEventListener('pointerdown', (e) => {
-  intro = null; touched = true; pull.removeAttribute('data-hint'); pull.setPointerCapture(e.pointerId);
+  intro = null; used(); pull.setPointerCapture(e.pointerId);
   const [, a] = figure.at([0, 0, line]), [, b] = figure.at([0, 1, line]); grip = { y: e.clientY, x: e.clientX, crown: crownAt(lifted), px: a - b };
 });
 pull.addEventListener('pointermove', (e) => {
@@ -155,7 +181,7 @@ pull.addEventListener('pointermove', (e) => {
 for (const n of ['pointerup', 'pointercancel']) pull.addEventListener(n, () => { if (grip) figure.poke(lifted > TALL * .9 ? 14 : -14); grip = null; });
 pull.addEventListener('keydown', (e) => {
   const by = { ArrowUp: .08, ArrowRight: .08, ArrowDown: -.08, ArrowLeft: -.08, PageUp: .3, PageDown: -.3, Home: -1, End: 1 }[e.key]; if (!by) return;
-  e.preventDefault(); intro = null; pull.removeAttribute('data-hint'); lifted = clamp(lifted + by * TALL, 0, TALL); value(); aim();
+  e.preventDefault(); intro = null; used(); lifted = clamp(lifted + by * TALL, 0, TALL); value(); aim();
 });
 
 let before = scrollY;
@@ -164,4 +190,5 @@ addEventListener('resize', () => { if (figure) { figure.set({ pad: padFor(mode) 
 new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (!figure) return; if (!visible) figure.pause(); else if (mode === 'moves') { if (!calm.matches) figure.play(); } else wake(); }).observe(stage);
 // Left alone, the wall goes on to the next move by itself.
 setInterval(() => { if (figure && visible && mode === 'moves' && !held && !calm.matches && !document.hidden) pick(tiles[(tiles.indexOf(chosen) + 1) % tiles.length], false); }, 6500);
+aim();
 start().catch((e) => { failed = true; console.info('The body is shown as a still picture:', e.message); aim(); });

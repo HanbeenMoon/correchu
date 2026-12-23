@@ -9,7 +9,7 @@ export const STORY = {
     rise: { from: 'sit', pelvis: { at: [0, -.2, -.16], pitch: 16 }, spine: { bend: -4 }, neck: { bend: -8 } },
     tall: { from: 'stand', leg_L: { plant: [.11, .05], toe: 7 }, leg_R: { plant: [.11, .05], toe: 7 }, ...both(mild), neck: { bend: 0, nod: 2 } },
     down: { from: 'tall', pelvis: { at: [0, -.345, -.36], pitch: 34 }, spine: { bend: -6 }, neck: { bend: -14 }, leg_L: { knee_dir: 14 }, leg_R: { knee_dir: 14 }, arm_L: { aim: [.05, -.16, 1], reach: .95, palm: [-.25, -1, 0], fingers: [-.05, -.22, 1] }, arm_R: { aim: [-.05, -.16, 1], reach: .95, palm: [.25, -1, 0], fingers: [.05, -.22, 1] } },
-    lean: { from: 'tall', pelvis: { at: [-.05, -.004, 0], roll: -4 }, spine: { side: -17 }, neck: { side: -5 } },
+    lean: { from: 'tall', pelvis: { at: [-.05, -.004, 0], roll: -4 }, spine: { side: -17 }, neck: { side: -5 }, arm_L: { aim: [.46, -1, .1] }, arm_R: { aim: [-.06, -1, .12] } },
   },
   steps: [{ to: 'slump' }, { to: 'sit', sec: 1 }, { to: 'rise', sec: .6 }, { to: 'tall', sec: .6 }, { to: 'down', sec: 2 }, { to: 'down', sec: .4 }, { to: 'tall', sec: 1.6 }, { to: 'lean', sec: 1.4 }, { to: 'lean', sec: .6 }, { to: 'tall', sec: 1 }],
 };
