@@ -165,6 +165,24 @@ return {
     await p.eval('__player.free()'); assert.equal(await p.eval(`document.querySelectorAll('iframe').length`), 0);
     app.clean(/youtube-nocookie/);
   }),
+  /** Out of sight nothing plays, on the page of a movement as in a visit, and what was playing goes on afterwards. What the person stopped stays stopped. */
+  own_covered: scene({ config: { ...KNOWN, youtube: true } }, async (app) => {
+    const SHELL = `window.shell = { keepAwake: async () => {}, askCamera: async () => true, updateState: async () => ({}), onCovered: (fn) => { globalThis.__cover = fn; } };`, p = await page(app, { script: `${FILM};${SHELL}` }), video = `document.querySelector('.mine-film video')`;
+    const cover = (on) => p.eval(`void globalThis.__cover(${on})`), stands = async (what) => { const at = await p.eval(what); await wait(900); assert.equal(await p.eval(what), at, 'it stands still'); };
+    await playVideos(p, { duration: 40 }); await p.open('#/mine/new'); await title(p, '어떤 영상을'); await p.eval(`(async () => __give(await __film()))()`); await title(p, '어떤 동작이에요?'); await plays(p); await press(p, '동작 만들기'); const id = await made(p); await p.open(`#/moves/${id}`); await title(p, 'arm circles'); await plays(p);
+    await cover(true); await p.waitFor(`${video}.paused`, { label: 'a covered film stops' }); await stands(`${video}.currentTime`); await cover(false); await p.waitFor(`!${video}.paused`, { label: 'and goes on' });
+    await press(p, '영상 멈추기'); await p.waitFor(`${video}.paused`); await cover(true); await wait(200); await cover(false); await wait(700); assert.equal(await p.eval(`${video}.paused`), true, 'what the person stopped stays stopped');
+    // opened while nobody sees it: it waits
+    await cover(true); await p.eval(`location.hash = '#/moves'`); await title(p, '동작 '); await p.eval(`location.hash = '#/moves/${id}'`); await title(p, 'arm circles'); await wait(1200); assert.equal(await p.eval(`${video}.paused`), true, 'it waits'); await cover(false); await plays(p);
+    // YouTube's player, its own buttons as well
+    await p.eval(`(async () => { const { createPlayer } = await import('/js/player.js'), host = Object.assign(document.createElement('div'), { className: 'pl', style: 'width:480px;height:270px' }); document.querySelector('#view').replaceChildren(host); globalThis.__player = createPlayer(host, { kind: 'youtube', ref: 'aaaaaaaaaaa', start: 0 }); __player.play(); })()`);
+    const state = (s) => p.waitFor(`__player.now.state === '${s}'`, { label: `YouTube is ${s}` }); await state('playing'); await cover(true); await state('paused'); await cover(false); await state('playing');
+    // whoever steers it, like a visit, pauses and starts it alone
+    await cover(true); await p.eval('__player.pause()'); await state('paused'); await cover(false); await wait(700); assert.equal(await p.eval('__player.now.state'), 'paused'); await p.eval('__player.play()'); await state('playing'); await p.eval(`(() => { __player.pause(); globalThis.__cover(true); globalThis.__cover(false); })()`); await wait(700); assert.equal(await p.eval('__player.now.state'), 'paused', 'stopped in the same moment'); await p.eval('__player.free()');
+    // in a visit
+    await p.open(`#/run?only=${id}`); await sees(p, 'the movement runs', (s) => s.step === id && s.live && s.num !== '', { step: async (s) => { if (s.next && !s.live) await key(p, ' '); }, timeout: 20000 }); const film = `document.querySelector('.stage video.pl-video')`, on = `(() => { const v = ${film}; return !v.paused && !document.querySelector('.stage.paused'); })()`, off = `(() => { const v = ${film}; return v.paused && Boolean(document.querySelector('.stage.paused')); })()`;
+    await p.waitFor(on); await cover(true); await p.waitFor(off, { label: 'the visit and its film stand still' }); await cover(false); await p.waitFor(on, { label: 'both go on' }); await key(p, ' '); await p.waitFor(off); await cover(true); await wait(200); await cover(false); await wait(800); assert.equal(await p.eval(off), true, 'paused by the person'); app.clean(/youtube-nocookie/);
+  }),
   /** Routines that cannot be read: said once, and everything else works. */
   own_book_damaged: scene({ config: KNOWN }, async (app) => {
     const file = join(app.dataDir, 'book.json'); await writeFile(file, '{'); const p = await page(app); await p.open('#/'); await toast(p, '저장된 루틴을 읽을 수 없어서'); await p.waitFor(`document.querySelector('#view h1')?.textContent.trim()`); await app.shot(p, 'book-damaged');
