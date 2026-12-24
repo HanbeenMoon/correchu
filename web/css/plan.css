@@ -35,7 +35,8 @@
 .cal-day[data-out] .cal-pic{opacity:.3}
 .cal-day:is([aria-current],[aria-selected=true]) .cal-pic{opacity:1}
 @container (max-height:80px){.cal-pics{display:none}}
-@container (max-height:112px){.cal-chip:only-child>span{-webkit-line-clamp:1}}
+/* a low day: a long name on one line, and beside two names no picture rather than a tiny one */
+@media (min-width:1101px){@container (max-height:125px){.cal-chip:only-child>span{-webkit-line-clamp:1}.cal-chips:has(>:nth-child(2))+.cal-pics{display:none}}}
 .cal-store{position:absolute;width:70px;height:80px;overflow:hidden;visibility:hidden;pointer-events:none}
 .cal-store>*{position:absolute;left:0;top:0;width:70px;height:80px}
 .cal-day[data-idea] .cal-chip{animation:cal-idea .3s var(--ease)}

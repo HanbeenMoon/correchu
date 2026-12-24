@@ -110,6 +110,6 @@ export default {
   '폰을 한 번만 더 이어 주세요': 'Scan once more, please',
   '폰 앱이 새로워졌어요. QR을 찍고, 새 아이콘을 홈 화면에 두세요.': 'The phone app is new. Scan the code and put the new icon on your home screen.',
   // a card to share
-  '카드 만들기': 'Make a card', '게시물': 'Post', '스토리': 'Story', '다른 그림': 'Another picture', '크기': 'Size', '바탕색': 'Background', '카드에 넣을 것': 'What goes on the card',
+  '카드 만들기': 'Make a card', '게시물': 'Post', '스토리': 'Story', '다른 그림': 'Next picture', '크기': 'Size', '바탕색': 'Background', '카드에 넣을 것': 'What goes on the card',
   '공유하기': 'Share', '저장하기': 'Save', '그림을 길게 눌러 저장해 주세요.': 'Hold the picture to save it.', '그림을 그리지 못했어요.': 'The picture could not be drawn.',
 };
