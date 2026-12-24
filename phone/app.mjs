@@ -40,18 +40,18 @@ async function keep(key, value) {
 const store = { load, save: keep, drop };
 let mac = null, tabs = null;
 const notebook = createNotebook({ send: message => mac?.send(message) ?? false, store,
-  cleared() { if (tabs?.awake()) return; ctx.run.clear(); ctx.draft(null); }, // what was left half done goes too; a visit that runs right now goes on
+  cleared: at => ctx.wipe(at), stayed: () => toast(t`맥에서도 바꾼 것이 있어서, 맥에 있는 대로 두었어요.`),
   changed() { useMoves(notebook.book.moves); changed(); } });
 function changed() { if (!tabs) return; tabs.dot('mac', Boolean(mac?.online)); tabs.paint(); }
 
-const [seen, cameraSaid, pairing, keptRun, keptDraft, youtube, told] = await Promise.all(['install-seen', 'camera-said', 'pairing', 'visit', 'draft', 'youtube', 'told'].map(load));
+const [seen, cameraSaid, pairing, keptRun, keptDraft, youtube, told, silent] = await Promise.all(['install-seen', 'camera-said', 'pairing', 'visit', 'draft', 'youtube', 'told', 'silent'].map(load));
 await notebook.ready;
 useMoves(notebook.book.moves);
 
 const wake = wakeful(() => (tabs?.tab === 'mac' ? Boolean(mac?.online) : Boolean(tabs?.awake())), () => mac?.render());
 const ctx = {
   notebook, store, toast, first: firstDay(navigator.language), today: () => localDate(), wakeful: wake, awake: () => void wake.check(),
-  config: { youtube: youtube === true, told: told === true }, set(key, value) { ctx.config[key] = value; void keep(key, value); },
+  config: { youtube: youtube === true, told: told === true, silent: silent === true }, set(key, value) { ctx.config[key] = value; void keep(key, value); },
   mac: () => ({ known: mac.known, online: mac.online }), mayInstall: () => !mac.known && mac.mayInstall(),
   install() { tabs.go('mac'); mac.installedGuide(); },
   openLink: url => location.assign(url), // never into a new window: on an iPhone the camera is refused after one was closed
@@ -64,6 +64,10 @@ const ctx = {
   },
   /** What is being typed, for the case that the page is closed in the middle. */
   draft(what) { if (what) void keep('draft', { page: 'routine', ...what, state: structuredClone(what.state) }); else void drop('draft'); },
+  /** Everything up to then was deleted on the Mac, or it let go of this phone: what was left half done from before goes too. A visit that runs right now goes on. */
+  wipe(at = Infinity) { if (tabs?.awake()) return; if (!(ctx.run.kept?.startedAt > at)) ctx.run.clear(); ctx.draft(null); },
+  /** Whether the phone has something of the person's own: then another computer is asked about first. */
+  holds: () => Boolean(notebook.waiting || ctx.run.kept || notebook.visits.length || notebook.book.routines.length || notebook.book.moves.length),
   changed, bare: () => tabs?.bare(), home: () => tabs.go('today'),
   /** The Mac wants the screen. It gets it unless the person is in the middle of something here. */
   bring(force = false) { if (!tabs) return true; if (!force && (tabs.depth > 1 && tabs.tab !== 'mac' || document.querySelector('dialog[open]'))) return false; tabs.go('mac', { focus: false }); return true; },
@@ -80,7 +84,12 @@ tabs = createTabs({
 });
 ctx.tabs = tabs;
 
-if (ctx.run.kept && (ctx.run.kept.phase === 'done' || ctx.run.kept.date !== ctx.today()) && ctx.run.close()) toast(t`지난번에 하던 운동을 기록해 뒀어요`);
+/** A visit of another day belongs into its records. The one on the screen stays for an hour: it may go on past midnight. */
+function turn() {
+  const run = ctx.run.kept, here = Boolean(tabs.tab) && tabs.page === 'visit'; if (!run || run.phase !== 'done' && run.date === ctx.today() || here && (Date.now() - run.touched < 3_600_000 || document.querySelector('dialog[open]'))) return;
+  if (ctx.run.close()) toast(t`지난번에 하던 운동을 기록해 뒀어요`); if (here) void tabs.back({ ask: false });
+}
+turn();
 const forMac = mac.start(pairing);
 if (forMac) tabs.go('mac', { focus: false });
 else {
@@ -90,7 +99,7 @@ else {
 changed();
 
 document.addEventListener('click', unlock, { capture: true });
-document.addEventListener('visibilitychange', () => { wake.seen(); ctx.awake(); if (!document.hidden) changed(); });
+document.addEventListener('visibilitychange', () => { wake.seen(); ctx.awake(); if (!document.hidden) { turn(); changed(); } });
 addEventListener('beforeinstallprompt', event => { event.preventDefault(); mac.offer(event); changed(); });
 void navigator.storage?.persist?.().catch(() => {});
 

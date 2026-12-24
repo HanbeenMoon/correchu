@@ -3,7 +3,7 @@ import { EVIDENCE } from '../../../shared/evidence.mjs';
 import { AREAS, EXERCISE, EXERCISES, GEAR, PLACES } from '../../../shared/exercises.mjs';
 import { t } from '../../../shared/i18n.mjs';
 import { DEFAULT_GEAR, addDays } from '../../../shared/plan.mjs';
-import { MOST } from '../../../shared/book.mjs';
+import { MOST, routinesOf } from '../../../shared/book.mjs';
 import { pageOf } from '../../../shared/source.mjs';
 import { VIDEOS } from '../../../shared/videos.mjs';
 import { keyTime } from '../../figure/index.mjs';
@@ -182,7 +182,7 @@ function mine(root, ctx, e) {
 
   /** Into a routine that is there already, or a new one. */
   async function routine(ev) {
-    const from = ev.currentTarget, list = book.now.routines, fresh = () => ctx.navigate(`#/plan?routine=new&add=${e.id}`); if (!list.length) return fresh();
+    const from = ev.currentTarget, list = routinesOf(book.now), fresh = () => ctx.navigate(`#/plan?routine=new&add=${e.id}`); if (!list.length) return fresh();
     const id = await ask({ title: t`어느 루틴에 넣을까요?`, body: null, actions: [...list.map((r) => ({ value: r.id, label: r.name })), { value: 'new', label: t`새 루틴 만들기`, quiet: true }] }); if (id === 'new') return fresh(); if (alive) from.focus();
     const r = book.now.routines.find((x) => x.id === id); if (!r) return;
     if (r.items.some((x) => x.id === e.id)) return ctx.toast(t`${r.name}에 이미 들어 있어요`);

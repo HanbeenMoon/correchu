@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { BRAND } from '../shared/brand.mjs';
 import files from '../phone/files.mjs';
 import { copyPhone } from '../scripts/build-pages.mjs';
-import { answerSdp, durablePairing, needsConsent, parsePairing, scannedPairing, stamped } from '../phone/connection.mjs';
+import { answerSdp, computerOf, connect, durablePairing, needsConsent, parsePairing, scannedPairing, stamped } from '../phone/connection.mjs';
 
 const fragment = ['v1', 'abcdEF+/', 'a'.repeat(24), 'A'.repeat(43), '47820', 'z'.repeat(22), '192.168.1.5,2001:db8::1,home.local'].join('~');
 
@@ -34,6 +34,42 @@ test('a link to another computer than the known one, or to one that may be far a
   assert.equal(needsConsent(at('192.168.0.9', 'B'.repeat(43)), home), true, 'another computer');
   for (const far of ['203.0.113.5', '192.168.0.2,203.0.113.5', '2001:db8::1']) assert.equal(needsConsent(at(far), null), true, far);
   for (const never of ['0.0.0.0', '127.0.0.1', '224.0.0.1', '255.255.255.255']) assert.equal(at(never), null, never);
+});
+
+test('a phone with something of its own asks about every computer it does not know, and says which one it is', () => {
+  const near = parsePairing(fragment), known = parsePairing(fragment.replace('z'.repeat(22), 't.' + 'i'.repeat(16) + '.' + 't'.repeat(32)));
+  const home = parsePairing(fragment.replace('2001:db8::1,', ''));
+  assert.equal(needsConsent(home, null, true), true); assert.equal(needsConsent(home, null, false), false);
+  assert.equal(needsConsent(home, known, true), false, 'the known one gets what comes by itself');
+  assert.equal(computerOf(near), 'home'); assert.equal(computerOf(parsePairing(fragment.replace(',2001:db8::1,home.local', ''))), '192.168.1.5');
+});
+
+/** One connection over a line that only this test speaks on. */
+function dial(auth, on = {}) {
+  const ended = [], channels = [], before = [globalThis.RTCPeerConnection, globalThis.document];
+  globalThis.RTCPeerConnection = class { createDataChannel(label) { const c = { label, readyState: 'open', bufferedAmount: 0, send() {} }; channels.push(c); return c; } async createOffer() { return {}; } async setLocalDescription() { this.localDescription = { sdp: 'a=mid:0\r\n' }; } async setRemoteDescription() {} close() { for (const c of channels) c.readyState = 'closed'; } };
+  globalThis.document = { hidden: false };
+  const line = connect(parsePairing(fragment.replace('z'.repeat(22), auth)), { hello: () => ({ type: 'hello' }), ready() {}, command() {}, ended: reason => ended.push(reason), ...on });
+  channels[0].onopen();
+  return { line, ended, say: message => channels[0].onmessage({ data: JSON.stringify(message) }), done() { line.close(); [globalThis.RTCPeerConnection, globalThis.document] = before; } };
+}
+const key = 't.' + 'i'.repeat(16) + '.' + 't'.repeat(32);
+
+test('the phone hears that it was taken off or replaced, and only the Mac that knew it may say so', () => {
+  for (const [reason, heard] of [['forgotten', 'forgotten'], ['replaced', 'replaced'], ['anything', 'network']]) { const x = dial(key); x.say({ ok: true }); x.say({ type: 'bye', reason }); assert.deepEqual(x.ended, [heard]); x.done(); }
+  for (const [auth, reason, heard] of [[key, 'forgotten', 'forgotten'], [key, 'auth', 'auth'], [key, 'rate', 'rate'], ['z'.repeat(22), 'forgotten', 'auth']]) { const x = dial(auth); x.say({ ok: false, reason }); assert.deepEqual(x.ended, [heard]); x.done(); }
+});
+
+test('a line that is given up while it opens leaves no clock running', t => {
+  t.mock.timers.enable({ apis: ['setInterval'] }); const real = globalThis.setInterval; let clocks = 0; globalThis.setInterval = (...args) => { clocks++; return real(...args); };
+  const x = dial(key, { ready: () => x.line.close() }); x.say({ ok: true }); globalThis.setInterval = real; assert.equal(clocks, 0); x.done();
+});
+
+test('every browser of an iPhone has its own name, and the ones that cannot add a page do not say they can', async t => {
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'navigator'); t.after(() => Object.defineProperty(globalThis, 'navigator', had));
+  const phone = (os, sign) => `Mozilla/5.0 (iPhone; CPU iPhone OS ${os} like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${sign} Mobile/15E148 Safari/604.1`, cases = [
+    [phone('18_5', 'CriOS/138.0'), 'Chrome', true], [phone('16_4', 'EdgiOS/112.0'), 'Edge', true], [phone('16_3_1', 'FxiOS/110.0'), 'Firefox', false], [phone('15_0', 'Version/15.0'), 'Safari', true], ['Mozilla/5.0 (Linux; Android 14) Chrome/140.0 Mobile', '', false]];
+  for (const [i, [userAgent, name, can]] of cases.entries()) { Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { userAgent, platform: '', maxTouchPoints: 5 } }); const { browser, canAdd } = await import(`../phone/device.mjs?${i}`); assert.deepEqual([browser, canAdd], [name, can], userAgent); }
 });
 
 test('scans canonical or same-page QR URLs, and rewrites only the auth slot', () => {

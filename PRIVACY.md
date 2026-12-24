@@ -20,7 +20,7 @@
 | `video/` | 영상. **영상 저장**을 켰을 때만 (처음에는 꺼짐) |
 | `health.json` | 아이폰 건강 앱에서 내보낸 파일을 가져왔을 때의 요약 |
 | `deleted.json` | 지운 기록이 다시 저장되지 않게 하는 번호와 시각 |
-| `phone/` | 폰 연결용 인증서와 키, 연결한 폰의 이름과 마지막 접속 시각, 열쇠의 해시값 |
+| `phone/` | 폰 연결용 인증서와 키, 연결한 폰의 이름과 마지막 접속 시각, 열쇠의 해시값, 최근에 지운 폰의 열쇠 해시값 |
 | `models/` | 내려받은 모델 |
 | `update.json` | 새 버전을 마지막으로 확인한 때 |
 | `window.json`, `Shell/` | 창 크기, 그리고 앱 속 브라우저(Electron)가 스스로 쓰는 파일 |
@@ -77,7 +77,7 @@ In `~/Library/Application Support/Correchu` on your Mac. The folder and record f
 | `video/` | video, only if you turn **save video** on (off at first) |
 | `health.json` | a summary, if you imported an export from the iPhone Health app |
 | `deleted.json` | ids and times that stop deleted records from being saved again |
-| `phone/` | certificate and key for the phone link; names, last-seen times and key hashes of paired phones |
+| `phone/` | certificate and key for the phone link; names, last-seen times and key hashes of paired phones; key hashes of the last phones you deleted |
 | `models/` | downloaded models |
 | `update.json` | when the last check for a new version was made |
 | `window.json`, `Shell/` | window size, and the files the browser inside the app (Electron) keeps for itself |

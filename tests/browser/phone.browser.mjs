@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { createServer } from 'node:http';
-import { chmod, mkdir, mkdtemp, readFile, rmdir, unlink, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { extname, join, resolve } from 'node:path';
 import { once } from 'node:events';
@@ -75,10 +75,10 @@ const server = createServer(async (request, response) => {
 // The Mac's own half: what it would keep, in memory, and the real hand-over to the phone.
 const mac = { book: emptyBook(), sessions: [], config: {} };
 const store = {
-  config: async () => mac.config, book: async () => mac.book, list: async name => ({ documents: name === 'sessions' ? mac.sessions : [] }), wipedSince: () => false,
+  config: async () => mac.config, book: async () => mac.book, list: async name => ({ documents: name === 'sessions' ? mac.sessions : [] }), wipedAt: () => null,
   put: async (name, id, doc) => { mac.sessions = [...mac.sessions.filter(s => s.id !== id), doc]; },
 };
-const changeBook = async acts => { for (const act of acts) { const next = change(mac.book, act); if (!next) throw Object.assign(new Error('no'), { status: 400 }); mac.book = next; } sync.changed(); };
+const changeBook = async acts => { for (const act of acts) { const next = change(mac.book, act); if (!next) throw Object.assign(new Error('no'), { status: 400 }); mac.book = next; } sync.changed(); return { left: 0 }; };
 let sync = null;
 const link = await createLink({ dir: scratch, port: 0, computer: '우리 집', onMessage: message => {
   if (sync?.types.includes(message.type)) { void sync.handle(message); return; }
@@ -96,6 +96,7 @@ try {
   await link.on();
   // The code exactly as the computer shows it, addresses included. withPart makes the code of somebody else out of it.
   const codeNow = () => new URL(link.info().url).hash.slice(1);
+  const matrixOf = text => { const code = qrcode(0, 'M'); code.addData(text); code.make(); const width = code.getModuleCount(); return Array.from({ length: width }, (_, y) => Array.from({ length: width }, (_, x) => code.isDark(y, x))); };
   const withPart = (fragment, at, value) => fragment.split('~').map((part, i) => i === at ? value : part).join('~');
   const parts = codeNow().split('~');
   const qr = '#' + parts.join('~');
@@ -182,6 +183,7 @@ try {
           return {
             wide: document.documentElement.scrollWidth > innerWidth || page_.scrollWidth > page_.clientWidth,
             beside: all.filter(x => at(x).left < -1 || at(x).right > innerWidth + 1).map(words),
+            above: all.filter(x => at(x).height && at(x).top + (page_.contains(x) ? page_.scrollTop : 0) < -1).map(words),
             below: all.filter(x => x.matches('button') && !scrolls(x) && !x.closest('dialog') && at(x).bottom > innerHeight + 1).map(words),
             cut: all.filter(x => x.matches('button, strong, h1, p') && x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline').map(words),
             small: all.filter(x => x.matches('button') && Math.min(at(x).width, at(x).height) < 40).map(words),
@@ -189,7 +191,7 @@ try {
           };
         })()`);
         if (shotDir) { await page.screenshot(join(shotDir, [name, lang, w, color].join('-') + '.png')); count++; }
-        assert.deepEqual(layout, { wide: false, beside: [], below: [], cut: [], small: [], over: [] }, [name, lang, w, color].join(' '));
+        assert.deepEqual(layout, { wide: false, beside: [], above: [], below: [], cut: [], small: [], over: [] }, [name, lang, w, color].join(' '));
       }
       await page.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: Number(process.env.SCALE ?? 1), mobile: true });
     }
@@ -221,12 +223,7 @@ try {
   assert.equal(await page.eval(`document.querySelector('#scan-video').srcObject.getAudioTracks().length`), 0);
 
   // Scan a real QR from the test feed. jsQR, the browser handshake and UDP are live.
-  const code = qrcode(0, 'M');
-  code.addData(home + qr);
-  code.make();
-  const width = code.getModuleCount();
-  const matrix = Array.from({ length: width }, (_, y) => Array.from({ length: width }, (_, x) => code.isDark(y, x)));
-  await page.eval(`drawTestQr(${JSON.stringify(matrix)})`);
+  await page.eval(`drawTestQr(${JSON.stringify(matrixOf(home + qr))})`);
   await screen('connecting');
   await shot('connecting');
   await screen('install-share');
@@ -330,6 +327,14 @@ try {
   assert.equal(await page.eval(`document.querySelector('#page').dataset.page`), 'today', 'it opens on the day, the Mac comes by itself');
   assert.equal(link.info().device.id, first.id);
   assert.equal(link.info().known.length, 1);
+  await tab('mac');
+  assert.ok(await page.eval(`document.querySelector('#add').offsetHeight > 0`), 'who said later still finds the way to the home screen');
+  await shot('remote-idle');
+  await click('#add');
+  await screen('install-share');
+  await clickText('나중에');
+  await screen('remote');
+  await tab('today');
   assert.equal(await page.eval('location.href'), durable);
   await page.waitFor('navigator.serviceWorker.controller !== null', { timeout: 20_000, label: 'offline cache ready' });
   await page.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
@@ -424,7 +429,7 @@ try {
     mac.book = emptyBook(); mac.sessions = []; mac.config = {}; await link.forget();
     const used = [], began = performance.now();
     const own = async options => { const x = await phone({ ios: true, ...options }); used.push(x); x.home = base + '/' + name + used.length + '/phone/'; return x; };
-    try { await scene({ phone: own, link, mac, sync, changeBook, codeNow, wait, assert, playVideos, addDays, newMove }); } catch (error) {
+    try { await scene({ phone: own, link, mac, sync, changeBook, codeNow, matrixOf, wait, assert, playVideos, addDays, newMove }); } catch (error) {
       if (shotDir) await used.at(-1)?.page.screenshot(join(shotDir, 'failed-' + name + '.png')).catch(() => {});
       throw new Error(name + ': ' + error.message + ' ' + JSON.stringify(used.map(x => x.page.errors)), { cause: error });
     }
@@ -439,6 +444,5 @@ try {
   await chrome?.close();
   await link.close();
   await new Promise(resolve => { server.close(resolve); server.closeAllConnections(); });
-  for (const name of ['phone-identity.json', 'phone-devices.json', 'chrome-no-fallback']) await unlink(join(scratch, name)).catch(() => {});
-  await rmdir(scratch);
+  await rm(scratch, { recursive: true, force: true });
 }

@@ -137,6 +137,7 @@ export async function createLink({ dir, port = 47820, computer, name = '', onSta
       }
     } else if (/^[\w-]{16}$/.test(message.deviceId ?? '') && typeof message.token === 'string' && message.token.length === 32) {
       device = registry.login(message.deviceId, message.token, now);
+      if (!device && registry.wasRemoved(message.deviceId, message.token)) return reject(session, 'forgotten');
     }
     if (!device) return reject(session);
     session.device = device;

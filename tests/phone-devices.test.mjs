@@ -34,6 +34,16 @@ test('a new phone always finds room: the one not seen for longest is forgotten',
   assert.ok(!list.login(first.device.id, first.token, 104), 'the phone not seen for longest made room');
 });
 
+test('a phone that was taken off is known by its key alone, and only the last ones are kept', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'phone-devices-')); t.after(() => rm(dir, { recursive: true, force: true }));
+  const list = devices(dir), gone = list.pair('떼어 낸 폰', 1), here = list.pair('내 폰', 2); assert.equal(list.wasRemoved(gone.device.id, gone.token), false);
+  list.forget(gone.device.id); list.forget('nobody'); assert.equal(list.login(gone.device.id, gone.token, 3), null);
+  for (const x of [list, devices(dir)]) { assert.equal(x.wasRemoved(gone.device.id, gone.token), true); assert.equal(x.wasRemoved(gone.device.id, here.token), false); assert.equal(x.wasRemoved(gone.device.id), false); assert.equal(x.wasRemoved(here.device.id, here.token), false); }
+  const kept = join(dir, 'phone-removed.json'), text = await readFile(kept, 'utf8'); assert.ok(!text.includes(gone.token) && !text.includes('떼어 낸 폰')); assert.equal((await stat(kept)).mode & 0o777, 0o600);
+  for (let i = 0; i < 32; i++) list.forget(list.pair('폰', 10 + i).device.id);
+  assert.equal(JSON.parse(await readFile(kept, 'utf8')).length, 32); assert.equal(list.wasRemoved(gone.device.id, gone.token), false); assert.ok(list.login(here.device.id, here.token, 99));
+});
+
 test('damaged files of the phone link are put aside, and what is whole is kept', { timeout: 30_000 }, async t => {
   const dir = await mkdtemp(join(tmpdir(), 'phone-devices-')); t.after(() => rm(dir, { recursive: true, force: true }));
   const list = join(dir, 'phone-devices.json'), own = join(dir, 'phone-identity.json');

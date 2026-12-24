@@ -16,9 +16,10 @@ export const stepOf = ({ id, sets }) => {
 };
 export const minutesOf = (items) => Math.max(1, Math.round(items.filter((x) => EXERCISE[x.id]).reduce((n, x) => n + exerciseSeconds(EXERCISE[x.id], { sets: x.sets ?? EXERCISE[x.id].sets }), 0) / 60));
 
+/** plan.of: how many movements it sets out with, so that a routine changed later does not change what was done of it. */
 export function newRun({ date, plan = null, before = null, items, now = Date.now(), tz = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '' }) {
   const steps = items.map(stepOf).filter(Boolean);
-  return { v: 1, id: sessionId(now), date, tz, plan, before, after: null, startedAt: now, touched: now, steps, at: 0, set: 0, side: 0, phase: steps.length ? 'ready' : 'done', left: READY, count: 0, did: steps.map(() => null), ended: false, why: '' };
+  return { v: 1, id: sessionId(now), date, tz, plan: plan && { ...plan, of: new Set(steps.map((x) => x.id)).size || undefined }, before, after: null, startedAt: now, touched: now, steps, at: 0, set: 0, side: 0, phase: steps.length ? 'ready' : 'done', left: READY, count: 0, did: steps.map(() => null), ended: false, why: '' };
 }
 export const checkRun = (s) => s?.v === 1 && Array.isArray(s.steps) && s.steps.length > 0 && Array.isArray(s.did) && s.did.length === s.steps.length && Number.isInteger(s.at) && s.at >= 0 && s.at <= s.steps.length && ['ready', 'work', 'rest', 'after', 'done'].includes(s.phase) && Number.isFinite(s.startedAt);
 

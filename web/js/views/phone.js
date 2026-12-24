@@ -38,7 +38,7 @@ export function mount(root, ctx) {
   function knownPhones() {
     const list = el('ul.phone-known'), paint = () => list.replaceChildren(...link.known.map((k) => el('li', {}, el('span', {}, el('strong', { text: k.name }), el('small', { text: k.id === link.device?.id ? t`지금 연결됨` : t`${shortDay(localDate(k.lastSeen))}에 연결` })),
       el('button.btn', { type: 'button', 'aria-label': t`${k.name} 지우기`, onclick: async () => { await act(() => api.phone.forget(k.id)); if (link.known.length) paint(); else list.closest('dialog')?.querySelector('.primary')?.click(); } }, t`지우기`)))); paint();
-    return ask({ title: t`연결했던 폰`, text: t`지운 폰은 QR을 다시 찍어야 이어져요.`, body: list, escape: null, actions: [{ label: t`닫기`, primary: true, value: null }] });
+    return ask({ title: t`연결했던 폰`, text: t`지운 폰은 QR을 다시 찍어야 이어져요. 그 폰에 남은 기록도 지워져요.`, body: list, escape: null, actions: [{ label: t`닫기`, primary: true, value: null }] });
   }
   const phonesButton = () => [t`연결했던 폰`, () => void knownPhones()];
 

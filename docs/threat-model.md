@@ -67,9 +67,9 @@ The phone keeps your book (routines, moves, calendar), the days of the last 100 
 
 - It opens when you open the phone screen. It stays on until you quit or turn it off on the phone screen (**Turn this off**, or **Disconnect** while a phone is connected).
 - When a phone is already known, it also comes on by itself at start, without a code: only known phones get in.
-- A link opened on the phone is asked about first when it names another Mac than the one the phone knows, or an address outside the local network. A first link to an address on the local network, and a code scanned inside the phone page, connect without asking.
+- The phone asks before it follows a link to another Mac than the one it knows, or to an address outside the local network. When it holds something of its own (visits, routines, moves), it asks before it connects to any Mac it does not know, whether by a link or by a code scanned inside the phone page, and says which computer it is and what would go there. An empty phone connects to an address on the local network without asking.
 - A connected phone can send joint positions, tilt, the buttons next, pause, redo, skip, pain and stop, changes to your routines, moves and calendar, and visits done on it. These are checked field by field before they are written. A visit from the phone never replaces one recorded on the Mac, and an older change from the phone never undoes a later change or a deletion on the Mac. It receives what the current screen says and the notebook above. It cannot read your measurements or your answers about yourself.
-- A lost phone keeps its key. On the Mac's phone screen open **Phones you've linked** and delete it; **Not my phone** does the same for the one connected.
+- A lost phone keeps its key. On the Mac's phone screen open **Phones you've linked** and delete it; **Not my phone** does the same for the one connected. The phone then clears its notebook, or as soon as it finds the Mac again.
 
 ### The phone page shares its web origin
 
@@ -86,7 +86,7 @@ A tag `v*` starts [the release workflow](../.github/workflows/release.yml). Test
 ### Not protected
 
 - **Your own Mac account.** Malware, or a person using your unlocked Mac, can read the records. They are not encrypted by the app; use FileVault and a screen lock. Backups contain them too.
-- **A phone link or QR code from somebody else.** It connects your phone to *their* computer. If you then start the phone's camera, joint positions (not pictures) go there. Scan only the code on your own Mac.
+- **A phone link or QR code from somebody else.** It connects your phone to *their* computer. If you then start the phone's camera, joint positions (not pictures) go there, and so do the visits you do on the phone afterwards, with their pain numbers. Scan only the code on your own Mac.
 - **A fresh code photographed within five minutes** by somebody on the same Wi-Fi. A phone you do not know then appears on the Mac; choose **Not my phone**.
 - **Disturbance.** Somebody on the same Wi-Fi, above all one who once saw a code, can interrupt the phone link. They cannot read it.
 - **GitHub and this project's GitHub account.** The app, `install.sh` and the phone page come from there. Whoever controls the account controls future versions. The app is not notarised by Apple.

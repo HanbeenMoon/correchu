@@ -10,6 +10,18 @@ const figures = (page) => page.waitFor(`[...document.querySelectorAll('#page can
 const noon = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10); };
 const pair = async (p, codeNow) => { await p.page.goto('about:blank'); await p.page.goto(p.home + '#' + codeNow()); await p.screen('install-share'); await p.clickText('나중에'); await p.screen('remote'); };
 
+/** What the page has written down. */
+const kept = (page, key) => page.eval(`(async () => { const { name } = (await indexedDB.databases()).find((d) => d.name.includes('-phone:' + new URL('.', location.href).pathname)); return new Promise((done) => { const open = indexedDB.open(name); open.onsuccess = () => { const ask = open.result.transaction('settings').objectStore('settings').get('${key}'); ask.onsuccess = () => { open.result.close(); done(ask.result ?? null); }; }; }); })()`);
+const waits = async (page) => (await kept(page, 'notebook'))?.out ?? [];
+const until = async (fn) => { for (let i = 0; i < 100; i++) { const x = await fn(); if (x) return x; await new Promise((ok) => setTimeout(ok, 50)); } return fn(); };
+/** The screen lock of a phone, written down. */
+const watchLock = (page) => page.send('Page.addScriptToEvaluateOnNewDocument', { source: `globalThis.__lock = 0; Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async () => { __lock++; const lock = { released: false, addEventListener() {}, async release() { if (!lock.released) { lock.released = true; __lock--; } } }; return lock; } } });` });
+/** The page's clock says the same time tomorrow. */
+const tomorrow = (page) => page.eval(`(() => { const Real = Date, now = () => Real.now() + 864e5; globalThis.Date = class extends Real { constructor(...x) { if (x.length) super(...x); else super(now()); } static now() { return now(); } }; })()`);
+const begin = async (p, pain = 0) => { await p.page.waitFor(`document.querySelector('.visit-before')`); await setPain(p.page, pain); await p.click('.visit-actions .main'); };
+/** Begins with the first movement and puts it aside after some seconds of it. */
+const putAside = async (p) => { const { page } = p; await begin(p); await page.waitFor(`document.querySelector('.visit-main .btn')`); await p.click('.visit-main .btn'); await hurry(page, 12); await new Promise((ok) => setTimeout(ok, 900)); await p.click('.topbar button'); await page.waitFor(`document.querySelector('dialog[open]')`); await hurry(page, 1); await p.click('dialog[open] .sheet-buttons .btn:nth-child(3)'); await page.waitFor(`document.querySelector('.now')`); };
+
 export const phoneScenes = {
   /** Somebody who only has a phone: the page is of use at once, and stays so without the internet. */
   async alone({ phone, assert }) {
@@ -72,9 +84,9 @@ export const phoneScenes = {
       await p.click('[data-k="more"]'); await page.waitFor(`document.querySelectorAll('.days-grid button').length > 27`); await p.shot('calendar-month'); await p.click('[data-k="more"]');
       // today goes to tomorrow, where nothing was planned
       const day = noon(), next = addDays(day, 1); await p.click('.plan .line'); await page.waitFor(`document.querySelector('dialog[open]')`); await p.shot('plan-sheet'); await pressIn(page, ko ? '다른 날로 옮기기' : 'Move to another day'); await page.waitFor(`document.querySelector('.pick-day')`); if (next.slice(0, 7) !== day.slice(0, 7)) await page.eval(`document.querySelectorAll('.pick-day .icon-btn')[1].click()`); await p.shot('plan-move'); await p.click(`.pick-day [data-k="${next}"]`);
-      await page.waitFor(`document.querySelector('.days-grid [aria-pressed="true"]').dataset.k === '${next}'`); assert.ok(await page.eval(`Boolean(document.querySelector('.plan[data-state="later"]'))`)); await p.tab('today'); await page.waitFor(h1); assert.equal(await page.eval(h1), ko ? '오늘 운동' : "Today's session", 'nothing is left of it today');
+      await page.waitFor(`document.querySelector('.days-grid [aria-pressed="true"]').dataset.k === '${next}'`); assert.ok(await page.eval(`Boolean(document.querySelector('.plan[data-state="later"]'))`)); await p.tab('today'); await page.waitFor(h1); assert.equal(await page.eval(h1), ko ? '오늘은 쉬는 날이에요' : 'A day off', 'nothing is left of it today');
       if (ko) { // and the Mac gets all of it
-        await pair(p, codeNow); for (let i = 0; i < 100 && !mac.book.routines.length; i++) await wait(50); await wait(300); assert.equal(mac.book.routines[0].name, '저녁 스트레칭'); assert.deepEqual(mac.book.routines[0].items, [{ id: 'neck_turn' }, { id: 'breath_lying' }, { id: 'open_book', sets: 3 }]); assert.equal(mac.book.rules[0].every, 2); assert.equal(mac.book.rules[0].time, '19:30'); assert.equal(Object.values(mac.book.days)[0].to, next); await link.forget();
+        await page.goto('about:blank'); await page.goto(p.home + '#' + codeNow()); await p.screen('stranger'); await p.clickText('연결하기'); await p.screen('install-share'); await p.clickText('나중에'); await p.screen('remote'); for (let i = 0; i < 100 && !mac.book.routines.length; i++) await wait(50); await wait(300); assert.equal(mac.book.routines[0].name, '저녁 스트레칭'); assert.deepEqual(mac.book.routines[0].items, [{ id: 'neck_turn' }, { id: 'breath_lying' }, { id: 'open_book', sets: 3 }]); assert.equal(mac.book.rules[0].every, 2); assert.equal(mac.book.rules[0].time, '19:30'); assert.equal(Object.values(mac.book.days)[0].to, next); await link.forget();
       }
     }
   },
@@ -110,5 +122,101 @@ export const phoneScenes = {
     await pair(p, codeNow); await page.eval(`globalThis.__deny = true; DeviceOrientationEvent.requestPermission = async () => 'denied'`); await p.click('#menu'); await p.click('[data-mode="camera"]'); await p.see('영상은 폰 밖으로 나가지 않아요.'); await p.click('#camera-start'); await p.see('아이폰 설정 > 앱 > Safari'); assert.equal(await page.eval(`document.querySelector('#title').textContent`), '카메라를 허용해 주세요.'); await p.shot('camera-refused');
     await page.eval('globalThis.__deny = false'); await p.click('#camera-start'); await page.waitFor(`document.querySelector('#title').textContent === '전신이 보여요'`); await p.click('#menu'); await p.click('[data-mode="sensor"]'); await p.click('#sensor-start'); await p.see('다시 열면 또 물어봐요.'); await p.shot('sensor-refused');
     const app = await phone(); await app.page.send('Page.addScriptToEvaluateOnNewDocument', { source: `Object.defineProperty(navigator, 'standalone', { get: () => true })` }); await app.page.goto(app.home + '#' + codeNow()); await app.screen('remote'); await app.click('#menu'); await app.click('[data-mode="camera"]'); await app.see('아이폰은 앱을 켤 때마다'); await app.page.eval('globalThis.__deny = true'); await app.click('#camera-start'); await app.see('앱을 완전히 닫았다 다시 열면');
+  },
+
+  /** The screen stays on while a movement runs, and only then. */
+  async lock({ phone, assert }) {
+    const p = await phone(), { page } = p; await watchLock(page); await page.goto(p.home); await page.waitFor(h1); await p.clickText('시작'); await page.waitFor(`document.querySelector('.visit-before')`); await p.see('폰이 무음이면'); assert.equal(await page.eval('__lock'), 0);
+    await begin(p); await page.waitFor(`document.querySelector('.visit-move') && __lock === 1`, { timeout: 2000, label: 'the lock from the first movement on' }); await p.click('.visit-row .btn'); await page.waitFor('__lock === 0'); await p.click('.visit-main .btn'); await page.waitFor('__lock === 1');
+    await p.click('.visit-row .btn:nth-child(3)'); await page.waitFor(`document.querySelector('.visit-during') && __lock === 0`); await p.click('.visit .topbar button'); await p.click('.visit-row .btn'); await p.click('dialog[open] .sheet-buttons .btn:nth-child(3)'); await page.waitFor(`document.querySelector('.now')`);
+    await p.tab('library'); await page.waitFor(`document.querySelector('.tile')`); await p.click('[data-k="box_squat"]'); await p.click('.move-do .main'); await page.waitFor(`document.querySelector('.visit-before')`); assert.equal(await page.eval(`document.querySelector('#page').innerText.includes('무음')`), false, 'said once');
+  },
+
+  /** A visit put aside is never lost: another one begins, or another day does. */
+  async aside({ phone, assert }) {
+    const p = await phone(), { page } = p, day = noon(), saved = '지난번에 하던 운동을 기록해 뒀어요'; await page.goto(p.home); await page.waitFor(h1); await p.clickText('시작'); await putAside(p); assert.equal(await page.eval(h1), '하던 운동이 있어요'); const first = await kept(page, 'visit');
+    await p.tab('library'); await page.waitFor(`document.querySelector('.tile')`); await p.click('[data-k="box_squat"]'); await p.click('.move-do .main'); await begin(p); await p.see(saved); await p.shot('visit-aside', { sizes: [[390, 844]] });
+    const [one] = await until(async () => { const out = await waits(page); return out.length && out; }); assert.equal(one.visit.id, first.id); assert.equal(one.visit.moves.length, 1); assert.ok(one.visit.moves[0].ms > 5000); assert.notEqual((await kept(page, 'visit')).id, first.id);
+    // nothing was done in this one: it goes without a word
+    await p.click('.topbar button'); await p.click('dialog[open] .sheet-buttons .btn:nth-child(3)'); await page.waitFor(`document.querySelector('.move-do')`); await page.eval(`document.querySelector('.toast').replaceChildren()`); await p.click('.move-do .main'); await begin(p); await page.waitFor(`document.querySelector('.visit-move')`); assert.equal(await page.eval(`document.querySelector('.toast').textContent`), ''); assert.equal((await waits(page)).length, 1);
+    // the page slept over night with a visit put aside, and with one on the screen
+    for (const open of [false, true]) {
+      const q = await phone(), { page: night } = q; await night.goto(q.home); await night.waitFor(h1); await q.clickText('시작'); await putAside(q); if (open) { await q.clickText('이어서 하기'); await q.see('멈췄어요'); }
+      await night.eval('hidePage(true)'); await tomorrow(night); await night.eval('hidePage(false)'); await q.see(saved); await night.waitFor(`document.querySelector('.now') && ${h1} !== '하던 운동이 있어요'`); const out = await until(async () => { const x = await waits(night); return x.length && x; }); assert.equal(out.length, 1); assert.equal(out[0].visit.date, day, 'on its own day'); assert.equal(await kept(night, 'visit'), null);
+    }
+  },
+
+  /** What was made on this phone goes to a computer only after a yes to that computer. */
+  async consent({ phone, mac, link, codeNow, matrixOf, assert, wait }) {
+    const p = await phone({ ios: false }), { page } = p, other = codeNow().split('~').map((x, i) => (i === 3 ? 'B'.repeat(43) : x)).join('~'), title = `document.querySelector('#title').textContent`, goes = '이 폰의 운동 기록과 아픈 정도, 루틴을 보내요.';
+    const visitOnce = async () => { await p.tab('library'); await page.waitFor(`document.querySelector('.tile')`); await p.click('[data-k="box_squat"]'); await p.click('.move-do .main'); await begin(p, 3); await page.waitFor(`document.querySelector('.visit-main .btn')`); await p.click('.visit-main .btn'); for (let i = 0; i < 3; i++) await p.click('.ring'); await p.click('.topbar button'); await p.click('dialog[open] .sheet-buttons .btn:nth-child(2)'); await page.waitFor(`document.querySelector('.visit-after')`); await p.click('.visit-actions .bare'); await page.waitFor(`document.querySelector('.visit-done')`); await p.click('.visit-actions .main'); };
+    const go = async (code) => { await page.goto('about:blank'); await page.goto(p.home + (code ? '#' + code : '')); await page.waitFor(`document.querySelector('[data-tab="mac"]')`); };
+    await go(); await visitOnce(); await until(async () => (await waits(page)).length); assert.equal((await waits(page)).length, 1);
+    // nobody is known yet: a link of this network is asked about too, and a no keeps everything
+    await go(codeNow()); await p.screen('stranger'); assert.equal(await page.eval(title), '이 맥에 연결할까요?'); await p.see(goes); await p.shot('stranger-holds'); await wait(900); assert.equal(await page.eval('__offers'), 0); await p.clickText('연결하지 않기'); await p.screen('scan'); await go(); await wait(900); assert.equal(await page.eval('__offers'), 0); assert.equal((await waits(page)).length, 1); assert.equal(mac.sessions.length, 0);
+    // the scanner in here asks the same
+    await p.tab('mac'); await p.clickText('카메라 켜기'); await page.waitFor(`document.querySelector('#scan-video').readyState >= 2`); await page.eval(`drawTestQr(${JSON.stringify(matrixOf(p.home + '#' + codeNow()))})`); await p.screen('stranger'); await p.see(goes); assert.equal(await page.eval(`document.querySelector('#detail').textContent.includes('직접 찍었을 때만')`), false, 'it was just scanned'); await wait(900); assert.equal(await page.eval('__offers'), 0); await p.clickText('연결하지 않기'); await p.screen('scan'); assert.equal((await waits(page)).length, 1);
+    await go(codeNow()); await p.screen('stranger'); await p.clickText('연결하기'); await p.screen('remote'); await until(() => mac.sessions.length); assert.equal(mac.sessions.length, 1); assert.equal(mac.sessions[0].scores.pre.pain, 3); await until(async () => !(await waits(page)).length); assert.equal((await waits(page)).length, 0);
+    // the known Mac gets what comes later by itself, another one asks
+    await link.off(); await p.see('다시', { timeout: 45_000 }); await visitOnce(); await until(async () => (await waits(page)).length); await go(other); await p.screen('stranger'); assert.equal(await page.eval(title), '다른 맥이에요. 바꿀까요?'); await p.see(goes); await wait(500); assert.equal(await page.eval('__offers'), 0); await link.on(); await p.clickText('연결하지 않기'); await until(() => mac.sessions.length > 1); assert.equal(mac.sessions.length, 2);
+    // an empty phone looks for a computer without a question, and has something of its own when it answers at last
+    const q = await phone({ ios: false }); await link.off(); await link.on(); const code = codeNow(); await link.off(); await q.page.goto(q.home + '#' + code); await q.screen('trouble', 30_000); await q.tab('days'); await q.click('[data-k="add"]'); await pressIn(q.page, '앱이 짠 운동'); await until(async () => (await waits(q.page)).length); const n = mac.book.once.length;
+    await link.on(); await q.page.goto('about:blank'); await q.page.goto(q.home + '#' + codeNow()); await q.screen('stranger'); assert.equal(mac.book.once.length, n);
+  },
+
+  /** The same without a reload: the line comes up after the phone got something of its own. */
+  async late({ phone, mac, link, codeNow, assert, wait }) {
+    const p = await phone({ ios: false }), { page } = p; await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `const slow = RTCPeerConnection.prototype.setRemoteDescription; RTCPeerConnection.prototype.setRemoteDescription = async function (...x) { while (globalThis.__hold !== false) await new Promise((ok) => setTimeout(ok, 50)); return slow.apply(this, x); };` });
+    await page.goto(p.home + '#' + codeNow()); await p.screen('connecting'); await p.tab('days'); await p.click('[data-k="add"]'); await pressIn(page, '앱이 짠 운동'); await until(async () => (await waits(page)).length); await page.eval('globalThis.__hold = false'); await p.screen('stranger'); await wait(600);
+    assert.equal(mac.book.once.length, 0, 'nothing went before the answer'); assert.equal(link.info().state, 'waiting'); assert.equal(await kept(page, 'pairing'), null); await p.clickText('연결하기'); await until(() => mac.book.once.length); assert.equal(mac.book.once.length, 1);
+  },
+
+  /** Taken off on the Mac: the copy on the phone goes, and the phone says so wherever the person is. */
+  async forgotten({ phone, mac, link, codeNow, assert }) {
+    mac.config = { nick: '별이' }; const p = await phone(), { page } = p; await pair(p, codeNow); await p.tab('today'); await p.see('별이님'); await link.forget(); await p.see('맥에서 이 폰을 지워서, 폰의 기록도 지웠어요.'); await until(async () => !(await kept(page, 'notebook')).news); const left = await kept(page, 'notebook'); assert.equal(left.news, null); assert.equal(left.out.length, 0); assert.equal(await kept(page, 'pairing'), null); await p.tab('mac'); await p.screen('trouble'); await p.see('폰의 기록도 지웠어요.'); await p.shot('trouble-forgotten');
+    // one that was away meanwhile hears of it as soon as it finds the Mac again; what it had not handed over goes too
+    const q = await phone(); await pair(q, codeNow); await until(async () => (await kept(q.page, 'notebook'))?.news); const { id } = link.info().device; await link.off(); await q.tab('days'); await q.click('[data-k="add"]'); await pressIn(q.page, '앱이 짠 운동'); await until(async () => (await waits(q.page)).length); await q.page.goto('about:blank');
+    await link.forget(id); await link.on(); assert.equal(link.info().known.length, 0); await q.page.goto(q.home); await q.see('맥에서 이 폰을 지워서, 폰의 기록도 지웠어요.'); await until(async () => !(await kept(q.page, 'notebook')).news); const after = await kept(q.page, 'notebook'); assert.equal(after.news, null); assert.equal(after.out.length, 0); assert.equal(await kept(q.page, 'pairing'), null);
+  },
+
+  /** An iPhone with another browser: its own way to the home screen, and its own name in the settings. */
+  async browsers({ phone, codeNow, assert }) {
+    for (const [sign, name, where] of [['CriOS', 'Chrome', '주소 옆의 공유를 누르세요.'], ['EdgiOS', 'Edge', '메뉴를 열고 공유를 누르세요.'], ['FxiOS', 'Firefox', '메뉴를 열고 공유를 누르세요.']]) {
+      const p = await phone(), { page } = p; await page.send('Network.setUserAgentOverride', { userAgent: `Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${sign}/138.0 Mobile/15E148 Safari/604.1`, platform: 'iPhone' });
+      await page.goto(p.home + '#' + codeNow()); await p.screen('install-share'); await p.see(where); await p.shot(`install-${name.toLowerCase()}`); await p.clickText('다음'); await p.screen('install-add'); await p.clickText('다음'); await p.screen('install-open'); assert.equal(await page.eval(`document.querySelector('#title').textContent`), '추가를 누르세요'); await p.clickText('다 했어요'); await p.screen('remote');
+      await page.eval('globalThis.__deny = true'); await p.click('#menu'); await p.click('[data-mode="camera"]'); await p.click('#camera-start'); await p.see(`아이폰 설정 > 앱 > ${name} > 카메라`);
+    }
+  },
+
+  /** A day between two planned ones, a routine with nothing in it, and days the Mac never told about. */
+  async between({ phone, mac, sync, codeNow, assert, addDays, wait }) {
+    const day = noon(), next = addDays(day, 2), old = addDays(day, -110); mac.book = { ...mac.book, routines: [{ id: 'r_aaaaaa', name: '아침', color: 1, items: [{ id: 'box_squat' }] }, { id: 'r_bbbbbb', name: '빈 루틴', color: 2, items: [] }], rules: [{ id: 'p_aaaaaa', routine: 'r_aaaaaa', start: addDays(day, -119), until: null, every: 11, time: null, cue: '' }], once: [{ id: 'o_aaaaaa', routine: 'r_aaaaaa', date: next, time: null }] };
+    const p = await phone(), { page } = p; await pair(p, codeNow); await p.tab('today'); await page.waitFor(`${h1} === '오늘은 쉬는 날이에요'`); await p.see('다음은'); assert.equal(await page.eval(`document.querySelectorAll('#page .btn.main, #page [data-start]').length`), 0); await figures(page); await p.shot('today-off'); await p.clickText('그래도 하기'); await page.waitFor(`${h1} === '오늘 운동' && document.activeElement.matches('[data-start]')`);
+    // days before the first one the Mac told about say nothing
+    await p.tab('days'); await page.waitFor(`document.querySelector('.days-grid')`); await p.click('[data-k="more"]'); const months = (Number(day.slice(0, 4)) - Number(old.slice(0, 4))) * 12 + Number(day.slice(5, 7)) - Number(old.slice(5, 7)), at = (d) => page.eval(`document.querySelector('.days-grid [data-k="${d}"]')?.dataset.state ?? null`);
+    for (let i = 0; i < months; i++) { await page.eval(`document.querySelector('.days-move .icon-btn').click()`); await wait(30); } const due = [0, 1, 2, 3].map((i) => addDays(day, -119 + 11 * i)); assert.equal(await at(due[0]) ?? await at(due[1]), null); const [shown] = await page.eval(`[...document.querySelectorAll('.days-grid [data-state]')].map((b) => b.dataset.k)`); assert.ok(!shown || shown >= addDays(day, -100), shown);
+    await p.click(`.days-grid [data-k="${old}"]`); await p.see('더 오래된 날은 맥에 있어요.'); assert.equal(await page.eval(`document.querySelectorAll('.plan').length`), 0); assert.equal(await page.eval(`document.querySelector('#page').innerText.includes('이날은 기록이 없어요')`), false); await p.shot('calendar-old');
+    // a routine without movements leads to them
+    mac.book = { ...mac.book, once: [{ id: 'o_bbbbbb', routine: 'r_bbbbbb', date: day, time: null }, { id: 'o_cccccc', routine: 'r_aaaaaa', date: day, time: '06:00' }] }; sync.changed(); await p.tab('today'); await page.waitFor(`${h1} === '아침'`); await page.waitFor(`document.querySelector('.now-words .line .go')?.textContent === '동작 넣기'`); await p.shot('today-empty'); await p.click('.now-words .line'); await page.waitFor(`document.querySelector('.edit [data-k="add"]')`); await page.eval(`document.querySelector('.topbar button').click()`); await page.waitFor(`document.querySelector('.days')`); await p.clickText('오늘로');
+    await page.waitFor(`document.querySelector('.plan')`); await page.eval(`[...document.querySelectorAll('.plan .line')].find((b) => b.textContent.includes('빈 루틴')).click()`); await page.waitFor(`document.querySelector('dialog[open]')`); const rows = await page.eval(`[...document.querySelectorAll('dialog[open] .line')].map((b) => b.textContent)`); assert.equal(rows[0], '동작 넣기'); assert.ok(!rows.includes('시작')); await p.shot('plan-empty'); await page.eval(`document.querySelector('dialog[open] .sheet-buttons .bare').click()`);
+    // it became empty while the question stood there: that is said, and nobody is told to rest
+    await p.tab('today'); await p.clickText('시작'); await page.waitFor(`document.querySelector('.visit-before')`); mac.book = { ...mac.book, routines: mac.book.routines.map((r) => ({ ...r, items: [] })) }; sync.changed(); await until(async () => (await kept(page, 'notebook')).news.book.routines[0].items.length === 0); await begin(p); await page.waitFor(`${h1} === '아직 넣은 동작이 없어요'`); await p.shot('visit-empty'); await p.clickText('동작 넣기'); await page.waitFor(`document.querySelector('.edit [data-k="add"]')`);
+  },
+
+  /** What the Mac chose comes without a reason, and the phone gives none: it says what kind of day it is. */
+  async kinds({ phone, link, codeNow, assert }) {
+    const p = await phone(), { page } = p, say = async (level) => { await page.eval(`(async () => { const { name } = (await indexedDB.databases()).find((d) => d.name.includes('-phone:' + new URL('.', location.href).pathname)); await new Promise((done) => { const open = indexedDB.open(name); open.onsuccess = () => { const tx = open.result.transaction('settings', 'readwrite'), all = tx.objectStore('settings'), ask = all.get('notebook'); ask.onsuccess = () => { const x = ask.result; for (const a of x.news.auto) Object.assign(a, { level: '${level}', why: [], items: '${level}' === 'light' ? [{ id: 'tall_stand', sets: 1 }] : [] }); all.put(x, 'notebook'); }; tx.oncomplete = () => { open.result.close(); done(); }; }; }); })()`); await page.send('Page.reload'); await page.waitFor(h1); };
+    await pair(p, codeNow); await until(async () => (await kept(page, 'notebook'))?.news); await link.off();
+    for (const [level, title, words] of [['light', '오늘은 가볍게', '평소보다 가볍게 해요.'], ['rest', '오늘은 쉬어요', '오늘은 몸을 쉬게 해 주세요.'], ['stop', '오늘은 쉬어요', '오늘은 몸을 쉬게 해 주세요.'], ['ask', '먼저 의사에게 물어보세요', '맥에서 답하면 여기에도 운동이 나와요.']]) { await say(level); assert.equal(await page.eval(h1), title); await p.see(words); }
+  },
+
+  /** A small phone lying on its side: every page of a visit is whole. */
+  async lying({ phone, assert }) {
+    for (const lang of ['ko', 'en']) {
+      const p = await phone({ lang }), { page } = p, sizes = [[667, 375], [844, 390]], shot = (name) => p.shot(`lying-${name}`, { sizes }); await page.goto(p.home); await page.waitFor(h1); await figures(page); await page.send('Emulation.setDeviceMetricsOverride', { width: 667, height: 375, deviceScaleFactor: 1, mobile: true }); await new Promise((ok) => setTimeout(ok, 1500)); const tall = await page.eval(`document.querySelector('.now-figure').clientHeight`); assert.ok(tall > 200 && tall <= 375, `the figure stays in its place: ${tall}`); await shot('today'); await p.click('[data-start]'); await page.waitFor(`document.querySelector('.visit-before')`); await shot('before'); await setPain(page, 3); await shot('before-told'); await p.click('.visit-actions .main');
+      await page.waitFor(`document.querySelector('.visit-move')`); await figures(page); await shot('ready'); await p.click('.visit-main .btn'); await shot('move'); await p.click('.visit-row .btn'); await shot('paused'); await p.click('.visit-row .btn'); await page.waitFor(`document.querySelector('dialog[open]')`); await shot('stop'); await p.click('dialog[open] .sheet-buttons .btn'); await p.click('.visit-row .btn:nth-child(3)'); await page.waitFor(`document.querySelector('.visit-during')`); await shot('during'); await p.click('.visit-actions .bare'); await page.waitFor(`document.querySelector('.visit-odd')`); await shot('signs');
+      await p.click('.visit .topbar button'); await p.click('.visit .topbar button'); await p.click('.visit-main .btn'); await hurry(page, 12); await new Promise((ok) => setTimeout(ok, 700)); await p.click('.topbar button'); await p.click('dialog[open] .sheet-buttons .btn:nth-child(2)'); await page.waitFor(`document.querySelector('.visit-after')`); await hurry(page, 1); await shot('after'); await setPain(page, 1); await p.click('.visit-actions .main'); await page.waitFor(`document.querySelector('.visit-done')`); await figures(page); await shot('done');
+      const q = await phone({ lang }); await q.page.goto(q.home); await q.page.waitFor(h1); await q.click('[data-start]'); await begin(q, 8); await q.page.waitFor(`document.querySelector('.visit-rest')`); await figures(q.page); await q.shot('lying-rest', { sizes });
+    }
   },
 };

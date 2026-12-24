@@ -48,6 +48,8 @@ body[data-bare] #app { padding-bottom: max(18px, calc(env(safe-area-inset-bottom
   position: absolute; z-index: 3; top: max(14px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 18px 0 14px;
   border: 0; border-radius: var(--pill); background: var(--press); color: var(--ink); font-size: 17px; font-weight: 650;
 }
+#add { position: absolute; z-index: 3; top: max(14px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 8px; border: 0; background: none; color: var(--ink-2); font-size: 15px; font-weight: 600; }
+#add svg { width: 20px; height: 20px; }
 .remote { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .remote .main { grid-column: 1 / -1; min-height: 78px; font-size: 25px; }
 .remote .bare { grid-column: 1 / -1; margin-bottom: -8px; }

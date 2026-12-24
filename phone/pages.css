@@ -186,6 +186,7 @@ h1 + .move-show { margin-top: 16px; }
 .visit-words { grid-area: 2 / 1; padding: 10px 0 0; }
 :is(.visit-before, .visit-during, .visit-after) :is(.visit-words, .visit-actions) { padding-inline: var(--side); }
 .visit-words .sub { margin-top: 8px; }
+.visit-words .small { font-size: 15px; }
 .visit-actions { grid-area: 4 / 1; display: grid; gap: 4px; padding-top: 16px; }
 .visit-figure { grid-area: 1 / 1; width: 100%; height: 100%; min-height: 0; }
 .visit-move { grid-template: auto minmax(0, 1fr) auto 72px auto / minmax(0, 1fr); }
@@ -245,9 +246,14 @@ h1 + .move-show { margin-top: 16px; }
   #page > section { max-width: 720px; }
   .now { display: grid; grid-template: auto minmax(0, 1fr) / 42% minmax(0, 1fr); column-gap: 20px; }
   .now-bar { grid-area: 1 / 1 / 2 / 3; }
-  .now-figure { height: 100%; }
+  .now-figure { height: 0; min-height: 100%; } /* its own height must not count: the canvas would grow with every frame */
   .now-words { align-self: center; min-width: 0; }
-  .visit { grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr) minmax(300px, 1fr); column-gap: 20px; }
+  .visit { grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr) minmax(300px, 1.2fr); column-gap: 20px; }
+  #page .visit h1 { font-size: 26px; }
+  .visit .sub { font-size: 15px; line-height: 1.35; }
+  .visit .reading { --size: 60px; padding-block: 0; }
+  .visit-actions { padding-top: 8px; }
+  .visit-actions .btn.big { min-height: 52px; }
   .visit .scale, .visit-figure, .visit-move :is(.visit-figure, .visit-video) { grid-area: 1 / 1 / -1 / 2; }
   .visit-words { grid-area: 1 / 2; align-self: end; }
   .visit .reading, .week-dots { grid-area: 2 / 2; }

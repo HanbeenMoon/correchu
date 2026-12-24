@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { isEmpty, untold } from '../phone/days.mjs';
 import { createKeeper } from '../phone/keeper.mjs';
 import { createNotebook } from '../phone/notebook.mjs';
 import { planFor } from '../phone/plans.mjs';
@@ -61,6 +62,11 @@ test('away from the Mac for days the phone still chooses only from what the Mac 
   for (const pre of [null, 5]) { const { items } = notebook.auto(day, pre); assert.ok(items.length); assert.ok(items.every((x) => can.includes(x.id)), JSON.stringify(items)); }
 });
 
+test('a routine whose movements are gone counts as empty, and days the Mac never told about as unknown', () => {
+  const b = change(book(), { do: 'routine', routine: { id: 'r_bbbbbb', name: '빈 루틴', color: 1, items: [] } }); assert.equal(isEmpty(b, 'r_bbbbbb'), true); assert.equal(isEmpty(b, 'r_aaaaaa'), false); assert.equal(isEmpty(b, 'auto'), false);
+  assert.equal(isEmpty({ ...b, routines: [{ id: 'r_cccccc', items: [{ id: 'my_gonegonego' }] }] }, 'r_cccccc'), true);
+  assert.deepEqual(['2030-01-06', day].map((date) => untold({ from: day }, date)), [true, false]); assert.equal(untold({ from: null }, day), false); assert.equal(untold({}, day), false);
+});
 // ---- the line to the Mac --------------------------------------------------------------------------------------------
 const fragment = ['v1', 'abcdEF+/', 'a'.repeat(24), 'A'.repeat(43), '47820', 't.' + 'i'.repeat(16) + '.' + 'k'.repeat(32), '192.168.1.5,home.local'].join('~');
 function line() {

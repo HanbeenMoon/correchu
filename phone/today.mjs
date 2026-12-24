@@ -4,7 +4,7 @@ import { EXERCISE } from '../shared/exercises.mjs';
 import { t } from '../shared/i18n.mjs';
 import { dayLabel, el } from '../web/js/lib.js';
 import { markOf, signs } from './art.mjs';
-import { nameOf } from './days.mjs';
+import { isEmpty, nameOf } from './days.mjs';
 import { planFor } from './plans.mjs';
 import { minutesOf, visitOf } from './run.mjs';
 import { agoText, button, heading, longDay, repaint, row, sheet, timeText } from './screen.mjs';
@@ -20,11 +20,11 @@ export function mount(host, ctx, entry) {
   function model() {
     const date = ctx.today(), { book, visits } = notebook, day = dayOf({ book, sessions: visits, date, today: date }), left = ctx.run.kept, open = nextToday(day), auto = notebook.auto(date);
     if (left) return { kind: 'left', name: left.steps[Math.min(left.at, left.steps.length - 1)].name, at: Math.min(left.at + 1, left.steps.length), of: left.steps.length, items: left.steps };
-    if (RESTS.includes(auto.level)) return { kind: auto.level === 'ask' ? 'ask' : 'rest', why: auto.why[0] ?? '', items: [] };
-    const did = day.state === 'done' || day.state === 'part' || day.extra.length > 0, off = !open && !did && day.plans.length > 0, routine = open?.routine ?? 'auto', next = off ? nextPlanned(book, date) : null;
+    if (RESTS.includes(auto.level)) return { kind: auto.level === 'ask' ? 'ask' : 'rest', why: auto.why[0] ?? '오늘은 몸을 쉬게 해 주세요.', items: [] };
+    const did = day.state === 'done' || day.state === 'part' || day.extra.length > 0, coming = nextPlanned(book, date), off = !open && !did && entry.state.wish !== date && Boolean(day.plans.length || coming), routine = open?.routine ?? 'auto', next = off ? coming : null; // days are chosen, and this is none of them
     return {
-      kind: 'plan', key: open?.key ?? null, routine, name: routine === 'auto' ? '' : book.routines.find((r) => r.id === routine)?.name ?? '', light: auto.level === 'light', why: auto.level === 'light' ? auto.why[0] : '', did: did && !open, off, next: next?.date ?? null,
-      time: open?.time ?? null, cue: open?.cue ?? '', items: planFor(notebook, date, routine).items, more: day.plans.filter((p) => p.state === 'open' && p !== open).map((p) => ({ key: p.key, routine: p.routine, time: p.time })),
+      kind: 'plan', key: open?.key ?? null, routine, name: routine === 'auto' ? '' : book.routines.find((r) => r.id === routine)?.name ?? '', light: auto.level === 'light', why: auto.level === 'light' ? auto.why[0] ?? '평소보다 가볍게 해요.' : '', did: did && !open, off, next: next?.date ?? null,
+      time: open?.time ?? null, cue: open?.cue ?? '', items: off ? [] : planFor(notebook, date, routine).items, more: day.plans.filter((p) => p.state === 'open' && p !== open).map((p) => ({ key: p.key, routine: p.routine, time: p.time, empty: isEmpty(book, p.routine) })),
     };
   }
   const placeOf = (x) => { const e = EXERCISE[x.id] ?? x; return { id: x.id, own: e.own, place: e.place, name: e.name ?? x.id }; };
@@ -37,16 +37,19 @@ export function mount(host, ctx, entry) {
   }
   const start = (args, kind = 'main', label = t`시작`) => button(label, () => tabs.open('visit', args), `big ${kind}`.trim(), { 'data-start': true });
 
+  const fill = (id) => { tabs.go('days'); tabs.open('routine', { id }); };
+
   function words(m) {
     if (m.kind === 'left') return [heading(t`하던 운동이 있어요`), el('p.sub', { text: `${t(m.name)}, ${m.at} / ${m.of}` }), start({ resume: true }, 'main', t`이어서 하기`), button(t`여기서 끝내기`, finish, 'bare')];
     if (m.kind === 'ask') return [heading(t`먼저 의사에게 물어보세요`), el('p.sub', { text: t`맥에서 답하면 여기에도 운동이 나와요.` }), button(t`운동 보기`, () => tabs.go('library'), 'big')];
     if (m.kind === 'rest') return [heading(t`오늘은 쉬어요`), el('p.sub', { text: t(m.why) }), button(t`숨만 고르기`, () => { tabs.go('library'); tabs.open('move', { id: 'breath_lying' }); }, 'big')];
-    const title = m.did ? t`오늘 운동했어요` : m.off ? t`오늘은 쉬는 날이에요` : m.name || (m.light ? t`오늘은 가볍게` : t`오늘 운동`), about = m.items.length ? t`동작 ${m.items.length}가지, ${t`${minutesOf(m.items)}분`}` : '';
-    const sub = m.did ? t`한 번 더 해도 되고, 쉬어도 돼요.` : m.off ? m.next ? t`다음은 ${longDay(m.next)}이에요.` : '' : [m.time && timeText(m.time), m.cue, m.light ? t(m.why) : about].filter(Boolean).join(m.light ? ' ' : ', ');
+    if (m.off) return [heading(t`오늘은 쉬는 날이에요`), el('p.sub', { text: m.next ? t`다음은 ${longDay(m.next)}이에요.` : '' }), button(t`그래도 하기`, () => { entry.state.wish = ctx.today(); paint(); body.querySelector('[data-start]')?.focus({ preventScroll: true }); }, 'big')];
+    const title = m.did ? t`오늘 운동했어요` : m.name || (m.light ? t`오늘은 가볍게` : t`오늘 운동`), about = m.items.length ? t`동작 ${m.items.length}가지, ${t`${minutesOf(m.items)}분`}` : m.routine === 'auto' ? t`맥에서 빼 둔 동작을 다시 넣어 주세요.` : t`아직 넣은 동작이 없어요`;
+    const sub = m.did ? t`한 번 더 해도 되고, 쉬어도 돼요.` : [m.time && timeText(m.time), m.cue, m.light ? t(m.why) : about].filter(Boolean).join(m.light ? ' ' : ', ');
     const args = { key: m.key, routine: m.routine };
     return [heading(title), el('p.sub', { text: sub }), m.items.length ? strip(m) : null,
-      m.items.length ? start(args, m.did || m.off ? '' : 'main', m.did ? t`한 번 더` : t`시작`) : button(t`동작 넣기`, () => { tabs.go('days'); tabs.open('routine', { id: m.routine }); }, 'big main'),
-      ...m.more.map((p) => row({ before: markOf(notebook.book, p.routine), name: nameOf(notebook.book, p.routine), sub: p.time ? timeText(p.time) : '', after: el('span.go', {}, t`시작`), 'data-k': p.key }, () => tabs.open('visit', { key: p.key, routine: p.routine })))];
+      m.items.length ? start(args, m.did ? '' : 'main', m.did ? t`한 번 더` : t`시작`) : m.routine === 'auto' ? button(t`운동 보기`, () => tabs.go('library'), 'big') : button(t`동작 넣기`, () => fill(m.routine), 'big main'),
+      ...m.more.map((p) => row({ before: markOf(notebook.book, p.routine), name: nameOf(notebook.book, p.routine), sub: p.time ? timeText(p.time) : '', after: el('span.go', {}, p.empty ? t`동작 넣기` : t`시작`), 'data-k': p.key }, () => p.empty ? fill(p.routine) : tabs.open('visit', { key: p.key, routine: p.routine })))];
   }
   async function finish() {
     const yes = await sheet({ title: t`여기서 끝낼까요?`, text: visitOf(ctx.run.kept) ? t`지금까지 한 만큼 기록해요.` : t`아직 한 동작이 없어서 기록은 남지 않아요.`, buttons: [[t`끝내기`, true, 'main']] });

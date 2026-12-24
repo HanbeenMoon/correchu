@@ -1,13 +1,14 @@
 // A visit with the phone alone: how much it hurts, then movement after movement with a ring for the time or a ring to tap, then how it feels now.
+import { routinesOf } from '../shared/book.mjs';
 import { weekOf } from '../shared/calendar.mjs';
-import { STOP_RULE } from '../shared/exercises.mjs';
+import { EXERCISE, STOP_RULE } from '../shared/exercises.mjs';
 import { t } from '../shared/i18n.mjs';
 import { RED_FLAGS } from '../shared/plan.mjs';
 import { askYoutube, createPlayer, linkCard, TROUBLE } from '../web/js/player.js';
 import { clock, el } from '../web/js/lib.js';
 import { icon } from '../web/js/icons.js';
 import { markOf } from './art.mjs';
-import { beep } from './device.mjs';
+import { beep, ios } from './device.mjs';
 import { painScale } from './pain.mjs';
 import { planFor } from './plans.mjs';
 import { createRun, newRun, visitOf } from './run.mjs';
@@ -24,31 +25,36 @@ function ringSign() {
 export function mount(host, ctx, entry) {
   const { args } = entry, { notebook, tabs } = ctx; let run = null, part = '', free = () => {}, asleep = () => {}, live = null, alive = true;
   const put = (name, ...children) => { free(); free = () => {}; live = null; part = name; host.replaceChildren(el(`section.visit.visit-${name}`, {}, ...children)); host.scrollTop = 0; host.querySelector('h1[tabindex]')?.focus({ preventScroll: true }); ctx.awake(); };
-  const words = (title, text = '', id = undefined) => el('div.visit-words', {}, heading(title), text && el('p.sub', { text, id })), actions = (...list) => el('div.visit-actions', {}, ...list);
+  const words = (title, text = '', small = '') => el('div.visit-words', {}, heading(title), text && el('p.sub', { text }), small && el('p.sub.small', { text: small })), actions = (...list) => el('div.visit-actions', {}, ...list);
   const leave = () => tabs.back({ ask: false });
 
   /** The scale with its words. done(value) gets a number; other: a quiet second way out. */
-  function hurt(name, { title, text = '', label, done, other }) {
+  function hurt(name, { title, text = '', small = '', label, done, other }) {
     const node = el('div.pain-host'), ok = button(label, () => { if (scale.value === null) { scale.input.focus(); return; } done(scale.value); }, 'big main', { 'aria-disabled': 'true', 'aria-describedby': 'visit-word' });
     const scale = painScale(node, { label: title, id: 'visit-word', changed: () => ok.removeAttribute('aria-disabled') });
-    put(name, node, words(title, text), actions(ok, button(...other, 'bare')));
+    put(name, node, words(title, text, small), actions(ok, button(...other, 'bare')));
   }
 
   function before() {
-    const day = planFor(notebook, ctx.today(), args.routine ?? 'auto'); if (RESTS.includes(day.level)) return rest(day);
+    const day = planFor(notebook, ctx.today(), args.routine ?? 'auto'); if (RESTS.includes(day.level)) return rest(day); if (!(args.only ? [{ id: args.only }] : day.items).some((x) => EXERCISE[x.id])) return nothing();
     hurt('before', {
-      title: t`지금 얼마나 아파요?`, text: ctx.config.told ? '' : t(STOP_RULE), label: t`시작하기`, other: [t`나중에`, leave],
+      title: t`지금 얼마나 아파요?`, text: ctx.config.told ? '' : t(STOP_RULE), small: ios && !ctx.config.silent ? t`폰이 무음이면 신호음이 안 들려요.` : '', label: t`시작하기`, other: [t`나중에`, leave],
       done(value) {
-        ctx.set('told', true); const plan = args.only ? { ...planFor(notebook, ctx.today(), 'auto', value), items: [{ id: args.only }] } : planFor(notebook, ctx.today(), args.routine ?? 'auto', value);
+        ctx.set('told', true); if (ios) ctx.set('silent', true); if (ctx.run.close()) ctx.toast(t`지난번에 하던 운동을 기록해 뒀어요`); // the one put aside: there is room for one
+        const plan = args.only ? { ...planFor(notebook, ctx.today(), 'auto', value), items: [{ id: args.only }] } : planFor(notebook, ctx.today(), args.routine ?? 'auto', value);
         const s = newRun({ date: ctx.today(), plan: args.key ? { key: args.key, routine: args.routine } : null, before: value, items: RESTS.includes(plan.level) ? [] : plan.items });
-        if (RESTS.includes(plan.level) || !s.steps.length) { const doc = visitOf({ ...s, ended: true }); if (doc) notebook.visit(doc); return rest(plan); }
+        if (RESTS.includes(plan.level)) { const doc = visitOf({ ...s, ended: true }); if (doc) notebook.visit(doc); return rest(plan); } if (!s.steps.length) return nothing();
         begin(createRun(s));
       },
     });
   }
   function rest(day) {
     const canvas = el('canvas.visit-figure', { 'aria-hidden': 'true' }), figure = stage(canvas, { line: true });
-    put('rest', canvas, words(day.level === 'ask' ? t`먼저 의사에게 물어보세요` : t`오늘은 쉬어요`, t(day.why[0] ?? '')), actions(button(t`확인`, leave, 'big main'))); figure.show('breath_seated'); free = () => figure.free();
+    put('rest', canvas, words(day.level === 'ask' ? t`먼저 의사에게 물어보세요` : t`오늘은 쉬어요`, day.level === 'ask' ? t`맥에서 답하면 여기에도 운동이 나와요.` : t(day.why[0] ?? '오늘은 몸을 쉬게 해 주세요.')), actions(button(t`확인`, leave, 'big main'))); figure.show('breath_seated'); free = () => figure.free();
+  }
+  /** Nothing to begin with: it says so and leads to where movements come from. */
+  function nothing() {
+    const own = routinesOf(notebook.book).some((r) => r.id === args.routine); put('rest', words(own ? t`아직 넣은 동작이 없어요` : t`할 수 있는 동작이 없어요`, own ? '' : t`맥에서 빼 둔 동작을 다시 넣어 주세요.`), actions(own ? button(t`동작 넣기`, () => tabs.swap('routine', { id: args.routine }), 'big main') : null, button(t`돌아가기`, leave, own ? 'bare' : 'big main')));
   }
   function begin(next) { run = next; const { phase } = run.now; ctx.run.keep(run.now); if (phase === 'after') after(); else if (phase === 'done') done(); else move(args.resume); }
 
@@ -111,7 +117,7 @@ export function mount(host, ctx, entry) {
     }, 100);
     const away = () => { if (document.hidden) hold(); }; document.addEventListener('visibilitychange', away); addEventListener('pagehide', hold);
     free = () => { clearInterval(timer); document.removeEventListener('visibilitychange', away); removeEventListener('pagehide', hold); video?.player?.free(); video = null; figure.free(); };
-    live = { hold, get paused() { return paused; } }; paint();
+    live = { hold, get paused() { return paused; } }; ctx.awake(); paint(); // put() asked too early: only now it is known that a movement runs
   }
   asleep = () => part === 'move' && live && !live.paused;
 
@@ -142,6 +148,6 @@ export function mount(host, ctx, entry) {
       live.hold(); const x = await sheet({ title: t`여기서 끝낼까요?`, buttons: [[t`계속하기`, 'go', 'main'], [t`끝내기`, 'end', ''], [t`나중에 이어서 하기`, 'later', '']] });
       if (x === 'later') return true; if (x === 'end') { run.end(); if (run.now.phase === 'after') after(); else done(); } return false;
     },
-    free() { alive = false; if (run && part === 'move') ctx.run.keep(run.now); free(); },
+    free() { alive = false; if (part === 'move' && ctx.run.kept) ctx.run.keep(run.now); free(); },
   };
 }

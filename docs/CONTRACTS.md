@@ -174,7 +174,7 @@ video/<id>/<captureId>.webm
 reactions/<date>.json
 health.json
 deleted.json           {wipedAt, healthAt?, ids:[up to 1000]}
-phone/                 phone-identity.json (certificate and key), phone-devices.json ({id, name, lastSeen, hash})
+phone/                 phone-identity.json (certificate and key), phone-devices.json ({id, name, lastSeen, hash}), phone-removed.json ({id, hash} of the last 32 that were taken off)
 models/                state.json ({active, going, attempted, verified}), one folder per pack and runtime, runner.pid.json
 window.json            {width, height}
 update.json            {at, latest}: the last check for a new version

@@ -1,5 +1,5 @@
 // The movements: the app's own and the ones a person put in, one of them by itself, and choosing some for a routine.
-import { MOST, change, newMove } from '../shared/book.mjs';
+import { MOST, change, newMove, routinesOf } from '../shared/book.mjs';
 import { EXERCISE, EXERCISES, GEAR, PLACES } from '../shared/exercises.mjs';
 import { t } from '../shared/i18n.mjs';
 import { pageOf, readLink } from '../shared/source.mjs';
@@ -21,9 +21,9 @@ export function library(host, ctx, entry) {
   function paint() {
     const own = mine(ctx).filter((e) => !s.place || e.place === s.place), all = EXERCISES.filter((e) => !s.place || e.place === s.place), key = JSON.stringify([s.place, own.map((e) => [e.id, e.name, e.place])]); if (key === shown) return; shown = key;
     const open = (e) => () => tabs.open('move', { id: e.id });
-    repaint(host, el('section.library', {}, heading(t`운동`), chips(s, paint), own.length ? el('h2', { text: t`내가 넣은 운동` }) : null,
+    repaint(host, el('section.library', {}, heading(t`운동`), chips(s, paint), own.length ? el('h2', { text: t`내가 넣은 동작` }) : null,
       el('div.tiles', {}, el('button.tile.tile-add', { type: 'button', 'data-k': 'add', onclick: () => tabs.open('own', {}) }, el('span.tile-pic', {}, signs.plus()), el('strong', { text: t`내 영상 넣기` }), own.length ? null : el('small', { text: t`유튜브, 쇼츠, 릴스` })), own.map((e) => tile(pics, e, open(e))), own.length ? null : all.map((e) => tile(pics, e, open(e)))),
-      own.length ? [el('h2', { text: t`앱에 있는 운동` }), el('div.tiles', {}, all.map((e) => tile(pics, e, open(e))))] : null));
+      own.length ? [el('h2', { text: t`앱에 있는 동작` }), el('div.tiles', {}, all.map((e) => tile(pics, e, open(e))))] : null));
   }
   paint(); return { paint, free() { pics.free(); } };
 }
@@ -58,13 +58,13 @@ function show(host, ctx, e, { title = null } = {}) {
 export function move(host, ctx, entry) {
   const { id } = entry.args, { notebook, tabs } = ctx; let end = () => {}, shown = '';
   async function into() {
-    const { routines } = notebook.book, to = await sheet({ title: t`어느 루틴에 넣을까요?`, rows: [...routines.map((r) => ({ value: r.id, name: r.name, sub: t`동작 ${r.items.length}가지`, before: markOf(notebook.book, r.id) })), { value: 'new', name: t`새 루틴 만들기`, before: signs.plus() }] });
+    const routines = routinesOf(notebook.book), to = await sheet({ title: t`어느 루틴에 넣을까요?`, rows: [...routines.map((r) => ({ value: r.id, name: r.name, sub: t`동작 ${r.items.length}가지`, before: markOf(notebook.book, r.id) })), { value: 'new', name: t`새 루틴 만들기`, before: signs.plus() }] });
     if (to === 'new') { tabs.go('days'); tabs.open('routine', { id: 'new', add: id }); return; } const r = routines.find((x) => x.id === to); if (!r) return;
     toast(r.items.length < MOST.items && notebook.act({ do: 'routine', routine: { ...r, items: [...r.items, { id }] } }) ? t`${r.name}에 넣었어요` : t`${MOST.items}가지까지 넣을 수 있어요`);
   }
   async function remove(e) {
     const used = notebook.book.routines.filter((r) => r.items.some((x) => x.id === id)).length;
-    if (!(await sheet({ title: t`이 운동을 지울까요?`, text: [used ? t`루틴 ${used}개에서도 빠져요.` : '', e.source?.kind === 'file' ? t`맥에 넣은 영상도 지워져요.` : ''].filter(Boolean).join(' '), buttons: [[t`지우기`, true, 'main']] }))) return;
+    if (!(await sheet({ title: t`이 동작을 지울까요?`, text: [used ? t`루틴 ${used}개에서도 빠져요.` : '', e.source?.kind === 'file' ? t`맥에 넣은 영상도 지워져요.` : ''].filter(Boolean).join(' '), buttons: [[t`지우기`, true, 'main']] }))) return;
     notebook.act({ do: 'move-out', id }); void tabs.back();
   }
   function paint() {
@@ -85,7 +85,7 @@ export function own(host, ctx, entry) {
   const { args, state: s } = entry, { notebook, tabs } = ctx, old = notebook.book.moves.find((m) => m.id === args.id) ?? null; let end = () => {};
   if (!s.move) { s.move = old ? { ...old } : newMove({ source: args.link ? readLink(args.link) : null }); s.was = JSON.stringify(s.move); s.none = Boolean(old); }
   const m = s.move, keep = () => { if (!old) ctx.draft({ page: 'own', args: {}, state: s }); };
-  function take(text) { const source = readLink(text); if (!source) { toast(t`주소를 찾지 못했어요. 영상의 공유 단추에서 링크를 복사해 보세요.`); return; } m.source = source; keep(); paint(); host.querySelector('[data-k="name"]')?.focus({ preventScroll: true }); }
+  function take(text) { const source = readLink(text); if (!source) { toast(t`주소를 찾지 못했어요. 영상의 공유 버튼에서 링크를 복사해 보세요.`); return; } m.source = source; keep(); paint(); host.querySelector('[data-k="name"]')?.focus({ preventScroll: true }); }
   async function paste() { try { take(await navigator.clipboard.readText()); } catch { host.querySelector('[data-k="link"]')?.focus(); toast(t`칸을 길게 눌러 붙여넣어 주세요`); } }
   function save() {
     m.name = m.name.trim(); if (!m.name) { toast(t`이름을 적어 주세요`); host.querySelector('[data-k="name"]')?.focus(); return false; }
@@ -99,13 +99,13 @@ export function own(host, ctx, entry) {
         el('div.edit-end', {}, button([signs.link(), t`붙여넣기`], () => void paste(), 'big main'), button(t`영상 없이 만들기`, () => { s.none = true; paint(); }, 'bare')), el('p.sub', { text: t`폰에 있는 영상 파일은 맥에서 넣어 주세요.` })));
       return;
     }
-    const frame = el('div.move-show'), amount = el('div.amount'), name = el('input.field.name', { type: 'text', maxlength: MOST.name, value: m.name, placeholder: t`이름, 예: 어깨 돌리기`, 'aria-label': t`운동 이름`, 'data-k': 'name', autocomplete: 'off', enterkeyhint: 'done', oninput: (e) => { m.name = e.target.value; s.typed = true; keep(); }, onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) e.target.blur(); } });
+    const frame = el('div.move-show'), amount = el('div.amount'), name = el('input.field.name', { type: 'text', maxlength: MOST.name, value: m.name, placeholder: t`이름, 예: 어깨 돌리기`, 'aria-label': t`동작 이름`, 'data-k': 'name', autocomplete: 'off', enterkeyhint: 'done', oninput: (e) => { m.name = e.target.value; s.typed = true; keep(); }, onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) e.target.blur(); } });
     const does = (id, label) => el('button.chip', { type: 'button', 'data-k': id, 'aria-pressed': String(m.does === id), onclick: () => { m.does = id; keep(); much(); } }, label);
     /** Only this part is built anew: a video that starts again with every press would be in the way. */
     const much = () => repaint(amount, el('div.chips', { role: 'group', 'aria-label': t`양` }, does('time', t`시간으로`), does('count', t`횟수로`)), m.does === 'count' ? stepper({ label: t`횟수`, k: 'reps', value: () => m.reps, text: (n) => t`${n}번`, step: (by) => { m.reps = Math.max(1, Math.min(200, m.reps + by)); keep(); } })
       : stepper({ label: t`운동 시간`, k: 'sec', value: () => m.sec, text: (n) => t`${n}초`, step: (by) => { m.sec = Math.max(5, Math.min(900, m.sec + by * (m.sec + by > 60 ? 15 : 5))); keep(); } }));
-    much(); repaint(host, el('section.edit', {}, back, heading(old ? t`운동 고치기` : t`이름과 양을 정해 주세요`), m.source ? frame : null, name, amount,
-      old ? null : el('p.sub', { text: t`앱이 확인한 운동이 아니에요. 아프면 멈추세요.` }), el('div.edit-end', {}, button(t`저장`, () => { if (!save()) return; if (old) void tabs.back({ ask: false }); else tabs.swap('move', { id: m.id }); }, 'big main'))));
+    much(); repaint(host, el('section.edit', {}, back, heading(old ? t`동작 고치기` : t`이름과 양을 정해 주세요`), m.source ? frame : null, name, amount,
+      old ? null : el('p.sub', { text: t`앱이 확인한 동작이 아니에요. 아프면 멈추세요.` }), el('div.edit-end', {}, button(t`저장`, () => { if (!save()) return; if (old) void tabs.back({ ask: false }); else tabs.swap('move', { id: m.id }); }, 'big main'))));
     if (m.source) end = show(frame, ctx, { ...m, own: true }, { title: (x) => { if (s.typed || m.name) return; m.name = clean(x); name.value = m.name; keep(); } });
   }
   paint();

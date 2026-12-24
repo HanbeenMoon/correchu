@@ -966,7 +966,7 @@ export default {
   '{0}에 연결': 'Last connected {0}',
   '{0} 지우기': 'Forget {0}',
   '연결했던 폰': 'Phones you\'ve linked',
-  '지운 폰은 QR을 다시 찍어야 이어져요.': 'A phone you remove has to scan the code again.',
+  '지운 폰은 QR을 다시 찍어야 이어져요. 그 폰에 남은 기록도 지워져요.': 'A phone you remove has to scan the code again. The records left on it go too.',
   '새 버전이 있어요: {0}': 'New version available: {0}',
   '크게': 'Loud',
   '기록과 내 답을 모두 지우고 처음으로 돌아가요. 되돌릴 수 없어요. 지우려면 "{0}"라고 적어 주세요.': 'This deletes all records and all your answers and starts over. It can\'t be undone. To delete, type "{0}".',

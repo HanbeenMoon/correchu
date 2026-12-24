@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { randomBytes, X509Certificate } from 'node:crypto';
 import { createSocket } from 'node:dgram';
-import { mkdtemp, readFile, stat, unlink, rmdir } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
@@ -117,8 +117,7 @@ test('real UDP link authenticates, bounds input and keeps revocable devices', { 
   let link = await createLink({ dir, port: 0, computer: '우리 집', onMessage: m => events.push(m) });
   t.after(async () => {
     await link.close();
-    for (const name of ['phone-identity.json', 'phone-devices.json']) await unlink(join(dir, name)).catch(() => {});
-    await rmdir(dir);
+    await rm(dir, { recursive: true, force: true });
   });
   assert.equal(link.info().state, 'off');
   await link.on();
@@ -230,8 +229,11 @@ test('real UDP link authenticates, bounds input and keeps revocable devices', { 
     assert.equal(link.info().known.length, 1);
     assert.equal(link.send({ type: 'mode', mode: 'sensor' }), false);
     assert.equal((await until(() => known.messages.find(msg => msg.type === 'bye'))).reason, 'forgotten');
+    // A phone that was away meanwhile hears why, but only with its own key.
     const revoked = await open(st, signed);
-    assert.equal((await revoked.hello()).ok, false);
+    assert.deepEqual(await revoked.hello(), { ok: false, reason: 'forgotten' });
+    const guess = await open(st, signed);
+    assert.deepEqual(await guess.hello({ deviceId: authenticated.deviceId, token: randomBytes(24).toString('base64url') }), { ok: false, reason: 'auth' });
   });
   await t.test('rate-limits repeated bad hellos', async st => {
     // Restart clears the per-IP failure window and retains the other device.
@@ -241,7 +243,7 @@ test('real UDP link authenticates, bounds input and keeps revocable devices', { 
     for (let i = 0; i < 11; i++) {
       await st.test('hello ' + (i + 1), async attempt => {
         const other = await open(attempt, signed);
-        assert.deepEqual(await other.hello(), { ok: false, reason: i < 10 ? 'auth' : 'rate' });
+        assert.deepEqual(await other.hello(), { ok: false, reason: i < 10 ? 'forgotten' : 'rate' });
       });
     }
   });

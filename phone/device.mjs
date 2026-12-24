@@ -4,7 +4,12 @@ import { t } from '../shared/i18n.mjs';
 const agent = navigator.userAgent;
 export const ios = /iPhone|iPad|iPod/.test(agent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
 export const android = /Android/.test(agent);
-export const safari = ios && !/CriOS|FxiOS|EdgiOS/.test(agent) && Number(agent.match(/Version\/(\d+)/)?.[1] ?? 27);
+/** Every browser of an iPhone can put a page on the home screen, each from a menu of its own. */
+export const browser = ios ? { CriOS: 'Chrome', FxiOS: 'Firefox', EdgiOS: 'Edge' }[agent.match(/CriOS|FxiOS|EdgiOS/)?.[0]] ?? 'Safari' : '';
+const system = agent.match(/ OS (\d+)_(\d+)/);
+/** The other browsers can since iOS 16.4. An iPad does not say which it has. */
+export const canAdd = ios && (browser === 'Safari' || !system || Number(system[1]) * 100 + Number(system[2]) >= 1604);
+export const safari = ios && browser === 'Safari' && Number(agent.match(/Version\/(\d+)/)?.[1] ?? 27);
 export const standalone = () => Boolean(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
 
 let audio = null;
@@ -60,8 +65,8 @@ export function wakeful(wants, changed) {
 export function wayOut(what) {
   const camera = what === 'camera';
   if (ios && standalone()) return t`앱을 완전히 닫았다 다시 열면 또 물어봐요.`;
-  if (ios) return camera ? t`아이폰 설정 > 앱 > Safari > 카메라에서 허용하세요.` : t`이 페이지를 닫았다 다시 열면 또 물어봐요.`;
+  if (ios) return camera ? t`아이폰 설정 > 앱 > ${browser} > 카메라에서 허용하세요.` : t`이 페이지를 닫았다 다시 열면 또 물어봐요.`;
   if (!android) return t`브라우저 설정에서 허용하세요.`;
   if (!camera) return t`크롬 설정 > 사이트 설정 > 동작 센서에서 켜세요.`;
-  return standalone() ? t`앱 아이콘을 길게 눌러 앱 정보 > 권한에서 켜세요.` : t`주소 옆 단추 > 권한에서 카메라를 켜세요.`;
+  return standalone() ? t`앱 아이콘을 길게 눌러 앱 정보 > 권한에서 켜세요.` : t`주소 옆 버튼 > 권한에서 카메라를 켜세요.`;
 }
