@@ -21,7 +21,7 @@ function advice(missing) {
 }
 const round = (value, scale) => Math.round(value * scale) / scale;
 
-export function createCamera({ enqueue, changed, resumed }) {
+export function createCamera({ enqueue, changed }) {
   const video = document.querySelector('#video');
   const preview = document.querySelector('#preview');
   const canvas = document.querySelector('#skeleton');
@@ -45,7 +45,7 @@ export function createCamera({ enqueue, changed, resumed }) {
   let record = false;
   let fpsLimit = 15;
   let fps = 0;
-  let error = null;
+  let error = null, refused = false;
   let status = { text: '', tone: '' };
   let next = '', same = 0;
 
@@ -212,7 +212,12 @@ export function createCamera({ enqueue, changed, resumed }) {
     changed();
   }
 
-  async function open({ restore = false } = {}) {
+  /** The phone took the camera away, by a call or in the background. Asking again takes a tap: an iPhone would put its question over whatever is on the screen. */
+  function gone() {
+    fail(t`카메라가 꺼졌어요`);
+  }
+
+  async function open() {
     if (document.hidden || pending) return;
     if (!isSecureContext || !navigator.mediaDevices?.getUserMedia) {
       fail(t`맥 화면의 QR을 다시 찍으세요.`);
@@ -223,6 +228,7 @@ export function createCamera({ enqueue, changed, resumed }) {
     pending = true;
     wantsCamera = true;
     error = null;
+    refused = false;
     start.disabled = true;
     flip.disabled = true;
     statusText(t`카메라를 켜고 있어요`);
@@ -240,10 +246,7 @@ export function createCamera({ enqueue, changed, resumed }) {
       const reportedFacing = track.getSettings().facingMode;
       actualFacing = ['environment', 'user'].includes(reportedFacing) ? reportedFacing : facing;
       track.addEventListener('ended', () => {
-        if (id === generation && !document.hidden) {
-          releaseTrack();
-          void open({ restore: true });
-        }
+        if (id === generation && !document.hidden) gone();
       }, { once: true });
       video.srcObject = stream;
       preview.dataset.facing = actualFacing;
@@ -264,13 +267,13 @@ export function createCamera({ enqueue, changed, resumed }) {
       start.hidden = true;
       flip.hidden = false;
       flip.disabled = false;
-      if (restore) resumed(t`카메라를 다시 켰어요.`);
       changed();
       schedule(id);
     } catch (err) {
       if (id !== generation) return;
       if (preview.hidden) {
-        fail(err.name === 'NotAllowedError'
+        refused = err.name === 'NotAllowedError';
+        fail(refused
           ? t`카메라를 허용해 주세요.`
           : t`카메라를 쓰는 다른 앱을 닫으세요.`);
       } else fail(t`자세를 읽지 못했어요.`, true);
@@ -287,6 +290,7 @@ export function createCamera({ enqueue, changed, resumed }) {
 
   return {
     open,
+    get refused() { return refused; },
     get running() { return !preview.hidden; },
     get status() { return status; },
     leave() {
@@ -296,6 +300,7 @@ export function createCamera({ enqueue, changed, resumed }) {
       detector?.close();
       detector = undefined;
       error = null;
+      refused = false;
       start.hidden = false;
       start.disabled = false;
       start.textContent = t`카메라 켜기`;
@@ -304,8 +309,12 @@ export function createCamera({ enqueue, changed, resumed }) {
     },
     resume() {
       if (!wantsCamera) return;
-      if (!stream?.getVideoTracks().some(track => track.readyState === 'live')) void open({ restore: true });
-      else if (video.paused) void video.play().catch(() => open({ restore: true }));
+      if (pending) return;
+      if (!stream?.getVideoTracks().some(track => track.readyState === 'live')) { gone(); return; }
+      video.srcObject = null; // an iPhone may show black after a lock although the camera runs: taking the picture anew helps
+      video.srcObject = stream;
+      void video.play().catch(gone);
+      if (detector && !pending) { if (frameId !== undefined) (frameCallback ? video.cancelVideoFrameCallback(frameId) : cancelAnimationFrame(frameId)); schedule(generation); }
     },
     record(on, requestedFps) {
       record = on;

@@ -81,7 +81,11 @@ const front = async ({ page, look }) => {
 
 /** Everything a phone goes through: no code yet, the first connection, its three jobs, a reload, and a Mac that was away. */
 const phone = async ({ page, look, screen }) => {
+  const mac = () => page.locator('[data-tab=mac]').tap();
   await page.goto(home + 'phone/');
+  await page.waitForSelector('#page h1');
+  await look('today'); // without a Mac it is an app of its own
+  await mac();
   await screen('scan');
   await look('scan');
   await page.goto('about:blank');
@@ -121,6 +125,7 @@ const phone = async ({ page, look, screen }) => {
   await look('sensor');
   await page.reload();
   await screen('remote', 'sensor');
+  await mac();
   await link.off();
   await screen('trouble');
   await look('trouble');

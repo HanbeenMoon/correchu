@@ -8,6 +8,11 @@ import { setTimeout as wait } from 'node:timers/promises';
 import files from '../../phone/files.mjs';
 import qrcode from '../../vendor/qrcode/qrcode.mjs';
 import { createLink } from '../../server/phone/link.mjs';
+import { createSync } from '../../server/phone/sync.mjs';
+import { change, emptyBook, newMove } from '../../shared/book.mjs';
+import { addDays } from '../../shared/days.mjs';
+import { phoneScenes } from './phone.scenes.mjs';
+import { playVideos } from './videos.mjs';
 
 const wsl = process.platform === 'linux' && process.getuid && await readFile('/proc/version', 'utf8').then(s => /microsoft/i.test(s));
 const scratch = await mkdtemp(join(tmpdir(), 'phone-browser-'));
@@ -57,7 +62,7 @@ const server = createServer(async (request, response) => {
     const path = new URL(request.url, 'http://localhost').pathname;
     requests.push(request.url);
     // Each prefix is a phone of its own: the page keeps its key under its own path.
-    const file = path.replace(/^\/(?:nested|android|stranger)\//, '').replace(/^phone\/$/, 'phone/index.html');
+    const file = path.replace(/^\/\w+\/(?=(?:phone|web|shared|vendor)\/)/, '').replace(/^phone\/$/, 'phone/index.html');
     if (!realModel && (file === 'vendor/mediapipe/vision_bundle.mjs' || path === '/__phone-test/body.mjs')) {
       response.writeHead(200, { 'Content-Type': 'text/javascript' }).end(file === 'vendor/mediapipe/vision_bundle.mjs' ? simulatedVision : fixture);
       return;
@@ -67,11 +72,22 @@ const server = createServer(async (request, response) => {
     response.writeHead(200, { 'Content-Type': mime[extname(file)] ?? 'application/octet-stream' }).end(contents);
   } catch { response.writeHead(404).end(); }
 });
+// The Mac's own half: what it would keep, in memory, and the real hand-over to the phone.
+const mac = { book: emptyBook(), sessions: [], config: {} };
+const store = {
+  config: async () => mac.config, book: async () => mac.book, list: async name => ({ documents: name === 'sessions' ? mac.sessions : [] }), wipedSince: () => false,
+  put: async (name, id, doc) => { mac.sessions = [...mac.sessions.filter(s => s.id !== id), doc]; },
+};
+const changeBook = async acts => { for (const act of acts) { const next = change(mac.book, act); if (!next) throw Object.assign(new Error('no'), { status: 400 }); mac.book = next; } sync.changed(); };
+let sync = null;
 const link = await createLink({ dir: scratch, port: 0, computer: '우리 집', onMessage: message => {
+  if (sync?.types.includes(message.type)) { void sync.handle(message); return; }
   messages.push(message);
   if (message.type === 'remote' && message.id) link.send({ type: 'ack', id: message.id, ok: true });
 } });
+sync = createSync({ store, changeBook, send: link.send, home: link.home, connected: () => link.info().state === 'connected', pause: 50 });
 let chrome;
+const only = process.argv.slice(2), wanted = name => !only.length || only.includes(name);
 try {
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -93,7 +109,7 @@ try {
   const android = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36';
   let count = 0;
   /** One phone with its page. ios: an iPhone as far as the page can tell, otherwise an Android phone. */
-  async function phone({ ios }) {
+  async function phone({ ios, lang = 'ko' }) {
     const page = await chrome.newPage(null, { mobile: true, w: 390, h: 844 });
     if (process.env.SCALE) await page.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: Number(process.env.SCALE), mobile: true });
     // The shared driver's timeout includes location.href, which is a credential here.
@@ -106,16 +122,23 @@ try {
       throw new Error('Timed out waiting for ' + label + ' on the screen ' + await page.eval(`document.querySelector('#app')?.dataset.screen`));
     };
     if (!ios) await page.send('Network.setUserAgentOverride', { userAgent: android, platform: 'Linux armv8l' });
-    await page.send('Emulation.setLocaleOverride', { locale: 'ko_KR' });
+    await page.send('Emulation.setLocaleOverride', { locale: lang === 'ko' ? 'ko_KR' : 'en_US' });
     await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `
-      Object.defineProperty(navigator, 'language', { value: 'ko-KR' });
+      Object.defineProperty(navigator, 'language', { value: '${lang === 'ko' ? 'ko-KR' : 'en-US'}' });
       ${ios ? `Object.defineProperty(navigator, 'platform', { value: 'MacIntel' });
       Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 });` : ''}
       globalThis.__offers = 0;
+      // What the phone does when somebody looks at another app: the page is hidden and an iPhone ends the connection without a word.
+      let hidden = false; const lines = []; Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+      globalThis.hidePage = on => { hidden = on; document.dispatchEvent(new Event('visibilitychange')); }; // From now on nothing gets through in either direction, and the channels still say that they are open.
+      globalThis.killLines = () => { for (const channel of lines.splice(0)) { channel.onmessage = channel.onclose = null; channel.send = () => {}; } };
+      const createChannel = RTCPeerConnection.prototype.createDataChannel; RTCPeerConnection.prototype.createDataChannel = function (...args) { const channel = createChannel.apply(this, args); lines.push(channel); return channel; };
       // Android's offer to install comes whenever the browser likes and would cover the screen under test; the iPhone's guide is walked through above.
       addEventListener('beforeinstallprompt', event => { event.preventDefault(); event.stopImmediatePropagation(); }, true);
+    const denied = () => Promise.reject(new DOMException('no', 'NotAllowedError')); // the refusal of an iPhone
     const realCamera = navigator.mediaDevices?.getUserMedia.bind(navigator.mediaDevices); // about:blank has none
     if (realCamera) navigator.mediaDevices.getUserMedia = constraints => {
+      if (globalThis.__deny) return denied();
       if (document.querySelector('#scan-frame')?.hidden !== false) return realCamera(constraints);
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = 600;
@@ -145,26 +168,40 @@ try {
       `document.querySelector('#app')?.dataset.screen === ${JSON.stringify(name)}`, { timeout, label: name });
     const click = selector => page.eval(`document.querySelector(${JSON.stringify(selector)}).click()`);
     const clickText = label => page.eval(`[...document.querySelectorAll('button')].find(b => b.offsetHeight && b.textContent === ${JSON.stringify(label)}).click()`);
-    async function shot(name) {
-      for (const color of ['light', 'dark']) {
+    /** Both sizes, light and dark. Nothing may be cut off, stand over something else or lie below the screen where nobody can scroll to it. */
+    async function shot(name, { sizes = [[390, 844], [360, 640]] } = {}) {
+      for (const [w, h] of sizes) for (const color of ['light', 'dark']) {
+        await page.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: Number(process.env.SCALE ?? 1), mobile: true });
         await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: color }] });
-        await page.eval('document.fonts.ready.then(() => new Promise(resolve => requestAnimationFrame(() => resolve(true))))');
+        await page.eval('document.fonts.ready.then(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))))');
         await page.eval(`Promise.all(document.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))).then(() => true)`);
-        const layout = await page.eval(`({
-          wide: document.documentElement.scrollWidth > innerWidth,
-          below: [...document.querySelectorAll('button')].filter(button => button.offsetHeight &&
-            button.getBoundingClientRect().bottom > innerHeight + 1).map(button => button.textContent)
-        })`);
-        assert.deepEqual(layout, { wide: false, below: [] }, name + ' ' + color);
-        if (shotDir) { await page.screenshot(join(shotDir, name + '-' + color + '.png')); count++; }
+        await wait(180); // the figures are drawn again in the new size
+        const layout = await page.eval(`(() => {
+          const at = x => x.getBoundingClientRect(), page_ = document.querySelector('#page'), scrolls = x => page_.contains(x) && page_.scrollHeight > page_.clientHeight + 1, all = [...document.querySelectorAll('button, input, h1, h2, p, strong, small, output')].filter(x => x.offsetHeight && !x.closest('.strip, .library .chips, .visit-video, .frame'));
+          const words = x => (x.getAttribute('aria-label') || x.textContent).slice(0, 40);
+          return {
+            wide: document.documentElement.scrollWidth > innerWidth || page_.scrollWidth > page_.clientWidth,
+            beside: all.filter(x => at(x).left < -1 || at(x).right > innerWidth + 1).map(words),
+            below: all.filter(x => x.matches('button') && !scrolls(x) && !x.closest('dialog') && at(x).bottom > innerHeight + 1).map(words),
+            cut: all.filter(x => x.matches('button, strong, h1, p') && x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline').map(words),
+            small: all.filter(x => x.matches('button') && Math.min(at(x).width, at(x).height) < 40).map(words),
+            over: all.filter(x => x.matches('h1, p, .btn')).flatMap((x, i, list) => list.slice(i + 1).filter(y => !x.contains(y) && !y.contains(x) && !x.closest('.stick, dialog') && !y.closest('.stick, dialog') && at(x).right > at(y).left + 1 && at(y).right > at(x).left + 1 && at(x).bottom > at(y).top + 1 && at(y).bottom > at(x).top + 1).map(y => words(x) + ' / ' + words(y))),
+          };
+        })()`);
+        if (shotDir) { await page.screenshot(join(shotDir, [name, lang, w, color].join('-') + '.png')); count++; }
+        assert.deepEqual(layout, { wide: false, beside: [], below: [], cut: [], small: [], over: [] }, [name, lang, w, color].join(' '));
       }
+      await page.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: Number(process.env.SCALE ?? 1), mobile: true });
     }
+    const tab = name => page.eval(`document.querySelector('[data-tab="${name}"]').click()`);
+    const see = (text, options) => page.waitFor(`document.body.innerText.includes(${JSON.stringify(text)})`, { label: 'the words ' + text, timeout: 15_000, ...options });
 
-    return { page, screen, click, clickText, shot, open: async url => { await page.goto('about:blank'); await page.goto(url); } };
+    return { page, screen, click, clickText, shot, tab, see, open: async url => { await page.goto('about:blank'); await page.goto(url); } };
   }
 
+  if (wanted('link')) {
   const iphone = await phone({ ios: true });
-  const { page, screen, click, clickText, shot } = iphone;
+  const { page, screen, click, clickText, shot, tab } = iphone;
   const renderer = await page.eval(`(() => {
     const gl = document.createElement('canvas').getContext('webgl2');
     const ext = gl?.getExtension('WEBGL_debug_renderer_info');
@@ -174,6 +211,8 @@ try {
   assert.ok(renderer && !/SwiftShader|llvmpipe/i.test(renderer), 'GPU rendering required');
 
   await page.goto(home);
+  await page.waitFor(`document.querySelector('[data-tab="mac"]')`);
+  await tab('mac');
   await screen('scan');
   await shot('scan');
   await clickText('카메라 켜기');
@@ -288,15 +327,18 @@ try {
   const first = link.info().device;
   await page.send('Page.reload');
   await screen('remote');
+  assert.equal(await page.eval(`document.querySelector('#page').dataset.page`), 'today', 'it opens on the day, the Mac comes by itself');
   assert.equal(link.info().device.id, first.id);
   assert.equal(link.info().known.length, 1);
   assert.equal(await page.eval('location.href'), durable);
   await page.waitFor('navigator.serviceWorker.controller !== null', { timeout: 20_000, label: 'offline cache ready' });
   await page.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
   await page.send('Page.reload');
-  await page.waitFor(`document.querySelector('#title')?.textContent.length > 0`, { label: 'offline reload' });
+  await page.waitFor(`document.querySelector('#page h1')?.textContent.length > 0`, { label: 'offline reload' });
+  await tab('mac');
   await page.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
   await screen('remote');
+  await tab('mac');
   await link.forget();
   await screen('trouble');
   await shot('trouble');
@@ -377,7 +419,22 @@ try {
     assert.deepEqual(each.requests.filter(request => /^https?:/.test(request.url) && !request.url.startsWith(base + '/')), []);
     assert.deepEqual(each.errors, []);
   }
-  console.log('Phone browser passed at 390×844 with Korean UI, ' + sample + ' over UDP and ' + count + ' screenshots');
+  }
+  for (const [name, scene] of Object.entries(phoneScenes)) if (wanted(name)) {
+    mac.book = emptyBook(); mac.sessions = []; mac.config = {}; await link.forget();
+    const used = [], began = performance.now();
+    const own = async options => { const x = await phone({ ios: true, ...options }); used.push(x); x.home = base + '/' + name + used.length + '/phone/'; return x; };
+    try { await scene({ phone: own, link, mac, sync, changeBook, codeNow, wait, assert, playVideos, addDays, newMove }); } catch (error) {
+      if (shotDir) await used.at(-1)?.page.screenshot(join(shotDir, 'failed-' + name + '.png')).catch(() => {});
+      throw new Error(name + ': ' + error.message + ' ' + JSON.stringify(used.map(x => x.page.errors)), { cause: error });
+    }
+    for (const { page } of used) {
+      assert.deepEqual(page.errors, [], name); assert.deepEqual(page.requests.filter(r => /^https?:/.test(r.url) && !r.url.startsWith(base + '/') && !r.url.startsWith('https://www.youtube-nocookie.com/embed/')).map(r => r.url), [], name);
+      await page.close();
+    }
+    console.log('ok', name, Math.round(performance.now() - began) + ' ms');
+  }
+  console.log('Phone browser passed with ' + count + ' screenshots');
 } finally {
   await chrome?.close();
   await link.close();

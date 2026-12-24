@@ -35,13 +35,13 @@ export function scanner(video, found, failed) {
             const result = globalThis.jsQR(context.getImageData(0, 0, width, height).data, width, height, { inversionAttempts: 'dontInvert' });
             const pairing = scannedPairing(result?.data, new URL(location.href));
             if (pairing) { stop(); found(pairing); return; }
-          } catch { stop(); failed(); return; }
+          } catch { stop(); failed(false); return; }
         }
         timer = setTimeout(read, 180);
       }
       read();
-    } catch {
-      if (id === generation) { stop(); failed(); }
+    } catch (error) {
+      if (id === generation) { stop(); failed(error.name === 'NotAllowedError'); }
     }
   }
   return { start, stop };

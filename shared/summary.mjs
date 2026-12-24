@@ -38,7 +38,7 @@ export function phoneVisit(v, version = '') {
     schema: 1, id: v.id, kind: 'free', date: v.date, startedAt: v.startedAt, endedAt: v.endedAt, tz: v.tz ?? '', ...(v.plan ? { plan: { key: v.plan.key, routine: v.plan.routine } } : {}),
     app: { version, on: 'phone' }, env: { place: '' }, scores: { pre: num(v.before, 0, 10) ? { pain: v.before, places: [] } : {}, post: num(v.after, 0, 10) ? { pain: v.after, places: [] } : {} }, captures: [],
     exercises: v.moves.map((m, i) => ({ id: `e${String(i + 1).padStart(2, '0')}`, exerciseId: m.id, ...(m.name ? { name: m.name } : {}), side: m.side, startedAt: v.startedAt, durationMs: m.ms, sets: m.sets, reps: m.reps, tracked: false, inBandPct: null, cues: [], holds: [], cut: 0, rules: [], pain: m.pain ?? null, stopped: m.stopped, reason: m.reason ?? '', series: false })),
-    events: [...v.moves.filter((m) => num(m.pain, 0, 10)).map((m) => ({ t: v.endedAt, type: 'pain', detail: m.pain })), ...(v.ended ? [{ t: v.endedAt, type: 'stop', detail: '' }] : [])], notes: '',
+    events: [...v.moves.filter((m) => num(m.pain, 0, 10)).map((m) => ({ t: v.endedAt, type: 'pain', detail: m.pain })), ...v.moves.filter((m) => /^redflag:/.test(m.reason ?? '')).flatMap((m) => m.reason.slice(8).split(',')).map((id) => ({ t: v.endedAt, type: 'redflag', detail: id })), ...(v.ended ? [{ t: v.endedAt, type: 'stop', detail: '' }] : [])], notes: '',
   };
   return { ...doc, summary: buildSummary(doc) };
 }

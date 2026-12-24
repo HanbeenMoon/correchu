@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { gzipSync } from 'node:zlib';
 import { addDays } from '../../shared/days.mjs';
-import { askFirst } from '../../shared/plan.mjs';
+import { EXERCISES, suits } from '../../shared/exercises.mjs';
+import { DEFAULT_GEAR, DEFAULT_LENGTH, askFirst } from '../../shared/plan.mjs';
 import { checkPhoneVisit, phoneVisit } from '../../shared/summary.mjs';
 import { todaysPlan } from '../../shared/today.mjs';
 import { version } from '../config.mjs';
@@ -12,13 +13,15 @@ const localDate = (ms = Date.now()) => { const d = new Date(ms); return new Date
 
 /**
  * What the phone keeps, so that it is of use without the Mac: the person's own book, which days had a visit and with which movements, and what the app would
- * choose for today and the next two days. Never what was measured, what hurt, or an answer about the body.
+ * choose for today and the next two days, and from which movements (`can`), so that a phone away for longer stays within them. Never what was measured,
+ * what hurt, or an answer about the body.
  */
 export async function phoneNews(store, today = localDate()) {
   const [config, book, sessions, reactions] = await Promise.all([store.config(), store.book(), store.list('sessions'), store.list('reactions')]);
+  const off = config.exercisesOff ?? [], has = config.gear ?? DEFAULT_GEAR, can = EXERCISES.filter(e => !off.includes(e.id) && suits(e, config.safety?.flags) && e.level <= (config.level ?? 1) && e.gear.every(g => has.includes(g))).map(e => e.id);
   const from = addDays(today, -daysBack), first = askFirst(config);
   return {
-    v: 1, today, nick: typeof config.nick === 'string' ? config.nick.slice(0, 40) : '', book,
+    v: 1, today, nick: typeof config.nick === 'string' ? config.nick.slice(0, 40) : '', book, can, length: Number(config.length ?? DEFAULT_LENGTH),
     visits: sessions.documents.filter(s => s.date >= from).map(({ id, date, kind, startedAt, endedAt, plan, summary }) => ({
       id, date, kind, startedAt, endedAt, ...(plan ? { plan } : {}),
       summary: { ...(summary?.ended ? { ended: true } : {}), exercises: (summary?.exercises ?? []).map(({ exerciseId, name, durationMs, stopped }) => ({ exerciseId, ...(name ? { name } : {}), durationMs, ...(stopped ? { stopped } : {}) })) },

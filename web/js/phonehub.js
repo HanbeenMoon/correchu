@@ -4,7 +4,7 @@ import { bendAngle, sideTilt, unwrapDeg, yawRight } from '../../shared/sensor.mj
 
 export function createPhoneHub() {
   const listeners = new Set(), actions = new Set(), poses = new Set();
-  const state = { connected: false, device: null, mode: null, battery: null, error: null, unc: null, caps: null, lastOrient: 0 };
+  const state = { connected: false, device: null, mode: null, battery: null, error: null, unc: null, caps: null, page: null, lastOrient: 0 };
   let close = null, deviceId = null, since = null, rows = [], recording = false, live = null, wanted = null, shown = null; // the last camera or sensor order and the last words, given again when the phone comes back
   let borrowed = null; // what the phone was doing before a movement needed its sensor
   const emit = () => { for (const fn of listeners) fn(state); };
@@ -14,14 +14,14 @@ export function createPhoneHub() {
       const connected = m.state ? m.state === 'connected' : m.connected;
       const device = m.device;
       if (!connected || device?.id !== deviceId || device?.since !== since) {
-        Object.assign(state, { error: null, caps: null, battery: null, unc: null, lastOrient: 0 });
+        Object.assign(state, { error: null, caps: null, page: null, battery: null, unc: null, lastOrient: 0 });
       }
       deviceId = device?.id;
       since = device?.since;
       Object.assign(state, { connected, device: device?.name ?? device ?? null, mode: m.mode });
       emit();
     }
-    else if (m.type === 'hello') { state.caps = m.caps; state.mode = m.mode; emit(); if (wanted) void cmd(wanted); if (shown) void cmd(shown); }
+    else if (m.type === 'hello') { state.caps = m.caps; state.page = m.page ?? 2; state.mode = m.mode; emit(); if (wanted) void cmd(wanted); if (shown) void cmd(shown); }
     else if (m.type === 'mode') { state.mode = m.mode; emit(); }
     else if (m.type === 'sync') { state.unc = m.unc; emit(); }
     else if (m.type === 'state') { state.battery = m.battery; state.error = m.error; emit(); }
