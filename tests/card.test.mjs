@@ -46,14 +46,14 @@ test('pain, feelings, warning signs and notes never reach a card, whatever is sw
 test('the title says only what is true', () => {
   const plan = { key: `p_1|${today}`, routine: 'r_1', of: 2 }, title = (v) => knownOfVisit({ visit: v, book: book(), today }).title;
   assert.equal(title(visit(today, { plan })), '오늘 루틴을 마쳤어요'); assert.equal(title(visit(day(-1), { plan })), '루틴을 마쳤어요');
-  assert.equal(title(visit(today, { plan: { ...plan, of: 3 } })), '오늘 운동했어요'); assert.equal(title(visit(today, { plan, summary: { ended: true } })), '오늘 운동했어요'); assert.equal(title(visit(day(-3))), '운동했어요');
+  assert.equal(title(visit(today, { plan: { ...plan, of: 3 } })), '오늘 운동을 했어요'); assert.equal(title(visit(today, { plan, summary: { ended: true } })), '오늘 운동을 했어요'); assert.equal(title(visit(day(-3))), '운동을 했어요');
 });
 
 test('a long list of movements ends with how many more there were, and an own movement is drawn as somebody at its place', () => {
   const ids = ['bird_dog', 'neck_turn', 'trunk_turn', 'one_leg', 'box_squat', 'open_book', 'dead_bug', 'glute_bridge']; useMoves([newMove({ id: 'my_1', name: '비밀 영상', place: 'sit', does: 'time', sec: 30 })]);
   const known = knownOfVisit({ visit: visit(today, { moves: [did('my_1', { name: '비밀 영상' }), ...ids] }), book: book(), today }), card = cardOf(known, ['moves']);
   assert.equal(card.list.length, 6); assert.equal(card.list.at(-1), '외 4가지'); assert.equal(card.move, 'place:sit'); assert.equal(cardOf(known, []).move, 'place:sit'); assert.equal(cardOf(known, [], { figure: 1 }).move, 'bird_dog'); assert.doesNotMatch(JSON.stringify(cardOf(known, [])), /비밀/);
-  const gone = knownOfVisit({ visit: visit(today, { moves: [did('my_gone', { name: '지운 영상' })] }), book: book(), today }); assert.deepEqual(gone.names, ['지운 영상']); assert.equal(cardOf(gone, []).move, 'tall_stand');
+  const gone = knownOfVisit({ visit: visit(today, { moves: [did('my_gone', { name: '지운 영상' })] }), book: book(), today }); assert.deepEqual(gone.names, ['지운 영상']); assert.equal(cardOf(gone, []).move, null);
 });
 
 test('days in a row: with a repeat they are the days something was planned for, and a day off is no gap', () => {
@@ -76,11 +76,11 @@ test('days in a row without a repeat are days one after the other', () => {
 
 test('the month shows what was done and nothing about the other days', () => {
   const plan = { key: `p_1|${day(-1)}`, routine: 'r_1' }, b = book({ rules: [rule({ start: day(-2) })] }), known = knownOfMonth({ book: b, sessions: [visit(day(-1), { plan }), visit(day(-10))], date: today, today, nick: '비밀 하늘' }), card = cardOf(known, ['streak']);
-  assert.equal(known.count, 2); assert.equal(card.month.days.length, 31); assert.equal(card.month.blanks, 2); assert.deepEqual(card.month.weekdays, ['일', '월', '화', '수', '목', '금', '토']);
+  assert.equal(known.count, 2); assert.equal(card.title, '12월에 2일 했어요'); assert.equal(card.month.days.length, 31); assert.equal(card.month.blanks, 2);
   assert.deepEqual(card.month.days[22], { n: 23, done: true, color: 3, move: 'bird_dog' }); assert.deepEqual(card.month.days[13], { n: 14, done: true, color: null, move: 'bird_dog' });
   for (const d of [21, 23, 24, 30]) assert.deepEqual(card.month.days[d], { n: d + 1, done: false }, 'missed, still open and later look the same'); // the 22nd was planned and missed
   assert.equal(card.streak, null, 'one day is no row'); assert.doesNotMatch(JSON.stringify(card), /비밀|missed|open|later/); assert.deepEqual(cardOf(known, ['routine']).facts, ['비밀 루틴']);
-  assert.equal(knownOfMonth({ book: b, sessions: [], date: '2026-11-05', today }).streak.n, 0); assert.equal(knownOfMonth({ book: b, sessions: [], date: '2025-11-05', today }).title, '2025년 11월');
+  assert.equal(knownOfMonth({ book: b, sessions: [], date: '2026-11-05', today }).streak.n, 0); assert.equal(knownOfMonth({ book: b, sessions: [], date: '2025-11-05', today }).title, '2025년 11월에 0일 했어요');
 });
 
 test('a measurement shows its values only when asked, and the beginning only when the difference is more than the error', () => {
@@ -88,7 +88,7 @@ test('a measurement shows its values only when asked, and the beginning only whe
   const known = (list) => knownOfMeasure({ sessions: list, visit: list.at(-1), today, place: '비밀 거실', nick: '비밀 하늘' }), still = known([stood(-4, 2), stood(-3, 2.1), stood(-2, 1.9), stood(-1, 2), stood(0, 2.1)]), far = known([stood(-4, 9), stood(-3, 9.1), stood(-2, 8.9), stood(-1, 2), stood(0, 1)]);
   const first = partsOf(still).filter((p) => p.on).map((p) => p.id), card = cardOf(still, first); assert.deepEqual(first, ['count']); assert.deepEqual([card.facts, card.values, card.note], [['5번째 기록'], [], null]); assert.doesNotMatch(JSON.stringify(card), /cm|비밀|12월/);
   assert.deepEqual(cardOf(still, ['values']).values.map((v) => [v.name, v.now, v.first]), [['머리', '2.1cm', null], ['어깨', '2.1cm', null], ['골반', '2.1cm', null]]); assert.match(cardOf(still, ['values']).note, /의료 진단이 아니에요/);
-  assert.deepEqual(cardOf(far, ['values']).values.at(-1), { name: '골반', now: '1.0cm', first: '9.0cm' }); assert.equal(known([stood(-1, 9), stood(0, 1)]).values[0].first, null, 'two days are too few to say so');
+  assert.deepEqual(cardOf(far, ['values']).values.at(-1), { part: 'hips', name: '골반', now: '1.0cm', first: '처음 9.0cm' }); assert.equal(known([stood(-1, 9), stood(0, 1)]).values[0].first, null, 'two days are too few to say so');
   assert.equal(known([stood(0, 3, 'low')]).values.length, 0); assert.equal(knownOfMeasure({ sessions: [visit(today)], visit: visit(today), today }), null);
 });
 

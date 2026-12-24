@@ -1,7 +1,7 @@
 // What stands on a card that somebody shares. Whatever the person has not switched on is absent from the card: the picture is drawn from what `cardOf`
 // returns, and that holds nothing else. Pain, how a visit felt, places to take care of, warning signs, notes and health data are never offered.
 import { BRAND, cardHandle } from './brand.mjs';
-import { dayOf, monthPage, weekday } from './calendar.mjs';
+import { dayOf, monthPage } from './calendar.mjs';
 import { addDays } from './days.mjs';
 import { EXERCISE } from './exercises.mjs';
 import { getLang, t } from './i18n.mjs';
@@ -35,22 +35,22 @@ export function knownOfVisit({ visit, book, today, place = '', nick = '' }) {
   const list = movesOf(visit), routine = book.routines.find((r) => r.id === visit.plan?.routine) ?? null, of = visit.plan?.of ?? new Set((routine?.items ?? []).map((x) => x.id)).size, whole = Boolean(visit.plan) && !visit.summary.ended && list.length >= of;
   const ms = visit.summary.exercises.reduce((n, e) => n + (e.durationMs ?? 0), 0), here = visit.date === today;
   return {
-    kind: 'done', title: whole ? (here ? t`오늘 루틴을 마쳤어요` : t`루틴을 마쳤어요`) : here ? t`오늘 운동했어요` : t`운동했어요`, minutes: Math.max(1, Math.round(ms / 60_000)), color: routine?.color ?? null,
+    kind: 'done', title: whole ? (here ? t`오늘 루틴을 마쳤어요` : t`루틴을 마쳤어요`) : here ? t`오늘 운동을 했어요` : t`운동을 했어요`, minutes: Math.max(1, Math.round(ms / 60_000)), color: routine?.color ?? null,
     names: list.map(nameOf).filter(Boolean), figures: [...new Set(list.map((e) => figureOf(e.exerciseId)).filter(Boolean))], count: list.length, date: visit.date, routine: routine?.name ?? '', place, nick,
   };
 }
 
-const PLUMB = [['머리', ['pelvis_shift', 'trunk_shift', 'head_shift']], ['어깨', ['pelvis_shift', 'trunk_shift']], ['골반', ['pelvis_shift']]];
+const PLUMB = [['head', '머리', ['pelvis_shift', 'trunk_shift', 'head_shift']], ['shoulders', '어깨', ['pelvis_shift', 'trunk_shift']], ['hips', '골반', ['pelvis_shift']]];
 /** How somebody stood in one record. first: what it was at the beginning, only when it is another value than now by more than the error. Null when standing was not measured. */
 export function knownOfMeasure({ sessions, visit, today, place = '', nick = '' }) {
-  const all = [...new Set(PLUMB.flatMap(([, keys]) => keys))], days = daysWith(sessions, all), at = days.findIndex((d) => d.date === visit.date); if (at < 0 || !readParts(visit, ['pelvis_shift'])) return null;
+  const all = [...new Set(PLUMB.flatMap(([, , keys]) => keys))], days = daysWith(sessions, all), at = days.findIndex((d) => d.date === visit.date); if (at < 0 || !readParts(visit, ['pelvis_shift'])) return null;
   const upTo = sessions.filter((s) => s.date <= visit.date), size = (v) => (Math.round(Math.abs(v) * 10) / 10).toFixed(1), cm = (v) => t`${size(v)}cm`;
-  const values = PLUMB.map(([name, keys]) => {
+  const values = PLUMB.map(([part, name, keys]) => {
     const now = readParts(visit, keys); if (!now || now.low) return null;
     const usual = usualOf(upTo, days.slice(0, at + 1), keys), moved = usual?.judged(visit.date) && ['more', 'less'].includes(classifyChange(now.v - usual.base, usual.mdc)) && size(usual.base) !== size(now.v);
-    return { name: t(name), now: cm(now.v), first: moved ? cm(usual.base) : null };
+    return { part, name: t(name), now: cm(now.v), first: moved ? t`처음 ${cm(usual.base)}` : null };
   }).filter(Boolean);
-  return { kind: 'measure', title: visit.date === today ? t`오늘 선 모습을 재 봤어요` : t`선 모습을 재 봤어요`, count: at + 1, values, figures: ['tall_stand'], date: visit.date, place, nick };
+  return { kind: 'measure', title: visit.date === today ? t`오늘 선 모습을 재 봤어요` : t`선 모습을 재 봤어요`, count: at + 1, values, figures: [], date: visit.date, place, nick };
 }
 
 const did = (day) => day.extra.length > 0 || day.plans.some((p) => p.state === 'done' || p.state === 'part');
@@ -70,17 +70,15 @@ export function inARow({ book, sessions, today, from = null }) {
 }
 /** A month with the days on which something was done. date: any day of it. A day on which nothing was done says nothing, whether it was planned or not. */
 export function knownOfMonth({ book, sessions, date, today, first = 7, from = null, nick = '' }) {
-  const month = date.slice(0, 7), page = monthPage(date, first), used = new Set(), figures = new Map();
+  const month = date.slice(0, 7), page = monthPage(date, first), used = new Set();
   const days = page.filter((d) => d.slice(0, 7) === month).map((d) => {
     const n = Number(d.slice(8)); if (d > today) return { n, done: false }; const day = dayOf({ book, sessions, date: d, today }); if (!did(day)) return { n, done: false };
     const plan = day.plans.find((p) => p.state === 'done' || p.state === 'part'), routine = book.routines.find((r) => r.id === (plan?.routine ?? day.extra[0]?.plan?.routine)) ?? null, visit = plan?.visit ?? day.extra[0], move = figureOf(visit ? movesOf(visit)[0]?.exerciseId : routine?.items[0]?.id);
-    if (routine) used.add(routine.name); if (move) figures.set(move, (figures.get(move) ?? 0) + 1); return { n, done: true, color: routine?.color ?? null, move };
+    if (routine) used.add(routine.name); return { n, done: true, color: routine?.color ?? null, move };
   });
   const streak = month === today.slice(0, 7) ? inARow({ book, sessions, today, from }) : { n: 0, planned: false };
-  return {
-    kind: 'month', title: said(date, month.slice(0, 4) === today.slice(0, 4) ? { month: 'long' } : { year: 'numeric', month: 'long' }), days, blanks: page.findIndex((d) => d.slice(0, 7) === month), first, count: days.filter((d) => d.done).length,
-    weekdays: page.slice(0, 7).map((d) => said(`2024-01-0${weekday(d)}`, { weekday: 'narrow' })), streak, routines: [...used], figures: [...figures].sort((a, b) => b[1] - a[1]).map(([id]) => id), nick, // 1 January 2024 was a Monday
-  };
+  const name = said(date, month.slice(0, 4) === today.slice(0, 4) ? { month: 'long' } : { year: 'numeric', month: 'long' }), count = days.filter((d) => d.done).length;
+  return { kind: 'month', title: t`${name}에 ${count}일 했어요`, days, blanks: page.findIndex((d) => d.slice(0, 7) === month), count, streak, routines: [...used], figures: [], nick };
 }
 
 // ---- the card ----
@@ -98,8 +96,8 @@ export function cardOf(known, chosen, { figure = 0 } = {}) {
   const facts = [on.has('amount') && t`동작 ${known.count}가지`, on.has('count') && t`${known.count}번째 기록`, on.has('date') && longDay(known.date), on.has('routine') && kind === 'done' && known.routine, ...(on.has('routine') && kind === 'month' ? known.routines.slice(0, 3) : [])].filter(Boolean);
   return {
     kind, lang: getLang(), title: known.title, big: on.has('amount') ? { value: String(known.minutes), unit: t`${known.minutes}분`.replace(String(known.minutes), '').trim() } : null, facts, list, who: on.has('nick') ? known.nick : null, place: on.has('place') ? known.place : null,
-    move: known.figures[figure % Math.max(1, known.figures.length)] ?? 'tall_stand', color: known.color ?? null, values: on.has('values') ? known.values : [], note: on.has('values') ? t`수직선에서 떨어진 거리예요. 의료 진단이 아니에요.` : null,
-    month: kind === 'month' ? { days: known.days, blanks: known.blanks, weekdays: known.weekdays, count: known.count, text: t`${known.count}일 했어요` } : null,
+    move: known.figures[figure % Math.max(1, known.figures.length)] ?? null, color: known.color ?? null, values: on.has('values') ? known.values : [], note: on.has('values') ? t`수직선에서 떨어진 거리예요. 의료 진단이 아니에요.` : null,
+    month: kind === 'month' ? { days: known.days, blanks: known.blanks } : null,
     streak: on.has('streak') ? { n: known.streak.n, text: known.streak.planned ? t`하기로 한 날을 ${known.streak.n}번 이어서 했어요` : t`${known.streak.n}일 이어서 했어요` } : null,
     foot: { name: getLang() === 'en' ? BRAND.nameEn : BRAND.name, handle: cardHandle() },
   };
