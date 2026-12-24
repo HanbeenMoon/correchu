@@ -38,6 +38,16 @@ export function reachOf(move,extra=[]){
   for(let i=0;i<=n;i++){move.apply(move.duration*i/n);for(let v=0;v<b.data.count;v+=61) pts.push(b.vertex(v));}
   return pts.concat(extra);
 }
+/** The few of these points that can stick out, seen from any side: the farthest in 120 directions. */
+export function outline(points){
+  const out=new Set();
+  if(points.length) for(const e of[-1.1,-.5,0,.5,1.1]) for(let a=0;a<6.28;a+=.262){
+    const x=Math.sin(a)*Math.cos(e),y=Math.sin(e),z=Math.cos(a)*Math.cos(e);let far=-Infinity,at=null;
+    for(const p of points){const d=p[0]*x+p[1]*y+p[2]*z;if(d>far){far=d;at=p;}}
+    out.add(at);
+  }
+  return[...out];
+}
 
 /** A close view cuts the body: it fades towards the sides and the bottom instead of ending at an edge. */
 function vanish(ctx,w,h){
@@ -71,18 +81,26 @@ export async function showFigure(canvas,options={}){
     const v={az:0,el:6,fov:18,...(move.data.view??{})};if(o.mirror) v.az=-v.az;
     const reach=reachOf(move,scenery.points);
     lens=frame(reach,{az:v.az,el:v.el,fov:v.fov},w,h,o.pad);
-    lens.home=[v.az,v.el];if(hands) hands.turn.own=[o.az??v.az,o.el??v.el];move.apply(0);lens.bob=hangAt(body,reach);
+    lens.home=[v.az,v.el];if(hands){hands.turn.own=[o.az??v.az,o.el??v.el];hands.turn.room=null;}move.apply(0);lens.bob=hangAt(body,reach);
     lens.pivot=[0,1,2].map((i)=>{let a=Infinity,b=-Infinity;for(const p of reach){a=Math.min(a,p[i]);b=Math.max(b,p[i]);}return(a+b)/2;});
+    lens.reach=reach;
     if(v.near){ // small movements: one part of the body fills the picture, within the margins
       const[part,span]=v.near,[l,t,r,b]=o.pad,far=span/2/Math.tan(v.fov*Math.PI/360)/Math.min(1,Math.min(1-t-b,(1-l-r)*w/h)/.84),c=camera({...lens,far},w,h),px=2*c.tan[1]*far;
-      lens.pivot=body.pos(part).slice();lens.far=far;lens.at=add(lens.pivot,add(mul(c.x,-(l-r)/2*px*w/h),mul(c.y,(t-b)/2*px)));
+      lens.reach=[];lens.pivot=body.pos(part).slice();lens.far=far;lens.at=add(lens.pivot,add(mul(c.x,-(l-r)/2*px*w/h),mul(c.y,(t-b)/2*px)));
     }
   }
-  /** The camera now. Seen from another side, the body turns about its own middle and keeps its place in the picture. */
-  function lensNow(){
-    const t=hands?.turn,az=(o.az??lens.home[0])+(t?.az.x??0),el=(o.el??lens.home[1])+(t?.el.x??0);let at=o.aim??lens.at;
+  /** The camera now. Seen from another side, the body turns about its own middle and keeps its place in the picture; what would stick out makes it step back. */
+  function lensNow(given=null){
+    const t=hands?.turn,az=(o.az??lens.home[0])+(t?.az.x??0),el=(o.el??lens.home[1])+(t?.el.x??0),room=given??(!t||o.aim?1:(t.room??={x:tight(),v:0}).x);let at=o.aim??lens.at;
     if(!o.aim&&(az!==lens.home[0]||el!==lens.home[1])){const a=camera({...lens,az:lens.home[0],el:lens.home[1]},w,h),b=camera({...lens,az,el},w,h),d=lens.at.map((x,i)=>x-lens.pivot[i]);at=['x','y','z'].reduce((p,k)=>add(p,mul(b[k],dot(d,a[k]))),lens.pivot);}
-    return camera({...lens,at,az,el,far:lens.far/o.zoom},w,h);
+    return camera({...lens,at,az,el,far:lens.far*room/o.zoom},w,h);
+  }
+  /** How much further away it would have to stand for that, 1 or more. */
+  function tight(){
+    if(!hands.turn.away||o.aim||o.zoom!==1) return 1;
+    lens.edge??=outline(lens.reach);let k=1;
+    for(let i=0;i<3;i++){const c=lensNow(k);k=Math.max(1,k*lens.edge.reduce((n,p)=>{const[x,y]=c.to(p);return Math.max(n,Math.abs(x/w*2-1),Math.abs(y/h*2-1));},0)/.9);}
+    return k;
   }
   function size(){
     const d=Math.min(2,devicePixelRatio||1),r=hands?.guard.level?Math.max(.75,d*.6):d,W=Math.round(canvas.clientWidth*r),H=Math.round(canvas.clientHeight*r);
@@ -141,7 +159,7 @@ export async function showFigure(canvas,options={}){
     }
     return best;
   }
-  if(o.friendly) hands=new Hands(canvas,o.friendly,{body,move:()=>move,lens:lensNow,size:()=>[w,h],skin,wake:()=>ask(),swing:(v)=>{if(o.line) plumb.poke(v);}});
+  if(o.friendly) hands=new Hands(canvas,o.friendly,{body,move:()=>move,lens:()=>lensNow(),tight,size:()=>[w,h],skin,wake:()=>ask(),swing:(v)=>{if(o.line) plumb.poke(v);}});
   size();load();draw();if(hands?.moving) ask();
   const figure={
     canvas,get move(){return move;},get time(){return time;},get duration(){return move.duration;},get playing(){return playing;},

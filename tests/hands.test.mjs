@@ -23,6 +23,12 @@ test('it comes home by the shorter way, without a jerk and without swinging past
   const t = new Turn(true); t.grab(0); t.drag(-600, 40, 10); t.drop(5000); assert.equal(t.az.x, 300); t.back(); assert.equal(t.az.x, -60);
   const most = run(t, 1); assert.ok(most < 130, `${most} degrees a second`); assert.ok(t.az.x < 0); run(t, 3); assert.deepEqual([t.az.x, t.el.x, t.moving, t.away], [0, 0, false, false]); assert.ok(ALONE >= 2);
 });
+test('the lens steps back quickly for what would stick out and comes closer slowly, so that a spin does not pump', () => {
+  const t = new Turn(), need = () => 1 + .3 * Math.abs(Math.sin(t.az.x * Math.PI / 180)), seen = [1]; fling(t, 700, 400);
+  for (let i = 0; i < 480; i++) { t.step(1 / 60, need); seen.push(t.room.x); }
+  assert.ok(Math.max(...seen) > 1.15 && Math.max(...seen) < 1.301); assert.ok(seen.every((x, i) => !i || (x - seen[i - 1] < .04 && x - seen[i - 1] > -.006)), 'no jerk'); assert.equal(t.room.x, need()); assert.ok(!t.moving);
+  const first = new Turn(); first.open(-46); first.step(1 / 60, () => 1.2); assert.equal(first.room.x, 1.2, 'a page that opens turned begins where there is room'); run(first, 6); assert.deepEqual([first.az.x, first.room.x, first.moving], [0, 1, false]);
+});
 test('the skin springs back with one small wobble and is still again within a second', () => {
   const d = new Dent(); d.press([0, 1, 0], [0, 0, 1]); let low = 0; for (let i = 0; i < 20; i++) d.step(1 / 60); assert.ok(d.x > .95 && d.x < 1.01); d.leave();
   for (let i = 0; i < 60; i++) { d.step(1 / 60); low = Math.min(low, d.x); } assert.ok(low < -.1 && low > -.45, String(low)); assert.ok(d.still);

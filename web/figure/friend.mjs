@@ -89,12 +89,12 @@ export class Friend{
     return Object.keys(out).length?out:null;
   }
   /** However long the pause since the last picture was, the time in it is lived through; more than a second of it nobody has seen. */
-  step(dt){const left=Math.min(dt,1)+(this.rest??0),n=Math.floor(left/H+1e-6);this.rest=left-n*H;for(let i=0;i<n;i++) this.#step();}
+  step(dt){if(!(dt>0)) return;const left=Math.min(dt,1)+(this.rest??0),n=Math.floor(left/H+1e-6);this.rest=left-n*H;for(let i=0;i<n;i++) this.#step();}
   #step(){
     this.clock+=H;const want=new Map(),is=this.is;is.seen=this.seen?.near??0;
     // being turned: more than one and a half times round without a rest
     this.wound+=this.speed*H;this.wound*=Math.exp(-H/1.1);if(Math.abs(this.wound)<1&&!this.speed) this.wound=0;
-    if(Math.abs(this.wound)>420&&Math.abs(this.speed)<140&&this.is.up>.7){this.do('dizzy',this.wound>0?'L':'R');this.wound=0;}
+    if(Math.abs(this.wound)>360&&Math.abs(this.speed)<140&&this.is.up>.7){this.do('dizzy',this.wound>0?'L':'R');this.wound=0;}
     for(const d of this.doing){d.t+=H;if(d.over) d.part-=H/.22;if(d.t<d.a.long&&d.part>0) flat(d.a.act(d.t,d.side==='R'?-1:d.side==='L'?1:0,this.is),(n,x)=>want.set(n,(want.get(n)??0)+x*d.part*(/^(spine|pelvis|girdle)/.test(n)?is.trunk:1)));}
     this.doing=this.doing.filter((d)=>d.t<d.a.long&&d.part>0);
     for(const n of want.keys()) if(!this.on.has(n)) this.on.set(n,{x:0,v:0});

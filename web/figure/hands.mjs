@@ -16,10 +16,10 @@ const settle=(s,to,w,dt)=>{const d=s.x-to,k=(s.v+w*d)*dt,e=Math.exp(-w*dt);s.x=t
 
 /** How far the figure is turned away from the side it shows by itself, in degrees. */
 export class Turn{
-  constructor(home=false){this.home=home;this.own=[0,6];this.az={x:0,v:0};this.el={x:0,v:0};this.to=[null,null];this.w=[0,0];this.held=null;this.track=[];}
+  constructor(home=false){this.home=home;this.own=[0,6];this.az={x:0,v:0};this.el={x:0,v:0};this.to=[null,null];this.w=[0,0];this.held=null;this.track=[];this.room={x:1,v:0};this.tight=1;}
   get limits(){return[Math.min(-4,this.own[1])-this.own[1],Math.max(this.home?40:80,this.own[1]+8)-this.own[1]];}
   get away(){return Boolean(this.az.x||this.el.x);}
-  get moving(){return Boolean(this.az.v)||this.to[0]!==null||this.to[1]!==null;}
+  get moving(){return Boolean(this.az.v)||this.to[0]!==null||this.to[1]!==null||(this.room?.x??1)!==this.tight;}
   grab(t){this.az.x=wrap(this.az.x);this.held=[this.az.x,this.el.x];this.az.v=this.el.v=0;this.to=[null,null];this.track=[[t,...this.held]];}
   /** dx, dy: pixels since it was taken hold of. t: milliseconds. */
   drag(dx,dy,t){
@@ -39,11 +39,16 @@ export class Turn{
   /** So many degrees further, for keys. */
   by(d,still=false){if(this.held) return;const to=(this.to[0]??this.az.x)+d;if(still) this.az.x=to;else{this.to[0]=to;this.w[0]=11;}}
   /** Begins turned to the side and comes round. */
-  open(d){this.az.x=d;this.to[0]=0;this.w[0]=3.6;}
-  halt(){this.az.v=this.el.v=0;this.to=[null,null];}
-  reset(){if(this.held) return;this.az={x:0,v:0};this.el={x:0,v:0};this.to=[null,null];}
-  step(dt){
-    if(this.held) return;
+  open(d){this.az.x=d;this.to[0]=0;this.w[0]=3.6;this.room=null;}
+  halt(tight){this.az.v=this.el.v=0;this.to=[null,null];this.tight=tight();this.room={x:this.tight,v:0};}
+  reset(){if(this.held) return;this.az={x:0,v:0};this.el={x:0,v:0};this.to=[null,null];this.room={x:1,v:0};this.tight=1;}
+  /** tight(): how much further away the lens has to stand for nothing to be cut off, turned as it is now. It goes there quickly and comes closer again slowly, so that a spin does not pump. */
+  step(dt,tight=()=>1){
+    if(!this.held) this.#run(dt);
+    const to=this.tight=tight(),r=this.room??={x:to,v:0};
+    if(r.x!==to){settle(r,to,to>r.x?14:3,dt);if(Math.abs(r.x-to)<.002&&Math.abs(r.v)<.02) this.room={x:to,v:0};}
+  }
+  #run(dt){
     for(const[i,s]of[this.az,this.el].entries()){
       if(this.to[i]!==null){settle(s,this.to[i],this.w[i],dt);if(Math.abs(s.x-this.to[i])<.03&&Math.abs(s.v)<.3){s.x=this.to[i];s.v=0;this.to[i]=null;}}
       else if(s.v){const e=Math.exp(-dt/RUN);s.x+=s.v*RUN*(1-e);s.v*=e;if(Math.abs(s.v)<2) s.v=0;}
@@ -107,7 +112,7 @@ const MIDDLE=/^(head|jaw|neck|chest|abdomen|upperBack|lowerBack|groin)$/;
 let greeted=false;
 
 export class Hands{
-  /** on: {body, move(), lens() the camera now, size() [w,h] of the picture, skin(x,y,near) a vertex or null, wake(), swing(v)} */
+  /** on: {body, move(), lens() the camera now, tight() see Turn.step, size() [w,h] of the picture, skin(x,y,near) a vertex or null, wake(), swing(v)} */
   constructor(canvas,mode,on){
     Object.assign(this,{canvas,on,home:mode==='home',turn:new Turn(mode==='home'),dent:new Dent(),guard:new Guard(),friend:new Friend()});
     this.pointer=null;this.grip=null;this.used=-Infinity;this.add=null;this.quiet=0;this.speed=0;
@@ -172,9 +177,9 @@ export class Hands{
     const{turn,friend,dent}=this,calm=this.calm.matches,level=this.guard.level;let moved=false;
     if(calm){ // turning by hand is all there is
       if(!friend.still||this.add||!dent.still){this.friend=new Friend();this.dent=new Dent();this.add=null;moved=true;}
-      turn.halt();
-    }else turn.step(dt);
-    const by=wrap(turn.az.x-(this.was?.[0]??turn.az.x));if(by||turn.el.x!==this.was?.[1]) moved=true;this.was=[turn.az.x,turn.el.x];
+      turn.halt(this.on.tight);
+    }else turn.step(dt,this.on.tight);
+    const by=wrap(turn.az.x-(this.was?.[0]??turn.az.x));if(by||turn.el.x!==this.was?.[1]||turn.room.x!==this.was?.[2]) moved=true;this.was=[turn.az.x,turn.el.x,turn.room.x];
     this.#watch(now,level>0||calm);
     if(calm) return moved;
     if(this.home&&turn.away&&now-this.used>ALONE*1000) turn.back();
