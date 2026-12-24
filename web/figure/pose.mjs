@@ -16,6 +16,11 @@
 //        | {upper:[..], fore:[..]}           both parts given
 //        + {frame:'chest'|'hips'|'head', pole, palm, fingers, roll}   roll = palm turned down
 // }
+//
+// apply(t,{add}) puts numbers on top of whatever the movement does then, before arms and legs are solved, so a hand on the
+// hips stays on the hips and a foot on its spot. add = {pelvis, spine, neck, jaw, girdle_L} as above, breath, and
+//   leg_L: {by:[x,y,z], tip, hip, knee, ankle}      by = metres the foot leaves its place, tip = toes up
+//   arm_L: {by:[x,y,z], roll}                       by = metres the wrist leaves its place
 import{ONE,X,Y,Z,add,sub,mul,plus,dot,cross,len,unit,mix,mix3,clamp,glide,turn,qmul,chain,inv,spin,slerp,between,arc,carry,twistOf,deg,rad}from'./math.mjs';
 
 const SPINE=['spine05','spine04','spine03','spine02','spine01'],NECK=['neck01','neck02','neck03','head'];
@@ -127,13 +132,15 @@ export class Move{
     b.local(upper,u);b.local(twist,qmul(inv(u),rel));
   }
   #leg(s,l){
+    const more=this.add?.[`leg_${s}`];if(more){l={...l};for(const n of['knee','ankle']) l[n]=(l[n]??0)+(more[n]??0);const n=l.thigh===undefined?'hip':'thigh';l[n]=(l[n]??0)+(more.hip??0);}
     const b=this.body,side=s==='L'?1:-1,rT=unit(b.seg(`thigh_${s}`,`shin_${s}`)),rS=unit(b.seg(`shin_${s}`,`foot_${s}`));
     let thigh,shin,foot,heel=0;
     if(l.plant){
       const a=b.length(`thigh_${s}`,`shin_${s}`),c=b.length(`shin_${s}`,`foot_${s}`),yaw=turn(Y,side*(l.toe??6));
       const toe=b.rest[`toe_${s}`],ank=sub(b.rest[`foot_${s}`],toe);heel=l.heel??0;
       foot=qmul(yaw,turn(X,heel));
-      const T=add([side*l.plant[0],toe[1],l.plant[1]],add(spin(yaw,[-ank[0],0,-ank[2]]),spin(foot,ank)));
+      const T=add([side*l.plant[0],toe[1],l.plant[1]],add(spin(yaw,[-ank[0],0,-ank[2]]),add(spin(foot,ank),more?.by??[0,0,0])));
+      if(more?.tip) foot=qmul(foot,turn(X,-more.tip));
       const H=b.pos(`thigh_${s}`),d0=sub(T,H),d=Math.min(len(d0),(a+c)*.9995),n=unit(d0);
       const pole=l.pole?[side*l.pole[0],l.pole[1],l.pole[2]]:spin(turn(Y,side*(l.knee_dir??l.toe??6)),Z);
       const up=unit(plus(pole,n,-dot(pole,n))),cosA=clamp((a*a+d*d-c*c)/(2*a*d),-1,1),E=add(H,add(mul(n,a*cosA),mul(up,a*Math.sqrt(1-cosA*cosA))));
@@ -232,7 +239,7 @@ export class Move{
       const blade=this.#blade(s,spin(toChest,u),own),q=(k)=>qmul(turn(Z,sg*blade[k][0]),turn(Y,-sg*blade[k][1]));
       const qc=q('clavicle'),qs=q('shoulder'),wc=qmul(chest,qc),ws=qmul(wc,qs),S=add(add(add(at,spin(chest,off[0])),spin(wc,off[1])),spin(ws,off[2]));
       let n=g.dir,reach=g.reach;
-      if(g.point){const v=sub(g.point,S);n=unit(v);reach=len(v)/(a+c);}
+      if(g.point||g.by){const v=add(g.point?sub(g.point,S):mul(n,reach*(a+c)),g.by??[0,0,0]);n=unit(v);reach=len(v)/(a+c);}
       const d=clamp(reach,.25,.9995)*(a+c),cosA=clamp((a*a+d*d-c*c)/(2*a*d),-1,1);
       const easy=spin(qmul(ws,between(rU,spin(inv(ws),n))),rP),side=cross(n,easy); // where the elbow would be without any roll
       if(!given) swivel=sg*deg(Math.atan2(dot(g.pole,side),dot(g.pole,easy)))+back;
@@ -267,8 +274,9 @@ export class Move{
     this.reach={};
     for(const s of['L','R']){
       const down={aim:[s==='L'?.16:-.16,-1,.06],reach:.975},a=this.#goal(s,A[`arm_${s}`]??down),z=this.#goal(s,B[`arm_${s}`]??down);
-      const own=[A,B].map((p)=>p[`girdle_${s}`]??{}),p=this.#solve(s,a,own[0]),q=A===B?p:this.#solve(s,z,own[1]);
-      const g=a.point&&z.point?{point:mix3(a.point,z.point,k),dir:arc(p.n,q.n,k)}:{dir:arc(p.n,q.n,k),reach:mix(p.reach,q.reach,k)};
+      const more=this.add?.[`arm_${s}`];for(const g of more?[a,z]:[]){g.by=more.by;g.roll+=more.roll??0;}
+      const own=[A,B].map((p)=>sum({...p[`girdle_${s}`]},this.add?.[`girdle_${s}`])),p=this.#solve(s,a,own[0]),q=A===B?p:this.#solve(s,z,own[1]);
+      const g=a.point&&z.point?{point:mix3(a.point,z.point,k),dir:arc(p.n,q.n,k),by:more?.by}:{dir:arc(p.n,q.n,k),reach:mix(p.reach,q.reach,k)};
       const way=q.swivel-p.swivel,r=A===B?p:this.#solve(s,g,blend(own[0],own[1],k),p.swivel+(way-360*Math.round(way/360))*k);
       g.roll=mix(a.roll,z.roll,k);
       for(const v of['palm','fingers']) if(a[v]&&z[v]) g[v]=arc(a[v],z[v],k);
@@ -279,8 +287,9 @@ export class Move{
     }
   }
 
-  /** Puts the body where it is at time t. `wrong` shows the mistake instead. */
-  apply(t,{wrong=false}={}){
+  /** Puts the body where it is at time t. `wrong` shows the mistake instead. `add`: see the top of this file. */
+  apply(t,{wrong=false,add=null}={}){
+    this.add=add;
     const b=this.body,bad=wrong?this.data.wrong:null;
     let i=this.steps.findIndex((s)=>t<s.t1);if(i<0) i=this.steps.length-1;
     const to=this.steps[i],from=this.steps[Math.max(0,i-1)],raw=to.sec?clamp((t-to.t0)/to.sec):1,k=to.even?raw:glide(raw);
@@ -293,10 +302,11 @@ export class Move{
     return{step:i,how:to.how??null,k:raw,breath:to.breath??null,reach:this.reach,A,B,ease:k};
   }
   #pose(A,B,k,step={},raw=1,t=0){
-    const b=this.body,part=(n)=>blend(A[n]??{},B[n]??{},k),pel=part('pelvis');
-    pel.at=mix3(A.pelvis?.at??[0,0,0],B.pelvis?.at??[0,0,0],k);
+    const b=this.body,more=this.add,part=(n)=>sum(blend(A[n]??{},B[n]??{},k),more?.[n]),pel=part('pelvis');
+    pel.at=add(mix3(A.pelvis?.at??[0,0,0],B.pelvis?.at??[0,0,0],k),more?.pelvis?.at??[0,0,0]);
     const e=glide(raw);
     b.breath=step.breath==='in'?e:step.breath==='out'?1-e:step.breath==='held'?0:.35+.35*Math.sin(t*1.5);
+    if(more?.breath) b.breath=clamp(b.breath+more.breath,-.3,1.4);
     this.now={pelvis:pel,spine:part('spine'),neck:part('neck'),jaw:part('jaw')};
     this.#trunk(this.now);this.#legs(A,B,k);
     const elbow=/^elbow/.test(this.hold??'');
@@ -311,4 +321,6 @@ export class Move{
   /** One still pose from numbers, for the picture of the person's own posture. */
   still(pose){this.#pose(pose,pose,1);}
 }
+/** Numbers on top of numbers; places are added where they are used. */
+function sum(a,b){if(b) for(const n of Object.keys(b)) if(typeof b[n]==='number') a[n]=(a[n]??0)+b[n];return a;}
 function blend(a,b,k){const o={};for(const n of new Set([...Object.keys(a),...Object.keys(b)])){const x=a[n],y=b[n];if(typeof x==='number'||typeof y==='number') o[n]=mix(x??0,y??0,k);else o[n]=k<.5?x??y:y??x;}return o;}
