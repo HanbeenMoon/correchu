@@ -50,7 +50,7 @@ export function createAudio({ config = {} } = {}) {
   });
   const system = (text, rate) => (!voice ? false : new Promise((resolve) => {
     const u = new SpeechSynthesisUtterance(text);
-    u.voice = voice; u.lang = voice.lang; u.rate = config.rate ?? rate; u.volume = config.volume ?? 1;
+    u.voice = voice; u.lang = voice.lang; u.rate = rate; u.volume = config.volume ?? 1;
     const end = () => { clearTimeout(timer); stopSound = () => {}; resolve(true); }, timer = setTimeout(end, 1500 + text.length * 260); // some voices never report the end
     stopSound = end; u.onend = end; u.onerror = end; synth.speak(u);
   }));

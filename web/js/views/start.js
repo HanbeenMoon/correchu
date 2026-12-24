@@ -281,15 +281,17 @@ export function mount(root, ctx) {
     },
     ready() {
       const quiet = (hash, text) => el('a.btn.bare', { href: hash, onclick: enter(hash) }, text);
-      say(t`준비됐어요`, next(t`첫 운동 하기`, enter('#/run')), el('div.start-links', {}, quiet('#/', t`둘러보기`), quiet('#/phone', t`폰도 쓰기`)));
+      // Quietly at the end: a name to be greeted by, for whoever likes that.
+      const nick = el('input.field.start-nick', { type: 'text', maxlength: 20, autocomplete: 'off', 'aria-label': t`별명`, placeholder: t`별명, 안 적어도 돼요`, value: config.nick ?? '', onchange: () => void ctx.setConfig({ nick: nick.value.trim() }) });
+      say(t`준비됐어요`, nick, next(t`첫 운동 하기`, enter('#/run')), el('div.start-links', {}, quiet('#/', t`둘러보기`), quiet('#/phone', t`폰도 쓰기`)));
       show(scene(STANDING_TURNED, { line: null, lamp: [1.06, 1.05, 1, 1], sway: 40 }));
     },
   };
 
   const onKey = (e) => {
     if (e.defaultPrevented || e.repeat) return;
-    if (e.key === 'Escape' && page !== 'hello') { e.preventDefault(); go(-1); }
-    if (e.key === 'Enter' && page !== 'camera' && !e.target.closest('button,a')) { e.preventDefault(); words.querySelector('.start-block:last-child [data-next]')?.click(); }
+    if (e.key === 'Escape' && page !== 'hello' && !e.target.closest('input.start-nick')) { e.preventDefault(); go(-1); }
+    if (e.key === 'Enter' && page !== 'camera' && !e.target.closest('button,a,input.start-nick')) { e.preventDefault(); words.querySelector('.start-block:last-child [data-next]')?.click(); }
   };
   document.addEventListener('keydown', onKey);
   open(page);

@@ -114,7 +114,8 @@ async function build() {
     await exec('/usr/bin/codesign', ['--verify', '--deep', '--strict', app]);
     const { stdout: closed } = await exec('/usr/bin/find', [app, '!', '-type', 'l', '!', '-perm', '-044']);
     if (closed) throw new Error('Other accounts could not read:\n' + closed);
-    const base = BRAND.id + '-mac-' + arch;
+    const { version } = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
+    const base = BRAND.nameEn + '-' + version + '-' + arch;
     const zip = join(dist, base + '.zip'), dmg = join(dist, base + '.dmg');
     const disk = join(scratch, 'disk');
     await mkdir(disk);

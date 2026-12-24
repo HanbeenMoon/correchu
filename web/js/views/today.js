@@ -71,7 +71,7 @@ export function mount(root, ctx) {
     const whole = plan.minutes + plan.measureMinutes, about = Math.abs(whole - length) <= 2 ? t`동작 ${count}가지` : t`${count}가지 동작, ${t`${whole}분`}`; // the slider says the time, unless today really takes another
     words.replaceChildren(...[
       el('h1', { text: done ? t`오늘 운동했어요` : t(FOCUS.find((f) => f.id === plan.focus)?.name ?? plan.title) }),
-      el('p.sub', { text: done && plan.load.level !== 'light' ? t`한 번 더 해도 되고, 쉬어도 돼요.` : [plan.load.level === 'light' ? plan.why[0] : '', count ? about : t`할 동작을 모두 빼 두어서, 오늘은 재기만 해요.`].filter(Boolean).join(' ') }),
+      el('p.sub', { text: [config.nick ? t`${config.nick}님, 반가워요.` : '', ...(done && plan.load.level !== 'light' ? [t`한 번 더 해도 되고, 쉬어도 돼요.`] : [plan.load.level === 'light' ? plan.why[0] : '', count ? about : t`할 동작을 모두 빼 두어서, 오늘은 재기만 해요.`])].filter(Boolean).join(' ') }),
       el(`button.btn.big${done ? '' : '.main'}`, { type: 'button', 'data-start': true, onclick: () => { void ctx.audio.unlock(); ctx.navigate('#/run'); } }, done ? t`한 번 더` : t`시작`),
       none ? el('button.btn.today-back', { type: 'button', onclick: () => void back(off) }, t`뺀 동작 다시 넣기`) : dial({ label: t`오늘 쓸 시간`, value: length, values: Object.keys(LENGTHS).map((m) => [Number(m), t`${m}분`]), onpick: (v) => { const here = words.contains(document.activeElement); void ctx.setConfig({ length: v }); plan_(); if (here) words.querySelector('.dial input')?.focus({ preventScroll: true }); } }),
     ].filter(Boolean));

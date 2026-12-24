@@ -81,7 +81,7 @@ export function mount(root, ctx) {
     if (!alive) { rig.close(); rig = null; return; }
     control = createControl(); full(true);
     const hint = el('h1', { role: 'status', 'aria-live': 'polite', text: t(K.say) }), count = el('p.photo-count', { 'aria-hidden': 'true' });
-    rig.video.classList.toggle('photo-mirror', K.view === 'face'); rig.video.classList.toggle('photo-hidden', Boolean(config.hideVideo));
+    rig.video.classList.toggle('photo-mirror', K.view === 'face');
     view.replaceChildren(el('section.photo-cam', {}, rig.video, hint, count, el('button.btn.ink.photo-stop', { type: 'button', onclick: () => control.press('stop') }, t`그만`)));
     void rig.video.play().catch(() => {});
     const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); control.press('stop'); } };

@@ -39,7 +39,7 @@ jobs:
         timeout-minutes: 2
       - name: The disk image holds the same app
         run: |
-          hdiutil attach -nobrowse -readonly -mountpoint /tmp/correchu-image dist/mac/arm64/correchu-mac-arm64.dmg
+          hdiutil attach -nobrowse -readonly -mountpoint /tmp/correchu-image dist/mac/arm64/Correchu-*-arm64.dmg
           diff -r /tmp/correchu-image/Correchu.app dist/mac/arm64/Correchu-darwin-arm64/Correchu.app
           hdiutil detach /tmp/correchu-image
   # Every browser on an iPhone is WebKit, and the browser tests below run Chrome. Version and image of Playwright go together.
