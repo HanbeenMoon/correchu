@@ -86,6 +86,7 @@ export function mount(root, ctx) {
       else if (next.url) paintWaiting();
       else if (next.error === 'no_address') paintTrouble(t`와이파이를 켜 주세요`, t`맥이 와이파이에 연결되면 QR이 나와요.`);
       else if (next.error === 'bind') paintTrouble(t`코렉추를 껐다 켜 주세요`, t`다른 앱이 연결 자리를 쓰고 있어요.`, t`다시 연결`, start);
+      else if (next.error === 'sample') paintTrouble(t`샘플에서는 폰을 연결하지 않아요`, t`폰이 옆모습을 함께 봐 주고, 리모컨도 돼요.`);
       else if (next.error) paintTrouble(t`맥 앱에서 열어 주세요`, t(next.error));
       else paintTrouble(t`연결을 껐어요`, t`폰은 이제 이 맥에 닿지 않아요.`, t`다시 연결`, start);
       if (came) words.querySelector('.btn')?.focus({ preventScroll: true });

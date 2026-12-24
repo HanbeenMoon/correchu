@@ -62,7 +62,7 @@ Plain ES modules; no framework, bundler or TypeScript. Comments in English that 
 ```sh
 npm ci
 npm start               # the Electron app
-npm run dev             # local server for a browser (no phone link)
+npm run dev             # local server for a browser (no phone link); -- --sample en: with an invented person
 npm test                # unit tests
 npm run test:browser    # screen tests (needs Chrome)
 npm run test:phone      # the phone page and its link, in Chrome

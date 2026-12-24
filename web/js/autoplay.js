@@ -7,7 +7,7 @@
 //
 // A control that is not there yet is waited for, and everything after it comes later by as much. Whoever touches the screen takes over: the dot
 // goes, `taken` is called, and every step that is still to come rejects with Stopped.
-const TRAVEL = 420, WAIT = 4000, KEY = 60, SIZE = 36;
+const TRAVEL = 420, WAIT = 4000, KEY = 60, WORD = 540, SIZE = 36;
 export class Stopped extends Error {}
 
 export function autoplay({ taken = () => {} } = {}) {
@@ -37,8 +37,8 @@ export function autoplay({ taken = () => {} } = {}) {
   return {
     /** what: a selector, or a function that returns the control. at: when the press lands, in milliseconds. */
     async press(what, at) { const node = await reach(what, at); node.click(); void through(now() + 160, (part) => place(.72 + .28 * part)).catch(() => {}); return node; },
-    /** Writes into a field letter by letter. The field is not focused: on a phone the keyboard would cover the page. */
-    async type(what, text, at) { const node = await reach(what, at); const letters = [...text]; for (let i = 1; i <= letters.length; i++) { node.value = letters.slice(0, i).join(''); node.dispatchEvent(new Event('input', { bubbles: true })); await through(now() + KEY); } place(); return node; },
+    /** Writes into a field letter by letter, a long word faster. The field is not focused: on a phone the keyboard would cover the page. */
+    async type(what, text, at) { const node = await reach(what, at), letters = [...text]; let put = 0; await through(now() + Math.min(KEY * letters.length, WORD), (part) => { const n = Math.max(1, Math.ceil(part * letters.length)); if (n === put) return; put = n; node.value = letters.slice(0, n).join(''); node.dispatchEvent(new Event('input', { bubbles: true })); }); place(); return node; },
     /** The dot goes out of sight until the next step. */
     rest() { dot.style.opacity = '0'; },
     until: (ms) => (now() < ms ? through(ms) : Promise.resolve()), get time() { return now(); }, get over() { return over; }, end,

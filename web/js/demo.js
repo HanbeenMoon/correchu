@@ -15,7 +15,8 @@ export async function mount(ctx) {
   const caption = (name) => { say.textContent = name ? t(SAY[name]) : ''; };
   const style = el('link', { rel: 'stylesheet', href: '/css/demo.css' }); await new Promise((done) => { style.onload = style.onerror = done; document.head.append(style); });
   document.body.toggleAttribute('data-sample', true); document.body.append(el('footer.demo', {}, word, say, go));
-  const film = fetch('/web/media/sample.mp4').then((r) => r.blob()); film.catch(() => {}); // it is there before anybody presses
+  const film = fetch('/web/media/sample.mp4').then((r) => r.blob()); film.catch(() => {}); // it is there before anybody presses, and so are the pages it goes through
+  for (const page of [import('./views/moves.js'), import('./views/mine.js'), import('./views/plan.js')]) page.catch(() => {}); // each says itself why it cannot be opened
 
   /** What the last time made goes, also after a reload, so that every time begins the same. */
   async function clear() {
@@ -35,11 +36,11 @@ export async function mount(ctx) {
   }
   async function play() {
     const had = new Set(), names = (b) => [...b.moves, ...b.routines].map((x) => x.id); let show = null, heard = () => {};
-    go.hidden = true; ctx.clearToasts(); if (document.body.hasAttribute('data-full')) ctx.navigate('#/');
+    go.hidden = true; caption('saved'); ctx.clearToasts(); if (document.body.hasAttribute('data-full')) ctx.navigate('#/');
     try {
       await clear(); for (const id of names(ctx.book.now)) had.add(id);
       heard = ctx.book.onChange((b) => sessionStorage.setItem(MADE, JSON.stringify({ moves: b.moves.map((m) => m.id).filter((id) => !had.has(id)), routines: b.routines.map((r) => r.id).filter((id) => !had.has(id)) })));
-      show = autoplay({ taken: () => { caption(null); go.hidden = false; } }); caption('saved');
+      show = autoplay({ taken: () => { caption(null); go.hidden = false; } });
       await show.press('.tabs [data-name=moves]', 700); await show.press('.moves-add', 1400); await choose(show);
       await show.type('.mine-name', t`만세 스트레칭`, 2900); await show.press('.mine-go .btn', 4100);
       caption('routine'); await show.press('.mine-act button', 5000); await show.press('.dialog button.quiet', 5700);

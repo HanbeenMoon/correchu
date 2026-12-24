@@ -1013,7 +1013,8 @@ export default {
   '어깨 깨우기': 'Shoulder wake-up',
   '등 펴기': 'Open the back',
   '커피 내리고 나서': 'after making coffee',
-  '샘플에서는 폰을 연결하지 않아요.': 'The sample doesn\'t connect to a phone.',
+  '샘플에서는 폰을 연결하지 않아요': 'The sample doesn\'t connect to a phone',
+  '샘플에서는 모델을 받지 않아요.': 'The sample doesn\'t download models.',
   '샘플에서는 카메라를 켜지 않아요': 'The sample keeps the camera off',
   '내 운동을 할 때만 켜져요.': 'It only turns on for your own workouts.',
 };

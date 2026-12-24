@@ -1,5 +1,5 @@
 /* Ask: a sheet from the right, one large question, and under it an answer in large type. */
-.ask{position:fixed;inset:0 0 0 auto;width:min(440px,100vw);height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--paper);color:var(--ink);overflow:hidden;-webkit-app-region:no-drag;app-region:no-drag}
+.ask{position:fixed;inset:0 0 0 auto;width:min(440px,100vw);height:var(--tall,100dvh);max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--paper);color:var(--ink);overflow:hidden;-webkit-app-region:no-drag;app-region:no-drag}
 .ask[open]{animation:ask-in .34s var(--ease)}
 .ask::backdrop{background:color-mix(in srgb,var(--ground) 62%,transparent);animation:ask-dim .34s var(--ease)}
 @keyframes ask-in{from{transform:translateX(48px);opacity:0}}

@@ -4,8 +4,11 @@ import { weekday } from '../shared/calendar.mjs';
 import { newMove } from '../shared/book.mjs';
 import { t } from '../shared/i18n.mjs';
 import { addDays } from '../shared/plan.mjs';
-import { appOrigin, createApp } from './app.mjs';
+import { appOrigin, createApp, failure } from './app.mjs';
+import { ApiError } from './config.mjs';
+import { modelRoutes } from './models/routes.mjs';
 import { phoneRoutes } from './phone/routes.mjs';
+import { createTalk } from './talk/talk.mjs';
 
 const localDay = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 export const sampleConfig = (day = localDay()) => ({ welcomed: true, heightCm: 175, length: 15, level: 1, levelAsked: addDays(day, -2), measure: 'glance', care: ['neck', 'back', 'hip'], gear: ['chair', 'towel', 'cushion', 'band'], safety: { at: '2026-01-01T00:00:00.000Z', flags: [], asked: false } });
@@ -41,10 +44,17 @@ export function samplePerson({ day = localDay(), film = null } = {}) {
   };
 }
 
-/** No phone and no model: the pages about them say so, and nothing here opens a port or loads a file. */
-function sampleServices() {
-  const info = () => ({ state: 'off', device: null, known: [], mode: null, url: null, expiresAt: null, addresses: 0, error: t`샘플에서는 폰을 연결하지 않아요.` });
-  return { link: { info, on: info, off: info, forget: info, send: () => false }, phoneRoutes };
+/** No phone and no model: the pages about them say so, questions get the answers written in the app, and nothing here opens a port or loads a file. */
+async function sampleServices({ dataDir, emit, store }) {
+  const info = () => ({ state: 'off', device: null, known: [], mode: null, url: null, expiresAt: null, addresses: 0, error: 'sample' });
+  const runner = { info: () => ({ state: 'off', pack: null, progress: 0, error: null }), complete: async () => null, close: async () => {} };
+  return {
+    link: { info, on: info, off: info, forget: info, send: () => false }, phoneRoutes, talk: await createTalk({ dataDir, emit, store, runner }),
+    modelRoutes(_models, talk) {
+      const answers = modelRoutes(null, talk);
+      return (request, url) => url.pathname.startsWith('/api/models') ? failure(new ApiError(404, 'sample', '샘플에서는 모델을 받지 않아요.')) : answers(request, url);
+    },
+  };
 }
 
 /** Like createApp, but filled with the person above. dataDir has to be a new folder; whoever made it takes it away. */

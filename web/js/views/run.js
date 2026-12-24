@@ -82,7 +82,7 @@ export function mount(root, ctx) {
   const fail = (e) => {
     if (!alive) return;
     const help = e?.help ?? { title: t`문제가 생겼어요`, steps: [e?.message ?? String(e)] }, open = help.settings && window.shell && (() => void window.shell.openPrivacySettings('camera')); // the list itself is one press away
-    screen.replaceChildren(el('section.trouble', { role: 'alert' }, el('h1', { text: help.title }), el('ul', {}, help.steps.filter(Boolean).map((s) => el('li', { text: s }))), el('div.row', {}, open && go(t`설정 열기`, open), go(t`다시 해 보기`, () => ctx.navigate(ctx.route.hash, true), open ? '' : '.main'), go(t`나가기`, () => ctx.navigate('#/'), '.bare')), help.settings && switchPicture()));
+    screen.replaceChildren(el('section.trouble', { role: 'alert' }, el('h1', { text: help.title }), el('ul', {}, help.steps.filter(Boolean).map((s) => el('li', { text: s }))), el('div.row', {}, open && go(t`설정 열기`, open), help.over ? null : go(t`다시 해 보기`, () => ctx.navigate(ctx.route.hash, true), open ? '' : '.main'), go(t`나가기`, () => ctx.navigate('#/'), help.over ? '.main' : '.bare')), help.settings && switchPicture()));
   };
 
   // ---- keys, phone, camera while the stage is open ----

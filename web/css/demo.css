@@ -10,3 +10,4 @@ body[data-sample][data-full] .toasts{bottom:auto}
 .demo-go{grid-column:3;justify-self:end;background:none;color:inherit}
 .demo-go:hover{background:color-mix(in srgb,currentColor 14%,transparent)}
 .demo-go:focus-visible{outline-color:currentColor}
+@media (max-height:771px){body[data-sample] .today{min-height:0}body[data-sample] .today-words{top:92px}body[data-sample] .today-words h1{font-size:46px}} /* lower than the window of the app ever is without the strip */

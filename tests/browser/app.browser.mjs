@@ -25,8 +25,9 @@ class Skip extends Error {}
 const KNOWN = { welcomed: true, heightCm: 180, length: 10, level: 1, lang: 'ko', look: 'light', measure: 'glance', care: ['neck'], gear: ['chair', 'towel', 'cushion'], safety: { at: '2026-01-01T00:00:00.000Z', flags: [], asked: false } };
 const SHORT_DAY = { exercisesOff: ['breath_seated', 'neck_turn', 'trunk_turn', 'chin_nod', 'shoulder_down', 'jaw_straight', 'arm_raise', 'open_book', 'pelvis_center', 'hip_hinge', 'half_kneel_front', 'glute_bridge', 'bird_dog', 'side_plank', 'dead_bug', 'breath_lying', 'breath_rock', 'child_reach'] };
 
-async function start({ config = KNOWN, chrome: options = {} } = {}) {
-  const dataDir = await mkdtemp(join(tmpdir(), 'app-test-')), server = await startServer({ port: 0, dataDir });
+/** sample: 'ko' or 'en' runs on the app's own invented person instead. */
+async function start({ config = KNOWN, chrome: options = {}, sample = null } = {}) {
+  const dataDir = await mkdtemp(join(tmpdir(), 'app-test-')), server = await startServer({ port: 0, dataDir, sample });
   const args = [...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), ...(process.env.APP_CHROME_ARGS?.split(' ') ?? [])];
   const chrome = await launch({ args, width: 1280, height: 820, ...options }), base = server.urls.main.replace(/\/$/, ''), pages = [];
   const call = async (method, path, body) => { const r = await fetch(base + path, { method, headers: HEADERS, ...(body ? { body: JSON.stringify(body) } : {}) }); assert.ok(r.ok, `${method} ${path}: ${r.status}`); return r.json(); };
@@ -59,7 +60,7 @@ async function start({ config = KNOWN, chrome: options = {} } = {}) {
     },
     async close() { await chrome.close(); await server.close(); await rm(dataDir, { recursive: true, force: true }); },
   };
-  if (config) await app.put('/api/config', config);
+  if (config && !sample) await app.put('/api/config', config);
   return app;
 }
 /** Runs one scenario with its own app and always takes the app away again. A failure leaves a picture of every page. */
@@ -567,7 +568,7 @@ const SCENARIOS = {
 };
 /** Scenarios of one part each, in files of their own: they get the same tools. */
 const tools = { FITS, KNOWN, ROUTES, SHORT_DAY, SHELL, SOUNDS, CAMERA, Skip, assert, wait, today, addDays, scene, press, key, names, words, title, asks, slide, body, look, sees, hurry, onward, point, visit, result, seed, everySize, nothing, dark, answerNothing, plan, working, person, playVideos };
-for (const part of ['own', 'calendar', 'follow', 'setup', 'share']) Object.assign(SCENARIOS, (await import(`./${part}.scenes.mjs`)).default(tools));
+for (const part of ['own', 'calendar', 'follow', 'setup', 'share', 'demo']) Object.assign(SCENARIOS, (await import(`./${part}.scenes.mjs`)).default(tools));
 const drawn = new Set(), seenNew = (step) => !drawn.has(step) && Boolean(drawn.add(step));
 
 const wanted = process.argv.slice(2), unknown = wanted.filter((n) => !SCENARIOS[n]); if (unknown.length) { console.log(`no scenario ${unknown.join(', ')}; there are: ${Object.keys(SCENARIOS).join(' ')}`); process.exit(2); }

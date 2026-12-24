@@ -21,7 +21,9 @@ Names, shapes and ownership between the parts of the app, as the code is. If cod
 
 ## Requests
 
-The Mac app serves `app://local` through the same handler as the development server, `npm run dev` (`http://127.0.0.1:8420`, up to ten ports higher if taken; `--port`, `--data`, `--no-phone`). The development server listens on 127.0.0.1 only and checks the `Host` header.
+The Mac app serves `app://local` through the same handler as the development server, `npm run dev` (`http://127.0.0.1:8420`, up to ten ports higher if taken; `--port`, `--data`, `--no-phone`, `--sample ko|en`). The development server listens on 127.0.0.1 only and checks the `Host` header.
+
+**Look around with samples** in the app menu starts the app once more with `--demo --lang=ko|en`: an invented person (`server/sample.mjs`) in a new temporary folder that goes when that process ends, however it ends. There is no camera, phone, model or update check, and a strip under the app says that these are samples; its button lets the app play itself (`web/js/demo.js`). `--sample` gives the development server the same, for films and tests. The page plays only when `GET /api/state` answers `sample: true`, which no address and no setting can bring about.
 
 - A request with a foreign `Origin` or `Sec-Fetch-Site: cross-site` is refused. Every method other than GET and HEAD needs `X-App: 1`.
 - JSON bodies up to 8 MB. Errors: `{ "error": { "code", "message" } }` with a 4xx or 5xx status.
@@ -32,7 +34,7 @@ The Mac app serves `app://local` through the same handler as the development ser
 
 | Method and path | Input | Answer |
 | --- | --- | --- |
-| GET `/api/state` | | `{app:'correchu', version, icon, now, dataDir, node, bytes, videoBytes, phone, config, damagedBook, counts:{sessions, reactions}}`; `damagedBook` is the file name of the newest book that had to be put aside, or null |
+| GET `/api/state` | | `{app:'correchu', version, icon, now, dataDir, node, bytes, videoBytes, phone, config, damagedBook, counts:{sessions, reactions}}`, with `sample: true` on samples; `damagedBook` is the file name of the newest book that had to be put aside, or null |
 | GET `/api/time` | | `{now}` |
 | GET, PUT `/api/config` | PUT: keys to merge | the whole config |
 | GET `/api/sessions` | `?from&to` | `{sessions:[{id, date, kind, startedAt, endedAt, env:{place}, plan?, summary}], problems:[{file, error}]}` |
