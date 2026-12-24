@@ -153,4 +153,13 @@ export const phoneScenes = {
   async forgotten({ phone, mac, link, codeNow, assert }) {
     mac.config = { nick: '별이' }; const p = await phone(), { page } = p; await pair(p, codeNow); await p.tab('today'); await p.see('별이님'); await link.forget(); await p.see('맥에서 이 폰을 지워서, 폰의 기록도 지웠어요.'); await until(async () => !(await kept(page, 'notebook')).news); const left = await kept(page, 'notebook'); assert.equal(left.news, null); assert.equal(left.out.length, 0); assert.equal(await kept(page, 'pairing'), null); await p.tab('mac'); await p.screen('trouble'); await p.see('폰의 기록도 지웠어요.'); await p.shot('trouble-forgotten');
   },
+
+  /** An iPhone with another browser: its own way to the home screen, and its own name in the settings. */
+  async browsers({ phone, codeNow, assert }) {
+    for (const [sign, name, where] of [['CriOS', 'Chrome', '주소 옆의 공유를 누르세요.'], ['EdgiOS', 'Edge', '메뉴를 열고 공유를 누르세요.'], ['FxiOS', 'Firefox', '메뉴를 열고 공유를 누르세요.']]) {
+      const p = await phone(), { page } = p; await page.send('Network.setUserAgentOverride', { userAgent: `Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${sign}/138.0 Mobile/15E148 Safari/604.1`, platform: 'iPhone' });
+      await page.goto(p.home + '#' + codeNow()); await p.screen('install-share'); await p.see(where); await p.shot(`install-${name.toLowerCase()}`); await p.clickText('다음'); await p.screen('install-add'); await p.clickText('다음'); await p.screen('install-open'); assert.equal(await page.eval(`document.querySelector('#title').textContent`), '추가를 누르세요'); await p.clickText('다 했어요'); await p.screen('remote');
+      await page.eval('globalThis.__deny = true'); await p.click('#menu'); await p.click('[data-mode="camera"]'); await p.click('#camera-start'); await p.see(`아이폰 설정 > 앱 > ${name} > 카메라`);
+    }
+  },
 };

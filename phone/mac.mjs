@@ -2,10 +2,10 @@
 import { t } from '../shared/i18n.mjs';
 import { el } from '../web/js/lib.js';
 import { icon } from '../web/js/icons.js';
-import { picture } from './art.mjs';
+import { picture, signs } from './art.mjs';
 import { createCamera } from './camera.mjs';
 import { computerOf, modes, needsConsent, parsePairing } from './connection.mjs';
-import { beep, ios, safari, standalone, wayOut } from './device.mjs';
+import { beep, browser, canAdd, ios, safari, standalone, wayOut } from './device.mjs';
 import { createKeeper } from './keeper.mjs';
 import { painScale } from './pain.mjs';
 import { scanner } from './scanner.mjs';
@@ -24,7 +24,7 @@ const causes = [
   () => [t`맥에서 코렉추를 열어 주세요`, t`맥이 잠들었으면 깨워 주세요.`],
   () => [t`이 와이파이가 막는 것 같아요`, t`폰의 핫스팟을 켜고 맥을 연결해 보세요.`],
 ];
-let screen = 'scan', mode = 'remote', pairing, known = null, failure, open = false;
+let screen = 'scan', mode = 'remote', pairing, known = null, failure = null, open = false;
 let agreed = '', scanned = false; // agreed: the computer the person said yes to. scanned: its code was read in here, not opened as a link
 let online = false, retries = 0, installPrompt = offer, scanLive = false, scanError = '';
 let filming = false; // the camera ran until the Mac needed the phone for something else
@@ -109,13 +109,13 @@ function view() {
     case 'remote': return { title: cue.title || (cue.big ? '' : t`리모컨`), big: cue.big, detail: notice || cue.text || sleepy || (cue.title || cue.big ? '' : t`맥에서 운동을 시작하세요.`), figure: cue.move || 'remote' };
     case 'pain': return { title: t`지금 얼마나 아파요?`, actions: [[t`알리기`, tellPain, 'main', undefined, hurt.value === null ? { 'aria-disabled': 'true', 'aria-describedby': 'pain-word' } : {}], [t`돌아가기`, () => choose(mode), 'bare']] };
     case 'install': return { title: t`홈 화면에 추가하기`, detail: t`다음엔 눌러서 바로 열어요.`, picture: 'home', actions: [[t`추가하기`, install, 'main'], later] };
-    case 'install-share': return { title: t`홈 화면에 추가하기`, detail: safari >= 26 ? t`메뉴를 열고 공유를 누르세요.` : t`아래의 공유를 누르세요.`, picture: screen, actions: [[t`다음`, onward, 'main'], later] };
+    case 'install-share': return { title: t`홈 화면에 추가하기`, detail: browser === 'Chrome' ? t`주소 옆의 공유를 누르세요.` : safari >= 26 || !safari ? t`메뉴를 열고 공유를 누르세요.` : t`아래의 공유를 누르세요.`, picture: screen, actions: [[t`다음`, onward, 'main'], later] };
     case 'install-add': return { title: t`홈 화면에 추가를 누르세요`, detail: t`안 보이면 목록을 위로 미세요.`, picture: screen, actions: [[t`다음`, onward, 'main'], later] };
     case 'install-open': return { title: safari >= 26 ? t`‘웹 앱으로 열기’를 켜고, 추가를 누르세요` : t`추가를 누르세요`, detail: !known && notebook.waiting ? t`여기서 만든 것은 따라오지 않아요. 새 아이콘에서 다시 만드세요.` : t`다음엔 눌러서 바로 열어요.`, picture: screen, actions: [[t`다 했어요`, onward, 'main'], later] };
   }
 }
 const onward = () => { const next = guide[guide.indexOf(screen) + 1]; if (next) show(next); else leaveGuide(); };
-function leaveGuide() { if (online) choose(mode); else { show(known ? 'connecting' : 'scan'); ctx.home(); } }
+function leaveGuide() { if (online) choose(mode); else { show(!known ? 'scan' : failure ? 'trouble' : 'connecting'); if (!known) ctx.home(); } }
 
 function render(focus = false) {
   const now = view(), app = $('app');
@@ -124,6 +124,7 @@ function render(focus = false) {
   if (open) ctx.bare();
   app.dataset.tone = now.tone ?? '';
   $('menu').hidden = !online || !modes.includes(screen);
+  add.hidden = !known || !mayInstall() || camera.running || Boolean(cue.title || cue.big) || ![...modes, 'connecting', 'trouble'].includes(screen);
   $('scan-frame').hidden = screen !== 'scan' || !scanLive;
   $('camera-actions').hidden = screen !== 'camera';
   $('sensor-actions').hidden = screen !== 'sensor';
@@ -137,7 +138,7 @@ function render(focus = false) {
   figure.show(open ? now.figure ?? null : null);
   if ($('picture').dataset.name !== (now.picture ?? '')) {
     $('picture').dataset.name = now.picture ?? '';
-    $('picture').replaceChildren(...(now.picture ? picture(now.picture, { safari }) : []));
+    $('picture').replaceChildren(...(now.picture ? picture(screen === 'install-share' && ios && !safari ? 'home' : now.picture, { safari }) : [])); // where the others keep their share button is only said
   }
   if ($('dynamic').dataset.screen !== screen) $('dynamic').dataset.key = '';
   $('dynamic').dataset.screen = screen;
@@ -211,7 +212,7 @@ function installedGuide() {
   void store.save('install-seen', true);
   show(installPrompt ? 'install' : 'install-share');
 }
-const mayInstall = () => !standalone() && Boolean(safari || installPrompt);
+const mayInstall = () => !standalone() && Boolean(canAdd || installPrompt);
 
 /** Nothing is tried and nothing is sent before the answer. */
 function ask(next, inHere = false) { reset(); pairing = next; scanned = inHere; show('stranger'); }
@@ -221,6 +222,7 @@ function begin(next, user = true) {
   reset();
   pairing = next;
   retries = 0;
+  failure = null;
   if (user) { slow = false; clearTimeout(slowTimer); slowTimer = setTimeout(() => { slow = true; render(); }, 4000); show('connecting'); }
   keeper.begin(next);
   ctx.changed();
@@ -240,6 +242,7 @@ function ready(durable, again) {
   if (agreed !== durable.fp && ctx.holds() && needsConsent(durable, known, true)) { ask(durable, scanned); ctx.bring(); ctx.changed(); return; }
   online = true;
   retries = 0;
+  failure = null;
   remember(durable);
   notebook.connected();
   if (!seen.install && mayInstall() && ctx.bring()) installedGuide();
@@ -344,6 +347,7 @@ async function install() {
 $('menu').setAttribute('aria-label', t`폰으로 할 일 바꾸기`);
 $('menu').append(icon('phone', 24), t`바꾸기`);
 $('menu').addEventListener('click', () => show('modes'));
+const add = el('button', { id: 'add', type: 'button', hidden: true, onclick: installedGuide }, signs.add(), t`홈 화면에 추가`); $('menu').before(add);
 $('camera-start').addEventListener('click', () => { if (ios && standalone() && !seen.camera) { seen.camera = true; void store.save('camera-said', true); } }, true);
 buttons($('remote-actions'), [
   [t`다음`, () => remote('next'), 'main', 'next', { 'data-action': 'next' }],

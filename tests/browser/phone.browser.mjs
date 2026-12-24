@@ -326,6 +326,14 @@ try {
   assert.equal(await page.eval(`document.querySelector('#page').dataset.page`), 'today', 'it opens on the day, the Mac comes by itself');
   assert.equal(link.info().device.id, first.id);
   assert.equal(link.info().known.length, 1);
+  await tab('mac');
+  assert.ok(await page.eval(`document.querySelector('#add').offsetHeight > 0`), 'who said later still finds the way to the home screen');
+  await shot('remote-idle');
+  await click('#add');
+  await screen('install-share');
+  await clickText('나중에');
+  await screen('remote');
+  await tab('today');
   assert.equal(await page.eval('location.href'), durable);
   await page.waitFor('navigator.serviceWorker.controller !== null', { timeout: 20_000, label: 'offline cache ready' });
   await page.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });

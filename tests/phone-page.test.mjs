@@ -65,6 +65,13 @@ test('a line that is given up while it opens leaves no clock running', t => {
   const x = dial(key, { ready: () => x.line.close() }); x.say({ ok: true }); globalThis.setInterval = real; assert.equal(clocks, 0); x.done();
 });
 
+test('every browser of an iPhone has its own name, and the ones that cannot add a page do not say they can', async t => {
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'navigator'); t.after(() => Object.defineProperty(globalThis, 'navigator', had));
+  const phone = (os, sign) => `Mozilla/5.0 (iPhone; CPU iPhone OS ${os} like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${sign} Mobile/15E148 Safari/604.1`, cases = [
+    [phone('18_5', 'CriOS/138.0'), 'Chrome', true], [phone('16_4', 'EdgiOS/112.0'), 'Edge', true], [phone('16_3_1', 'FxiOS/110.0'), 'Firefox', false], [phone('15_0', 'Version/15.0'), 'Safari', true], ['Mozilla/5.0 (Linux; Android 14) Chrome/140.0 Mobile', '', false]];
+  for (const [i, [userAgent, name, can]] of cases.entries()) { Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { userAgent, platform: '', maxTouchPoints: 5 } }); const { browser, canAdd } = await import(`../phone/device.mjs?${i}`); assert.deepEqual([browser, canAdd], [name, can], userAgent); }
+});
+
 test('scans canonical or same-page QR URLs, and rewrites only the auth slot', () => {
   const here = new URL('https://example.test/subpath/phone/index.html');
   const pairing = scannedPairing(BRAND.phoneUrl + '#' + fragment, here);
