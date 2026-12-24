@@ -43,9 +43,11 @@ export async function drawCard(canvas, card, { size = 'feed', look = 'light' } =
 }
 /** The picture as a file. */
 export const pngOf = (canvas) => new Promise((done, fail) => { canvas.toBlob((blob) => (blob ? done(blob) : fail(new Error('no picture'))), 'image/png'); });
+/** Lets the page paint and answer between two pieces of long work. */
+const breathe = () => new Promise((next) => { setTimeout(next); });
 /** Movements with the longest way first: they make the better picture. */
 export async function byTravel(moves) {
-  const far = new Map(); for (const m of moves) far.set(m, (await wayOf(m)).travel);
+  const far = new Map(); for (const m of moves) { await breathe(); far.set(m, (await wayOf(m)).travel); }
   return [...moves].sort((a, b) => far.get(b) - far.get(a));
 }
 

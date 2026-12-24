@@ -23,6 +23,8 @@ export const cardButton = (known) => el('button.btn.bare.card-open', { type: 'bu
 const said = (card) => [card.title, card.big && `${card.big.value}${card.lang === 'ko' ? '' : ' '}${card.big.unit}`, card.month && t`한 날: ${card.month.days.filter((d) => d.done).map((d) => d.n).join(', ')}`, card.streak?.text, ...card.facts, ...card.list,
   ...card.values.map((v) => [v.name, v.now, v.first && `(${v.first})`].filter(Boolean).join(' ')), card.note, card.who, card.place, card.foot.name, card.foot.handle].filter(Boolean).join(', ');
 
+/** The dialog is on the screen before the work on the picture begins. */
+const shown = () => new Promise((next) => { requestAnimationFrame(() => setTimeout(next)); });
 /** known: one of the knownOf… results of shared/card.mjs, or several between which can be switched. */
 export function shareCard(known) {
   const all = [known].flat(), canvas = el('canvas', { role: 'img' }), fault = el('p', { role: 'status' }), frame = el('div.card-frame', {}, canvas, fault), choices = el('div.card-choices'), says = el('p.card-says', { role: 'status' });
@@ -33,7 +35,7 @@ export function shareCard(known) {
   function paint() {
     const { size, look } = last, wanted = now, mine = job = (async () => {
       try {
-        await (wanted.sorted ??= byTravel(wanted.figures).then((best) => { wanted.figures = best; }, (e) => { wanted.sorted = null; throw e; }));
+        await (wanted.sorted ??= shown().then(() => byTravel(wanted.figures)).then((best) => { wanted.figures = best; }, (e) => { wanted.sorted = null; throw e; }));
         if (mine !== job) return;
         const what = card(); if (!await drawCard(canvas, what, { size, look })) return;
         frame.dataset.size = size; canvas.setAttribute('aria-label', said(what)); frame.toggleAttribute('data-drawn', true); broken = false;
