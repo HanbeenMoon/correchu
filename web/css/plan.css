@@ -26,7 +26,8 @@
 .cal-chip:is([data-state=missed],[data-state=skip]){color:var(--ink-2)}
 .cal-chip[draggable]{cursor:grab}
 .cal-day{container-type:size}
-.cal-pics{position:absolute;right:2px;bottom:0;display:flex;justify-content:flex-end;height:calc(100% - 40px - var(--n,1)*22px);max-height:88px}
+/* the picture takes what the words leave, so that no name is ever under it */
+.cal-pics{flex:0 1000 88px;display:flex;justify-content:flex-end;min-height:0;margin:auto -4px -6px 0}
 .cal-pic{height:100%;aspect-ratio:7/8;transition:opacity .16s var(--ease)}
 .cal-pic[data-photo]{height:78%;margin:0 6px 6px 0;align-self:flex-end;border-radius:var(--r-s)}
 .cal-pic+.cal-pic{margin-left:-18px}
@@ -34,6 +35,7 @@
 .cal-day[data-out] .cal-pic{opacity:.3}
 .cal-day:is([aria-current],[aria-selected=true]) .cal-pic{opacity:1}
 @container (max-height:80px){.cal-pics{display:none}}
+@container (max-height:112px){.cal-chip:only-child>span{-webkit-line-clamp:1}}
 .cal-store{position:absolute;width:70px;height:80px;overflow:hidden;visibility:hidden;pointer-events:none}
 .cal-store>*{position:absolute;left:0;top:0;width:70px;height:80px}
 .cal-day[data-idea] .cal-chip{animation:cal-idea .3s var(--ease)}
@@ -116,7 +118,6 @@ a.cal-name:hover{text-decoration:underline;text-underline-offset:4px;text-decora
   .cal-chips{display:flex;flex-wrap:wrap;gap:5px;padding:2px 4px 0 9px}
   .cal-chip{padding:0}
   .cal-chip>span,.cal-more{display:none}
-  .cal-pics{height:calc(100% - 54px)}
   .cal-figures>:is(canvas,.own-pic){flex-basis:48px}
 }
 

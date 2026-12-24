@@ -88,7 +88,7 @@ function calendar(root, ctx) {
     const words = [dayLabel(date), date === today && t`오늘`, ...d.plans.filter((p) => !p.key.startsWith('p_idea|')).map((p) => `${label(p.routine)} ${t(STATE[p.state])}`), ...d.extra.map((s) => `${visitName(s)} ${t(STATE.done)}`)].filter(Boolean).join(', ');
     const node = el('div.cal-day', { role: 'gridcell', tabindex: date === day ? '0' : '-1', 'data-date': date, 'data-out': date.slice(0, 7) !== month.slice(0, 7), 'data-past': date < today, 'aria-current': date === today && 'date', 'aria-selected': String(date === day), 'aria-label': words, onclick: () => (moving ? void moveTo(date) : pick(date)) },
       el('span.cal-num', { text: String(Number(date.slice(8))) }), el('div.cal-chips', { 'aria-hidden': 'true' }, chips.slice(0, chips.length > 3 ? 2 : 3), chips.length > 3 && el('span.cal-more', { text: t`${chips.length - 2}개 더` })),
-      chips.length > 2 ? null : el('div.cal-pics', { 'aria-hidden': 'true', style: { '--n': String(chips.length) } }, [...d.plans.map((p) => stamp(firstOf(p), p.state)), ...d.extra.map((s) => stamp(s.summary.exercises[0].exerciseId, 'done'))].filter(Boolean).slice(0, 2)));
+      chips.length > 2 ? null : el('div.cal-pics', { 'aria-hidden': 'true' }, [...d.plans.map((p) => stamp(firstOf(p), p.state)), ...d.extra.map((s) => stamp(s.summary.exercises[0].exerciseId, 'done'))].filter(Boolean).slice(0, 2)));
     node.toggleAttribute('data-idea', Boolean(idea)); node.addEventListener('dragover', (e) => { if (!moving || date < today) return; e.preventDefault(); node.toggleAttribute('data-over', true); }); node.addEventListener('dragleave', () => node.removeAttribute('data-over')); node.addEventListener('drop', (e) => { e.preventDefault(); void moveTo(date); });
     return node;
   }
