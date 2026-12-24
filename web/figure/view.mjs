@@ -62,8 +62,9 @@ void main(){
   mat3x4 m=J(joint.x)*weight.x+J(joint.y)*weight.y+J(joint.z)*weight.z+J(joint.w)*weight.w;
   vec2 w=wear(at);vr=at;vec3 p=at,n=normal;if(slot>0u) flesh(p,n);
   if(dent.w!=0.){vec3 d=at-dent.xyz;float g=dent.w*exp(-dot(d,d)/.00097)*smoothstep(-.1,.5,dot(normal,dentIn));p-=dentIn*g;n=normalize(n-(d-dentIn*dot(d,dentIn))*g/.00036);} // skin that gives way under a finger, three centimetres wide
-  vp=vec4(p+breathe*breath+n*worn*.004*smoothstep(-.006,.006,max(w.x,w.y)),1.)*m;vn=normalize(vec4(n,0.)*m);if(seam>0.) vn=normalize(mix(vn,upright(m,p,n),seam));
-  vs=vec3(mix(1.,open(vp+vn*.004,vn),.92)*mix(.55,1.,smoothstep(-.02,.22,vp.y+max(vn.y,0.)*.2)),lit(vp+vn*.01,1.35),0.);
+  vp=vec4(p+breathe*breath+n*worn*.004*smoothstep(-.006,.006,max(w.x,w.y)),1.)*m;vn=normalize(vec4(n,0.)*m);float fold=0.;
+  if(seam>0.){vec3 t=upright(m,p,n);fold=seam*(1.-smoothstep(.4,.85,dot(t,vn)));vn=normalize(mix(vn,t,seam-fold));} // squeezed skin, as above a raised arm, has no direction one could trust: it keeps that of the joints and lies in a little shade
+  vs=vec3(mix(1.,open(vp+vn*.004,vn),.92)*mix(.55,1.,smoothstep(-.02,.22,vp.y+max(vn.y,0.)*.2))*(1.-.35*fold),lit(vp+vn*.01,1.35),0.);
   vh=heat;gl_Position=view*vec4(vp,1.);
 }`;
 const BODY_F=`#version 300 es

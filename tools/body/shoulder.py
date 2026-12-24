@@ -57,7 +57,7 @@ def split(q, axis):
 
 
 def signs(qc, qs, qu, axis):
-    """The numbers that drive the correction shapes, all 0 at rest. Body.#drive does the same."""
+    """The numbers that drive the correction shapes, all 0 at rest. Body.settle does the same."""
     swing, roll = split(qu, axis)
     d = matrix(swing) @ axis
     r = roll[:3] @ axis
