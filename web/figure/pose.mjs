@@ -227,23 +227,26 @@ export class Move{
     const b=this.body,sg=s==='L'?1:-1,chest=b.world('spine01'),toChest=inv(chest),at=b.pos('spine01');
     const names=[`clavicle_${s}`,`shoulder_${s}`,`upperarm_${s}`],off=names.map((n)=>b.offset[b.no[n]]);
     const a=b.length(names[2],`forearm_${s}`),c=b.length(`forearm_${s}`,`hand_${s}`),rU=unit(b.seg(names[2],`forearm_${s}`)),rH=unit(cross(rU,b.seg(`forearm_${s}`,`hand_${s}`))),rP=cross(rU,rH);
-    let u=g.dir,from=swivel,limit=null,r;
-    for(let i=0;i<6;i++){
+    const given=swivel!==undefined;let u=g.dir,back=0,r;
+    for(let i=0;i<12;i++){
       const blade=this.#blade(s,spin(toChest,u),own),q=(k)=>qmul(turn(Z,sg*blade[k][0]),turn(Y,-sg*blade[k][1]));
       const qc=q('clavicle'),qs=q('shoulder'),wc=qmul(chest,qc),ws=qmul(wc,qs),S=add(add(add(at,spin(chest,off[0])),spin(wc,off[1])),spin(ws,off[2]));
       let n=g.dir,reach=g.reach;
       if(g.point){const v=sub(g.point,S);n=unit(v);reach=len(v)/(a+c);}
       const d=clamp(reach,.25,.9995)*(a+c),cosA=clamp((a*a+d*d-c*c)/(2*a*d),-1,1);
       const easy=spin(qmul(ws,between(rU,spin(inv(ws),n))),rP),side=cross(n,easy); // where the elbow would be without any roll
-      if(limit===null&&from===undefined) swivel=sg*deg(Math.atan2(dot(g.pole,side),dot(g.pole,easy)));
+      if(!given) swivel=sg*deg(Math.atan2(dot(g.pole,side),dot(g.pole,easy)))+back;
       const k=rad(swivel*sg),pole=add(mul(easy,Math.cos(k)),mul(side,Math.sin(k)));
       const E=add(S,add(mul(n,a*cosA),mul(pole,a*Math.sqrt(1-cosA*cosA)))),T=add(S,mul(n,d)),hinge=unit(cross(pole,n)),q3=carry(rU,rH,sub(E,S),hinge);
-      u=unit(sub(E,S));r={qc,qs,S,E,T,n,reach,hinge,swivel,upper:q3};
-      if(i<1) continue;
-      const tw=twistOf(qmul(inv(ws),q3),rU);let roll=sg*deg(2*Math.atan2(dot(tw,rU),tw[3]));roll-=360*Math.round(roll/360);r.roll=roll;
-      if(limit===null){limit=within(roll);from=swivel;}
+      const last=u;u=unit(sub(E,S));r={qc,qs,E,T,n,reach,hinge,swivel,upper:q3};
+      const still=len(sub(u,last))<1e-4;
+      if(given&&still) break;
+      if(given||i<1) continue;
+      const tw=twistOf(qmul(inv(ws),q3),rU);let roll=sg*deg(2*Math.atan2(dot(tw,rU),tw[3]));roll-=360*Math.round(roll/360);
       // a straight arm gives way as far as it must; with a bent elbow that would carry the elbow far off, so only a little
-      const most=20+160*glide(clamp((reach-.8)/.14));swivel=from+clamp(swivel+limit-roll-from,-most,most);
+      const most=20+160*glide(clamp((reach-.8)/.14)),next=clamp(back+within(roll-back)-roll,-most,most);
+      if(Math.abs(next-back)<.02&&still) break;
+      back=next;
     }
     return r;
   }
@@ -264,9 +267,9 @@ export class Move{
     this.reach={};
     for(const s of['L','R']){
       const down={aim:[s==='L'?.16:-.16,-1,.06],reach:.975},a=this.#goal(s,A[`arm_${s}`]??down),z=this.#goal(s,B[`arm_${s}`]??down);
-      const own=[A,B].map((p)=>p[`girdle_${s}`]??{}),p=this.#solve(s,a,own[0]),q=this.#solve(s,z,own[1]);
+      const own=[A,B].map((p)=>p[`girdle_${s}`]??{}),p=this.#solve(s,a,own[0]),q=A===B?p:this.#solve(s,z,own[1]);
       const g=a.point&&z.point?{point:mix3(a.point,z.point,k),dir:arc(p.n,q.n,k)}:{dir:arc(p.n,q.n,k),reach:mix(p.reach,q.reach,k)};
-      const way=q.swivel-p.swivel,r=this.#solve(s,g,blend(own[0],own[1],k),p.swivel+(way-360*Math.round(way/360))*k);
+      const way=q.swivel-p.swivel,r=A===B?p:this.#solve(s,g,blend(own[0],own[1],k),p.swivel+(way-360*Math.round(way/360))*k);
       g.roll=mix(a.roll,z.roll,k);
       for(const v of['palm','fingers']) if(a[v]&&z[v]) g[v]=arc(a[v],z[v],k);
       // a hand that has its own direction in one pose only is carried over by the solved hand of the other pose

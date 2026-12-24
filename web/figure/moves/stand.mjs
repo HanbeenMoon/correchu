@@ -66,7 +66,7 @@ export default{
     view:{az:62,el:8},focus:['shoulder','upperArm'],planted:['foot_L','foot_R'],
     poses:{
       down:{from:'stand'},
-      forward:{from:'down',arm_L:{aim:[.10,-.05,1],reach:.975,pole:[.24,-1,0]},arm_R:{aim:[-.10,-.05,1],reach:.975,pole:[-.24,-1,0]}},
+      forward:{from:'down',arm_L:{aim:[.10,-.05,1],reach:.985,pole:[.24,-1,0]},arm_R:{aim:[-.10,-.05,1],reach:.985,pole:[-.24,-1,0]}},
       up:{from:'down',arm_L:{aim:[.10,1,.12],reach:.996,pole:[1,0,.3],palm:[-1,.1,.2]},arm_R:{aim:[-.10,1,.12],reach:.996,pole:[-1,0,.3],palm:[1,.1,.2]}},
     },
     steps:[{to:'down'},{to:'down',sec:.7,how:0},{to:'forward',sec:1.55,how:1,even:true},{to:'up',sec:1.55,how:1,even:true},{to:'up',sec:.6,how:1},{to:'forward',sec:1.55,how:2,even:true},{to:'down',sec:1.55,how:2,even:true}],
@@ -90,7 +90,7 @@ export default{
     things:[['cushion',{at:[-.105,.01,.006],size:[.28,.02,.26,.009]}]],
     poses:{
       ready:{from:'stand',leg_R:{thigh:2,knee:92,ankle:-59},leg_L:{plant:[.125,.47],toe:4},
-        arm_L:{on:'hip_L',off:[.008,.084,.010],palm:[-.82,.36,-.44],fingers:[-.55,-.38,.74],pole:[1,-.7,-.7]},
+        arm_L:{on:'hip_L',off:[.010,.090,.012],palm:[-.82,.36,-.44],fingers:[-.55,-.38,.74],pole:[1,-.7,-.7]},
         arm_R:{on:'hip_R',off:[-.013,.080,.011],palm:[.88,.26,-.38],fingers:[.42,-.5,.74],pole:[-1,-.7,-.7]}},
       forward:{from:'ready',leg_R:{thigh:-16,knee:76,ankle:-51},pelvis:{pitch:-5},spine:{bend:5}},
     },

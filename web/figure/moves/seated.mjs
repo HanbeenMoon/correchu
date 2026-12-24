@@ -1,8 +1,8 @@
 // Seated demonstrations.
 // palms rest on the thighs, elbows back and close to the trunk
 const lapHands={
-  arm_L:{off:[-.004,-.02,.007],palm:[-.2,.16,-.97],fingers:[.28,-.95,-.16],pole:[.35,0,-1]},
-  arm_R:{off:[.004,-.02,.007],palm:[.2,.16,-.97],fingers:[-.28,-.95,-.16],pole:[-.35,0,-1]},
+  arm_L:{off:[-.003,-.02,.010],palm:[-.2,.16,-.97],fingers:[.28,-.95,-.16],pole:[.35,0,-1]},
+  arm_R:{off:[.003,-.02,.010],palm:[.2,.16,-.97],fingers:[-.28,-.95,-.16],pole:[-.35,0,-1]},
 };
 // knees narrow enough to hold a towel between them
 const squeeze={plant:[.092,.43],toe:3,knee_dir:-2};
@@ -12,8 +12,8 @@ export default{
     view:{az:0,el:14},focus:['obliques','ribs'],things:['stool',['towel',{at:[0,.535,.33],size:[.09,.09,.21,.035]}]],planted:['foot_L','foot_R'],
     poses:{
       mid:{from:'sit',leg_L:squeeze,leg_R:squeeze,
-        arm_L:{on:'shoulder_R',off:[-.012,-.023,.056],palm:[-.35,-.69,-.63],fingers:[-.77,.5,-.39],pole:[.7,-.7,.6]},
-        arm_R:{on:'shoulder_L',off:[.021,-.024,.037],palm:[-.11,-.62,-.77],fingers:[.8,.26,-.54],pole:[-.7,-.7,.6]}},
+        arm_L:{on:'shoulder_R',off:[.002,-.031,.063],palm:[-.59,-.68,-.44],fingers:[-.69,.61,-.4],pole:[.7,-.8,.5]},
+        arm_R:{on:'shoulder_L',off:[.035,-.025,.035],palm:[-.35,-.5,-.79],fingers:[.65,.32,-.69],pole:[-.7,-.5,1]}},
       right:{from:'mid',spine:{twist:-42},neck:{twist:-14}},
       left:{from:'mid',spine:{twist:42},neck:{twist:14}},
     },
@@ -36,8 +36,8 @@ export default{
     poses:{
       ready:{from:'sit',...lapHands},
       ribs:{from:'ready',
-        arm_L:{on:'ribs_L',off:[.012,.000,.031],palm:[-.83,.12,-.56],fingers:[-.52,-.58,.62],pole:[1,-1.2,-.68]},
-        arm_R:{on:'ribs_R',off:[-.012,.000,.031],palm:[.83,.12,-.56],fingers:[.52,-.58,.62],pole:[-1,-1.2,-.68]}},
+        arm_L:{on:'ribs_L',off:[.013,-.012,.029],palm:[-.82,.15,-.55],fingers:[-.5,-.66,.56],pole:[1,-1.2,-.6]},
+        arm_R:{on:'ribs_R',off:[-.013,-.012,.029],palm:[.82,.15,-.55],fingers:[.5,-.66,.56],pole:[-1,-1.2,-.6]}},
       full:{from:'ribs'},
     },
     steps:[{to:'ready'},{to:'ready',sec:.45,how:0,breath:'held'},{to:'ribs',sec:.85,how:1,breath:'held'},
