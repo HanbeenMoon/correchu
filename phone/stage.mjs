@@ -66,7 +66,7 @@ export function pictures(root = null) {
     const engine = await load(), what = canvas.dataset.move;
     if (gone || !canvas.isConnected || !canvas.clientWidth) { if (!gone) all.delete(canvas.dataset.key); return; }
     const figure = await engine.showFigure(canvas, { ...sceneOf(engine, what), pad: [.05, .06, .05, .07] });
-    figure.seek(engine.keyTime(figure.move)); all.get(canvas.dataset.key).figure = figure; if (gone) figure.free();
+    figure.seek(engine.keyTime(figure.move)); canvas.dataset.ready = ''; all.get(canvas.dataset.key).figure = figure; if (gone) figure.free();
   }
   return {
     of(move) {

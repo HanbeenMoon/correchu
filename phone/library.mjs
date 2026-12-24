@@ -41,16 +41,18 @@ export function pick(host, ctx, entry) {
 
 /** The video of a movement in its frame, or a figure where there is none to show. Returns what ends it. */
 function show(host, ctx, e, { title = null } = {}) {
-  const { source } = e, canvas = el('canvas.move-figure', { 'aria-hidden': 'true' }), figure = () => { host.replaceChildren(canvas); const s = stage(canvas, { line: !e.own }); s.show(figureOf(e), e.sides === 'each' ? 'right' : null); return () => s.free(); };
-  if (source?.kind === 'link') { host.replaceChildren(linkCard(source, { site: siteText(source), open: ctx.openLink })); return () => {}; }
-  if (source?.kind !== 'youtube') return figure();
-  if (!navigator.onLine) { const end = figure(); host.append(el('p.sub', { text: t(TROUBLE.offline) })); return end; }
+  const film = ctx.film(e.source), source = film ?? e.source, canvas = el('canvas.move-figure', { 'aria-hidden': 'true' }), figure = () => { host.replaceChildren(canvas); const s = stage(canvas, { line: !e.own }); s.show(figureOf(e), e.sides === 'each' ? 'right' : null); return () => s.free(); };
+  if (!film) {
+    if (source?.kind === 'link') { host.replaceChildren(linkCard(source, { site: siteText(source), open: ctx.openLink })); return () => {}; }
+    if (source?.kind !== 'youtube') return figure();
+    if (!navigator.onLine) { const end = figure(); host.append(el('p.sub', { text: t(TROUBLE.offline) })); return end; }
+  }
   let player = null; const play = () => {
     const pl = el('div.pl', source.tall ? { 'data-tall': true } : {}), note = el('p.sub', { role: 'status' }), sound = button(t`소리 켜기`, () => { quiet = !quiet; player.mute(quiet); sound.textContent = quiet ? t`소리 켜기` : t`소리 끄기`; }, 'bare small'); let quiet = true; host.replaceChildren(pl, el('div.pl-under', {}, note, sound));
-    player = createPlayer(pl, source, { onChange: (n) => { pl.toggleAttribute('data-tall', n.tall); if (n.title) title?.(n.title); note.textContent = n.state === 'trouble' ? t(TROUBLE[n.trouble] ?? TROUBLE.offline) : n.state === 'tap' ? t`영상을 한 번 눌러 주세요` : ''; } });
-    if (!title) player.play();
+    player = createPlayer(pl, source, { file: film?.file, onChange: (n) => { pl.toggleAttribute('data-tall', n.tall); if (film?.title ?? n.title) title?.(film?.title ?? n.title); note.textContent = n.state === 'trouble' ? t(TROUBLE[n.trouble] ?? TROUBLE.offline) : n.state === 'tap' ? t`영상을 한 번 눌러 주세요` : ''; } });
+    if (!title || film) player.play();
   };
-  if (ctx.config.youtube) play(); else host.replaceChildren(askYoutube(source, { yes: () => { ctx.set('youtube', true); play(); }, open: ctx.openLink }));
+  if (film || ctx.config.youtube) play(); else host.replaceChildren(askYoutube(source, { yes: () => { ctx.set('youtube', true); play(); }, open: ctx.openLink }));
   return () => player?.free();
 }
 
@@ -86,7 +88,7 @@ export function own(host, ctx, entry) {
   if (!s.move) { s.move = old ? { ...old } : newMove({ source: args.link ? readLink(args.link) : null }); s.was = JSON.stringify(s.move); s.none = Boolean(old); }
   const m = s.move, keep = () => { if (!old) ctx.draft({ page: 'own', args: {}, state: s }); };
   function take(text) { const source = readLink(text); if (!source) { toast(t`주소를 찾지 못했어요. 영상의 공유 버튼에서 링크를 복사해 보세요.`); return; } m.source = source; keep(); paint(); host.querySelector('[data-k="name"]')?.focus({ preventScroll: true }); }
-  async function paste() { try { take(await navigator.clipboard.readText()); } catch { host.querySelector('[data-k="link"]')?.focus(); toast(t`칸을 길게 눌러 붙여넣어 주세요`); } }
+  async function paste() { try { take(await ctx.paste()); } catch { host.querySelector('[data-k="link"]')?.focus(); toast(t`칸을 길게 눌러 붙여넣어 주세요`); } }
   function save() {
     m.name = m.name.trim(); if (!m.name) { toast(t`이름을 적어 주세요`); host.querySelector('[data-k="name"]')?.focus(); return false; }
     if (!change(notebook.book, { do: 'move', move: m }) || !notebook.act({ do: 'move', move: m })) { toast(t`저장하지 못했어요`); return false; } ctx.draft(null); return true;

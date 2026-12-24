@@ -51,6 +51,21 @@ const sheetStandIn = (page) => page.send('Page.addScriptToEvaluateOnNewDocument'
 const noSheet = (page, hover) => page.send('Page.addScriptToEvaluateOnNewDocument', { source: `navigator.canShare = undefined; navigator.share = undefined; const media = matchMedia.bind(globalThis); globalThis.matchMedia = (q) => (q === '(hover: hover)' ? { matches: ${hover} } : media(q));` });
 const openMonth = async (p) => { await p.tab('days'); await p.page.waitFor(`document.querySelector('.days-grid')`); if (!await p.page.eval(`document.querySelectorAll('.days-grid button').length > 7`)) await p.click('[data-k="more"]'); await p.page.waitFor(`document.querySelector('.days-card')`); };
 
+// ---- the demo ----
+/** Everything this phone has kept, as text, read from a picture so that no code of the app runs meanwhile. */
+const allKept = async (p) => { await p.page.goto('about:blank'); await p.page.goto(p.home + 'icon-180.png'); await p.page.waitFor(`document.images.length`); return p.page.eval(`(async () => {
+  const at = new URL('.', location.href).pathname, own = (await indexedDB.databases()).filter((d) => d.name.endsWith('-phone:' + at)), out = [localStorage.length, sessionStorage.length, (await caches.keys()).filter((k) => k.startsWith(at + ':')), (await navigator.serviceWorker.getRegistrations()).filter((r) => r.scope.endsWith(at)).length];
+  for (const { name } of own) out.push(await new Promise((done) => { const open = indexedDB.open(name); open.onsuccess = () => { const all = open.result.transaction('settings').objectStore('settings'), keys = all.getAllKeys(), values = all.getAll(); values.onsuccess = () => { open.result.close(); done([keys.result, values.result]); }; }; }));
+  return JSON.stringify(out); })()`); };
+/** Writes down everything the demo must not touch, and when it was at which point. */
+const watchDemo = (page) => page.send('Page.addScriptToEvaluateOnNewDocument', { source: `if (location.hash.startsWith('#demo')) {
+  globalThis.__touched = []; globalThis.__when = {}; const spy = (host, name, label = name) => { if (!host?.[name]) return; const real = host[name]; host[name] = function (...x) { __touched.push(label); return real.apply(this, x); }; };
+  for (const name of ['open', 'deleteDatabase', 'databases']) spy(IDBFactory.prototype, name, 'indexedDB'); for (const name of ['getItem', 'setItem', 'removeItem', 'clear']) spy(Storage.prototype, name); for (const name of ['open', 'match', 'keys']) spy(CacheStorage.prototype, name, 'caches');
+  for (const name of ['register', 'getRegistration', 'getRegistrations']) spy(ServiceWorkerContainer.prototype, name, 'worker'); for (const name of ['persist']) spy(StorageManager.prototype, name); spy(navigator.mediaDevices, 'getUserMedia', 'camera'); spy(Clipboard.prototype, 'readText', 'clipboard'); spy(window, 'open');
+  new MutationObserver(() => { const now = document.documentElement?.dataset.demo; if (now) __when[now] ??= performance.now(); }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-demo'] });
+}` });
+const demoAt = (page, name) => page.waitFor(`document.documentElement.dataset.demo === '${name}'`, { timeout: 40_000, label: 'the demo: ' + name });
+
 export const phoneScenes = {
   /** From the end of a visit to its card, to the share sheet and back. */
   async card_visit({ phone, assert }) {
@@ -121,6 +136,43 @@ export const phoneScenes = {
     await page.waitFor('navigator.serviceWorker.controller !== null', { timeout: 20_000, label: 'the copy for later' }); await page.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
     await page.send('Page.reload'); await page.waitFor(h1); assert.equal(await page.eval(`performance.getEntriesByType('resource').some((e) => e.name.endsWith('/web/js/card.js'))`), false, 'the start does not load it');
     await openMonth(p); await p.click('.days-card'); await drawn(page); await page.send('Runtime.evaluate', { expression: `document.querySelector('.card-give').click()`, userGesture: true }); await page.waitFor('__shared.length === 1'); assert.deepEqual(await page.eval('__shared[0].size'), [1080, 1350]);
+  },
+
+  /** The demo plays itself on a phone that has records and a Mac of its own, and nothing of the two meets. */
+  async demo({ phone, assert, codeNow, mac, wait, link }) {
+    for (const lang of ['ko', 'en']) {
+      const p = await phone({ lang, ios: lang === 'ko' }), { page } = p, ko = lang === 'ko', day = noon(); await watchDemo(page);
+      if (ko) {
+        mac.book = { ...mac.book, routines: [{ id: 'r_aaaaaa', name: '진짜 루틴', color: 1, items: [{ id: 'one_leg' }] }], rules: [{ id: 'p_aaaaaa', routine: 'r_aaaaaa', start: day, until: null, every: 1, time: null, cue: '' }] };
+        await pair(p, codeNow); await p.tab('today'); await page.waitFor(`${h1} === '진짜 루틴'`); await page.waitFor('navigator.serviceWorker.controller !== null', { timeout: 20_000, label: 'the copy for later' }); await wait(500);
+      }
+      const before = ko ? await allKept(p) : null; if (ko) assert.ok(before.includes('진짜 루틴') && before.includes('pairing'), 'there is something to lose');
+      const asked = page.requests.length; await page.goto('about:blank'); await page.goto(p.home + '#demo'); await demoAt(page, 'cover'); await page.waitFor(`document.querySelector('.demo-cover video').currentTime > 1.5`, { label: 'the film on the cover' }); await p.shot('demo-cover');
+      await page.eval(`globalThis.__pressed = performance.now()`); await p.clickText(ko ? '데모 보기' : 'Watch the demo'); await demoAt(page, 'hand');
+      const [took, plan, marks, words] = await page.eval(`[__when.hand - __pressed, document.querySelector('.plan strong').textContent, document.querySelectorAll('.days-marks [data-color="3"]').length, document.querySelector('.demo-strip').innerText]`); console.log('  from the button to the end', Math.round(took), 'ms');
+      assert.ok(took < 10_500, `it took ${took} ms`); assert.equal(plan, ko ? '아침 몸풀기' : 'Morning flow'); assert.ok(marks >= 3, `${marks} marks`); assert.ok(words.includes(ko ? '샘플' : 'Sample'));
+      assert.equal(await page.eval(`document.querySelectorAll('.days-grid button').length > 27`), true, 'the whole month is open'); await p.shot('demo-end');
+      // by hand it goes on: the routine with its film, and the tab of the Mac
+      await p.tab('mac'); await p.see(ko ? '샘플에서는 연결하지 않아요.' : 'does not connect'); await p.shot('demo-mac'); await p.tab('today'); await page.waitFor(`${h1} === ${JSON.stringify(plan)}`); await figures(page); await p.shot('demo-today');
+      await page.eval(`document.querySelector('[data-start]').click()`); await begin(p); await page.waitFor(`document.querySelector('.visit-main .btn')`); await p.click('.visit-main .btn'); await page.waitFor(`document.querySelector('.visit-video video').currentTime > 1.2 && !document.querySelector('.visit-video video').paused`, { label: 'the film runs in the visit' }); await p.shot('demo-visit');
+      assert.deepEqual(await page.eval('__touched'), []); assert.equal(await page.eval('__offers'), 0, 'no Mac is looked for'); assert.deepEqual(page.requests.slice(asked).filter((r) => /^https?:/.test(r.url) && !r.url.startsWith(new URL(p.home).origin + '/')).map((r) => r.url), []);
+      if (!ko) continue;
+      assert.equal(await allKept(p), before, 'what the phone keeps is the same to the letter');
+      await page.goto(p.home + '#demo'); await demoAt(page, 'cover'); await link.off(); await p.clickText('앱 시작하기'); await page.waitFor(`${h1} === '진짜 루틴'`, { label: 'the real app with its own records' }); assert.equal(await page.eval('location.hash'), ''); assert.ok(!(await text(page)).includes('아침 몸풀기')); await link.on();
+      await page.eval(`location.hash = '#demo'`); await demoAt(page, 'cover'); // the address alone changes it, by opening the page anew
+    }
+  },
+
+  /** Whoever touches the screen has the app at once, and can see it again from the beginning. */
+  async demo_touch({ phone, assert, wait }) {
+    const p = await phone({ ios: false }), { page } = p; await watchDemo(page); await page.goto(p.home + '#demo=play'); await demoAt(page, 'playing'); await page.waitFor(`document.querySelector('.edit video')`); await wait(400);
+    const name = `document.querySelector('[data-k="name"]')`; for (const type of ['touchStart', 'touchEnd']) await page.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchStart' ? [{ x: 370, y: 400 }] : [] });
+    await demoAt(page, 'hand'); await wait(2500); assert.equal(await page.eval(`${name}.value`), '만세 스트레칭'); assert.equal(await page.eval(`document.querySelectorAll('[popover]').length`), 0, 'the dot is gone'); await p.shot('demo-taken');
+    await p.clickText('저장'); await page.waitFor(`document.querySelector('.move-more')`); await p.clickText('원본 보기'); await p.see('샘플이라 열리는 곳이 없어요'); assert.match(await page.eval('location.hash'), /^#demo/);
+    await p.clickText('다시 보기'); await page.waitFor(`document.documentElement.dataset.demo === 'playing' && document.querySelector('.tile-add')`, { timeout: 40_000 }); assert.equal(await page.eval(`document.querySelectorAll('.tile-play').length`), 0, 'it begins anew');
+    assert.deepEqual(await page.eval('__touched'), []);
+    // for a film there is nothing left to press, and with less movement it plays all the same
+    await page.media({ 'prefers-reduced-motion': 'reduce' }); await page.goto('about:blank'); await page.goto(p.home + '#demo=film'); await demoAt(page, 'end'); assert.equal(await page.eval(`document.querySelectorAll('.demo-strip button').length`), 0); assert.equal(await page.eval(`document.querySelector('.plan strong').textContent`), '아침 몸풀기');
   },
 
   /** Somebody who only has a phone: the page is of use at once, and stays so without the internet. */

@@ -1,0 +1,44 @@
+/* The demo of the phone app: a dark strip that says what happens, and under it the app as it is, a little lower. Loaded by demo.mjs only. */
+html.demo { --strip: calc(108px + env(safe-area-inset-top)); --band: #111416; background: var(--band); }
+@media (prefers-color-scheme: dark) { html.demo { --band: #24292d; } }
+.demo body { height: calc(100dvh - var(--strip)); margin-top: var(--strip); border-radius: 22px 22px 0 0; background: var(--ground); }
+.demo #page { padding-top: 0; }
+.demo-strip { position: fixed; inset: 0 0 auto; height: var(--strip); padding: env(safe-area-inset-top) 20px 0; color: #f1f4f2; }
+.demo-strip > div { display: grid; align-content: center; gap: 13px; width: 100%; max-width: 520px; height: 100%; margin: auto; }
+.demo-say { display: grid; align-items: center; min-height: 48px; }
+.demo-say p { font-size: clamp(20px, 7.9vw, 36px); font-weight: 750; line-height: 1.15; letter-spacing: -.035em; white-space: nowrap; }
+.demo-steps { display: flex; align-items: center; gap: 5px; }
+.demo-steps i { flex: 1; height: 4px; border-radius: 2px; background: rgba(241, 244, 242, .22); }
+.demo-steps [data-on] { background: #f1f4f2; }
+.demo-steps span { margin-left: 9px; font-size: 14px; font-weight: 650; line-height: 1; }
+.demo-do { display: flex; gap: 8px; }
+.demo-do .btn { flex: 1; padding: 0 12px; }
+.demo-do .btn:not(.main) { background: rgba(241, 244, 242, .14); color: #f1f4f2; }
+
+/* what the app puts over the whole screen leaves the strip free */
+.demo .sheet-up { max-height: calc(100dvh - var(--strip) - 12px); }
+.demo .sheet-up::backdrop { top: var(--strip, 108px); border-radius: 22px 22px 0 0; }
+.demo body[data-bare] .toast { top: calc(var(--strip) + 14px); }
+/* the film is the app's own, so YouTube's smallest size does not count, and name and amount stay in sight under it */
+.demo .move-show .pl[data-tall] { min-width: 0; min-height: 0; height: max(200px, calc((100dvh - var(--strip)) * .62 - 80px)); }
+.demo .visit-video .pl[data-tall] { min-width: 0; min-height: 0; }
+.demo .pl, .demo .pl-video { background: #2c5660; }
+.demo .pl-under { display: none; } /* it is silent */
+.demo .days-marks .mark:not([data-state=missed]) { width: 12px; height: 12px; } /* a film is looked at smaller than a phone */
+
+.demo-cover { position: fixed; inset: 0; display: grid; grid-template: minmax(0, 1fr) auto auto auto / minmax(0, 1fr); width: 100%; max-width: 560px; height: 100dvh; max-height: none; margin: auto; padding: max(24px, calc(env(safe-area-inset-top) + 12px)) 24px max(20px, calc(env(safe-area-inset-bottom) + 8px)); border: 0; background: var(--ground); color: var(--ink); }
+.demo-cover::backdrop { background: var(--ground); }
+.demo-cover video { justify-self: center; height: 100%; min-height: 0; max-width: 100%; aspect-ratio: 9 / 16; border-radius: var(--r); background: #2c5660; object-fit: cover; }
+.demo-cover h1 { margin-top: 24px; font-size: clamp(25px, 7.6vw, 36px); font-weight: 740; line-height: 1.2; letter-spacing: -.04em; outline: none; }
+.demo-cover h1 span { display: block; }
+.demo-go { display: grid; gap: 4px; margin-top: 22px; }
+.demo-cover p { margin-top: 10px; color: var(--ink-2); font-size: 14px; text-align: center; }
+
+@media (orientation: landscape) and (max-height: 560px) {
+  html.demo { --strip: calc(60px + env(safe-area-inset-top)); }
+  .demo-strip > div { grid-template-columns: minmax(0, 1fr) 200px; align-items: center; max-width: 720px; }
+  .demo-say p { font-size: 24px; }
+  .demo-cover { grid-template: minmax(0, 1fr) auto auto minmax(0, 1fr) / auto minmax(0, 1fr); column-gap: 32px; max-width: 760px; }
+  .demo-cover video { grid-area: 1 / 1 / -1 / 2; }
+  .demo-cover h1 { align-self: end; margin-top: 0; font-size: 28px; }
+}

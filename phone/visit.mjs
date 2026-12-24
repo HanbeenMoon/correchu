@@ -71,17 +71,17 @@ export function mount(host, ctx, entry) {
     function paintSound() { sound.replaceChildren(icon(quiet ? 'mute' : 'sound', 24)); sound.setAttribute('aria-label', quiet ? t`소리 켜기` : t`소리 끄기`); }
     /** The video of a movement of one's own, or what stands in for it. waits: the clock stands still until the person has answered or the video runs. */
     function watch() {
-      const x = run.step; video?.player?.free(); video = null; plain = false; frame.replaceChildren(); frame.className = 'visit-video'; let place = false;
-      if (x.source?.kind === 'youtube') {
-        if (!navigator.onLine) video = { note: t(TROUBLE.offline) };
-        else if (!ctx.config.youtube) { place = true; video = { waits: true }; frame.append(askYoutube(x.source, { yes: () => { ctx.set('youtube', true); watch(); paint(); }, open: ctx.openLink })); }
+      const x = run.step, film = ctx.film(x.source), source = film ?? x.source; video?.player?.free(); video = null; plain = false; frame.replaceChildren(); frame.className = 'visit-video'; let place = false;
+      if (film || source?.kind === 'youtube') {
+        if (!film && !navigator.onLine) video = { note: t(TROUBLE.offline) };
+        else if (!film && !ctx.config.youtube) { place = true; video = { waits: true }; frame.append(askYoutube(source, { yes: () => { ctx.set('youtube', true); watch(); paint(); }, open: ctx.openLink })); }
         else {
-          place = true; const pl = el('div.pl', x.source.tall ? { 'data-tall': true } : {}); frame.append(pl); video = { waits: true, note: '' };
-          const mine = video; mine.player = createPlayer(pl, x.source, { onChange: (n) => {
+          place = true; const pl = el('div.pl', source.tall ? { 'data-tall': true } : {}); frame.append(pl); video = { waits: true, note: '' };
+          const mine = video; mine.player = createPlayer(pl, source, { file: film?.file, onChange: (n) => {
             if (video !== mine) return; pl.toggleAttribute('data-tall', n.tall); mine.waits = !['playing', 'trouble'].includes(n.state); mine.note = n.state === 'trouble' ? t(TROUBLE[n.trouble] ?? TROUBLE.offline) : n.state === 'tap' ? t`영상을 한 번 눌러 주세요` : ''; paint();
           } }); mine.player.mute(quiet);
         }
-      } else if (x.source?.kind === 'link') { place = true; video = {}; frame.append(linkCard(x.source, { site: siteText(x.source), open: ctx.openLink })); } else if (x.source?.kind === 'file') video = { note: t`이 영상은 맥에 있어요.` };
+      } else if (source?.kind === 'link') { place = true; video = {}; frame.append(linkCard(source, { site: siteText(source), open: ctx.openLink })); } else if (source?.kind === 'file') video = { note: t`이 영상은 맥에 있어요.` };
       frame.hidden = !place; canvas.hidden = place; sound.hidden = !video?.player; paintSound();
       if (place) figure.show(null);
     }
