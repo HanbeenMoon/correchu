@@ -49,7 +49,7 @@ Korean text is short and polite (해요체). English is plain and friendly. No e
 
 ## Translating
 
-Screen text is written in Korean in the code, inside `` t`…` `` from `shared/i18n.mjs`; the Korean sentence is the key. Put the English for it in the matching file under `shared/en/`: `app.mjs`, `measure.mjs`, `server.mjs` or `exercises.mjs` (`shared/en.mjs` only joins them). Values appear in the key as `{0}`, `{1}`. Do not build sentences from fragments. Remove the English of a sentence you remove. For another language, open an issue first.
+Screen text is written in Korean in the code, inside `` t`…` `` from `shared/i18n.mjs`; the Korean sentence is the key. Put the English for it in the file of its part under `shared/en/`: `app`, `measure`, `count`, `own`, `plan`, `phone`, `setup`, `server` or `exercises` (`shared/en.mjs` only joins them). Values appear in the key as `{0}`, `{1}`. Do not build sentences from fragments. Remove the English of a sentence you remove. For another language, open an issue first.
 
 ```sh
 node --test tests/i18n.test.mjs tests/words.test.mjs
