@@ -1,4 +1,6 @@
 // Adding a movement of one's own and finding it again. Tools: app.browser.mjs.
+import { weekday } from '../../shared/calendar.mjs';
+
 /** A small film of a square that moves, made in the page itself, so that no video lies in the repository. */
 const FILM = `globalThis.__film = async (name = 'arm_circles.webm', { seconds = 4, w = 320, h = 180 } = {}) => {
   const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), x = c.getContext('2d'), r = new MediaRecorder(c.captureStream(25), { mimeType: 'video/webm' }), parts = []; r.ondataavailable = (e) => parts.push(e.data); r.start();
@@ -8,7 +10,7 @@ globalThis.__give = (...files) => { const d = new DataTransfer(); for (const f o
 globalThis.__drop = (what) => { const d = new DataTransfer(); if (typeof what === 'string') d.setData('text/uri-list', what); else d.items.add(what); for (const type of ['dragenter', 'dragover', 'drop']) { document.body.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: d })); if (type === 'dragover') globalThis.__sheet = Boolean(document.querySelector('.film-drop')); } };`;
 const YT = 'https://youtu.be/aaaaaaaaaaa?t=5&si=who', SHORT = 'https://www.youtube.com/shorts/bbbbbbbbbbb', REEL = 'https://www.instagram.com/reel/abc/?igsh=who';
 
-export default ({ KNOWN, scene, title, playVideos, assert, press, key, asks, wait, everySize, nothing, body }) => {
+export default ({ KNOWN, scene, title, playVideos, assert, press, key, asks, wait, everySize, nothing, body, today, addDays, seed }) => {
 const book = (app) => app.get('/api/book'), write = (p, text) => p.eval(`(() => { const x = document.activeElement; x.value = ${JSON.stringify(text)}; x.dispatchEvent(new Event('input', { bubbles: true })); })()`), paste = (p, text) => p.eval(`(() => { const x = document.querySelector('.mine-link input'); x.focus(); x.dispatchEvent(new ClipboardEvent('paste', { bubbles: true })); x.value = ${JSON.stringify(text)}; x.dispatchEvent(new Event('input', { bubbles: true })); })()`);
 const plays = (p) => p.waitFor(`document.querySelector('.film-tools[data-ready] .move-play')?.getAttribute('aria-label') === '영상 멈추기'`, { label: 'the video plays' }), toast = (p, text) => p.waitFor(`[...document.querySelectorAll('.toast')].some((x) => x.textContent.includes(${JSON.stringify(text)}))`, { label: `the message "${text}"` });
 const made = async (p) => { await p.waitFor(`/^#\\/moves\\/my_/.test(location.hash) && document.querySelector('.move-mine h1')`, { label: 'the page of the new movement' }); return p.eval(`location.hash.split('/').at(-1)`); };
@@ -109,6 +111,20 @@ return {
     await change(app, ACTS([move('my_aaaaaa')])); const p = await page(app); await p.open('#/moves/my_aaaaaa'); await title(p, 'Test'); await press(p, '루틴에 넣기'); await p.waitFor(`location.hash === '#/plan?routine=new&add=my_aaaaaa'`);
     await change(app, ACTS([], [{ id: 'r_aaaaaa', name: 'Morning', color: 0, items: [] }, { id: 'r_bbbbbb', name: 'Evening', color: 1, items: [] }])); await p.open('#/moves/my_aaaaaa'); await title(p, 'Test'); await press(p, '루틴에 넣기'); await asks(p, '어느 루틴에 넣을까요?'); await wait(400); await app.shot(p, 'which-routine'); await press(p, 'Evening'); await toast(p, 'Evening에 넣었어요'); assert.deepEqual((await book(app)).routines.map((r) => r.items), [[], [{ id: 'my_aaaaaa' }]]);
     await press(p, '루틴에 넣기'); await asks(p, '어느 루틴에 넣을까요?'); await press(p, 'Evening'); await toast(p, '이미 들어 있어요'); await press(p, '되돌리기'); for (let i = 0; i < 20 && (await book(app)).routines[1].items.length; i++) await wait(100); assert.deepEqual((await book(app)).routines[1].items, []); app.clean();
+  }),
+
+  /** The first screen plays the person's own file where the figure stands, silently, and goes on to the next movement; the week and the calendar agree about a day with something else on it. */
+  own_today: scene({ config: KNOWN }, async (app) => {
+    const p = await page(app); await p.open('#/mine/new'); await title(p, '어떤 영상을'); await p.eval(`(async () => __give(await __film('arm_circles.webm', { w: 180, h: 320 })))()`); await title(p, '어떤 운동이에요?'); await press(p, '운동 만들기'); const id = await made(p), date = today(), later = (n) => addDays(date, n);
+    await change(app, { acts: [{ do: 'routine', routine: { id: 'r_aaaaaa', name: 'Morning', color: 3, items: [{ id }, { id: 'tall_stand' }] } }, { do: 'rule', rule: { id: 'p_aaaaaa', routine: 'r_aaaaaa', start: later(-7), until: null, every: 1, time: null, cue: '' } }] });
+    const shown = () => p.eval(`(() => { const v = document.querySelector('.today-film video'), seen = (x) => x.checkVisibility() && x.getBoundingClientRect().width > 0; return { film: seen(v), body: seen(document.querySelector('.today-stage')), on: !v.paused, quiet: v.muted, box: [v.offsetWidth, v.offsetHeight], at: [...document.querySelectorAll('.strip-item')].findIndex((x) => x.hasAttribute('data-on')) }; })()`);
+    await p.open('#/'); await title(p, 'Morning'); await p.waitFor(`document.querySelector('.today-film video').currentTime > .4 && document.querySelector('.strip img')?.naturalWidth`, { label: 'the film on the first screen' }); const first = await shown(); assert.deepEqual([first.film, first.body, first.on, first.quiet, first.at], [true, false, true, true, 0]); assert.ok(first.box[1] > 300 && first.box[1] > first.box[0], `it is large: ${first.box}`); await app.shot(p, 'today-film');
+    await p.waitFor(`document.querySelectorAll('.strip-item')[1].hasAttribute('data-on')`, { label: 'the next movement by itself' }); const next = await shown(); assert.deepEqual([next.film, next.body, next.on], [false, true, false]);
+    await p.eval(`document.querySelector('.strip-show').click()`); await p.waitFor(`document.querySelector('.today-film video').currentTime > .4 && !document.querySelector('.today-film').hidden`); await wait(4500); assert.equal((await shown()).at, 0, 'picked by hand it stays');
+    await seed(app, { days: [1] }); await p.open('#/'); await title(p, 'Morning'); await p.waitFor(`document.querySelectorAll('.today-week .mark').length === 7`); const day = weekday(date) % 7; // the week begins on Sunday here
+    if (day > 0) { const mark = await p.eval(`(() => { const m = document.querySelectorAll('.today-week .mark')[${day - 1}]; return [m.dataset.state, m.dataset.color]; })()`); await p.open('#/plan'); await p.waitFor(`document.querySelector('.cal-chip')`); const chips = await p.eval(`[...document.querySelectorAll('[data-date="${later(-1)}"] .cal-chip')].map((c) => { const m = c.querySelector('.mark'); return [c.dataset.state, m.dataset.color]; })`);
+      assert.equal(mark[0], 'done'); assert.deepEqual(mark, chips.find((c) => c[0] === 'done'), JSON.stringify(chips)); }
+    app.clean();
   }),
 
   /** Every screen of this part in every size, both themes, both languages. */

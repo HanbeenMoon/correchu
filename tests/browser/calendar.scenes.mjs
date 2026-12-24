@@ -1,7 +1,7 @@
 // The calendar and routines. Tools: app.browser.mjs.
 import { weekday } from '../../shared/calendar.mjs';
 
-export default ({ FITS, KNOWN, assert, wait, today, addDays, scene, press, key, title, asks, words, seed, everySize, nothing }) => {
+export default ({ FITS, KNOWN, assert, wait, today, addDays, scene, press, key, title, asks, words, seed, everySize, nothing, visit, result }) => {
   const BACK = { id: 'r_back0001', name: '등 펴기', color: 0, items: [{ id: 'bird_dog', sets: 1 }, { id: 'breath_lying' }] };
   const act = (app, ...acts) => fetch(`${app.base}/api/book`, { method: 'POST', headers: { 'X-App': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ acts }) }).then((r) => { assert.ok(r.ok, `book: ${r.status}`); return r.json(); });
   const rule = (more = {}) => ({ do: 'rule', rule: { id: 'p_back0001', routine: BACK.id, start: addDays(today(), -7), until: null, every: 1, time: null, cue: '', ...more } });
@@ -45,6 +45,13 @@ export default ({ FITS, KNOWN, assert, wait, today, addDays, scene, press, key, 
       await press(p, '되돌리기'); await wait(200); assert.equal((await book(app)).days[k], undefined);
       await p.eval(`(() => { const chip = document.querySelector('[data-date="${today()}"] .cal-chip'), to = document.querySelector('[data-date="${later}"]'), data = new DataTransfer(), go = (x, type) => x.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data })); go(chip, 'dragstart'); go(to, 'dragover'); go(to, 'drop'); go(chip, 'dragend'); })()`);
       await wait(300); assert.equal((await book(app)).days[k].to, later); await app.shot(p, 'calendar-moved'); app.clean();
+    }),
+    /** A routine from the first screen to its end: the record knows its day, the result names it, and the calendar and the first screen show it as done. */
+    calendar_visit: scene({ config: KNOWN }, async (app) => {
+      await act(app, { do: 'routine', routine: { ...BACK, name: '아침 서기', color: 2, items: [{ id: 'tall_stand', sets: 1 }] } }, rule()); const p = await app.page({ speed: 2 }); await p.open('#/'); await title(p, '아침 서기'); await press(p, '시작'); await press(p, '없어요'); await p.waitFor(`document.querySelector('.stage')`);
+      const steps = await visit(p, { timeout: 80000 }); assert.ok(steps.includes('tall_stand'), steps.join(' ')); assert.ok(steps.every((x) => x === 'tall_stand' || !/_/.test(x) || /^static/.test(x)), `nothing but the routine: ${steps.join(' ')}`); await result(p); await app.shot(p, 'calendar-visit-result'); assert.match(await words(p), /아침 서기/);
+      assert.deepEqual((await app.newest()).plan, { key: `p_back0001|${today()}`, routine: BACK.id }); await p.open('#/plan'); await on(p, '.cal-day', 'the month'); assert.deepEqual(await chips(p, today()), ['아침 서기:done']);
+      await press(p, '오늘'); await p.waitFor(`document.querySelector('.today-words h1')`); await app.shot(p, 'calendar-visit-today'); assert.equal(await p.eval(`document.querySelector('.today-week [data-today=true] .mark, .today-week [data-today=""] .mark').dataset.state`), 'done'); app.clean();
     }),
     /** Without a pointer: the days with the arrows, the plan with Enter, and a plan put on a day of its own. */
     calendar_keys: scene({ config: KNOWN }, async (app) => {

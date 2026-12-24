@@ -33,8 +33,9 @@ While exercising, both hands over your head means next. On the keyboard, Space p
 
 ## Routines and calendar
 
-<!-- check: what the calendar screen does, and whether export to another calendar is on it -->
-Put moves together as a routine and set it on the calendar, on weekdays or every few days. Move or leave out a single day, and tick a day you did without the app. The rules for resting on a day with pain hold for routines too.
+Put moves together as a routine and set it on the calendar, on weekdays or every few days. A month shows in pictures what you did and what is planned. Move or leave out a single day, and tick a day you did without the app. When it notices the days or the time you usually exercise, it asks whether to change the routine. The rules for resting on a day with pain hold for routines too. **Add to another calendar** saves the plans ahead as a calendar file (.ics).
+
+![The calendar: what was done and what is planned on each day, in pictures](docs/images/plan.png)
 
 ## Install
 

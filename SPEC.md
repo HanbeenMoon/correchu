@@ -197,8 +197,7 @@ Following along shows the video large, with time or count beside it and never ov
 
 ## 9. Routines and calendar
 
-<!-- check: compare with web/js/views/plan.js and today.js -->
-A routine is a named list of movements, the app's and own ones, with a colour, an order and sets. It comes back on chosen weekdays or every so many days, or stands on one day, with a time or a cue. A single day can be left out, moved or given another time, and can be ticked off without the app. The app's own plan can be put on the calendar as well. A routine is taken as it is; only the pain rules hold for it too: no movement on a day of warning signs or strong pain, half the sets on a light day (`routinePlan` in `shared/today.mjs`). `shared/calendar.mjs` can write an `.ics` file for another calendar.
+A routine is a named list of movements, the app's and own ones, with a colour, an order and sets. It comes back on chosen weekdays or every so many days, or stands on one day, with a time or a cue. A single day can be left out, moved or given another time, and can be ticked off without the app. The app's own plan can be put on the calendar as well. A routine is taken as it is; only the pain rules hold for it too: no movement on a day of warning signs or strong pain, half the sets on a light day (`routinePlan` in `shared/today.mjs`). `shared/calendar.mjs` writes an `.ics` file for another calendar. Suggestions (`shared/habits.mjs`) come only from what was done: a weekday or a time that came back often enough, shown with its count, and a no is kept.
 
 ## 10. Phone app and link
 

@@ -100,12 +100,15 @@
     </div></section>
   </div>
 
-  <!-- check: own videos, following along, counting and the calendar against the finished code -->
-  <section class="limits yours" id="yours">
-    <div class="band"><h2><span lang="ko">내 영상도<br>운동이 돼요</span><span lang="en">Your videos<br>become moves</span></h2><p><span lang="ko">유튜브, 쇼츠, 릴스 주소를 붙여넣거나 영상 파일을 골라요. 시간이나 횟수를 정하면 끝이에요. 앱이 확인한 운동은 아니니, 아프면 멈추세요.</span><span lang="en">Paste a YouTube, Shorts or Reels address, or choose a video file. Pick time or count, and it is done. The app has not checked such a move, so stop if it hurts.</span></p></div>
-    <div class="band"><h3><span lang="ko">따라 하기</span><span lang="en">Follow along</span></h3><p><span lang="ko">영상이 크게 나오고 옆에서 시간이나 횟수를 세요. 첫 세 번을 카메라 앞에서 보여 주면 그다음부터 세요. 잘했는지는 말하지 않아요.</span><span lang="en">The video is large, with time or count beside it. Show the camera your first three and it counts from then on. It does not say how well you did.</span></p></div>
-    <div class="band"><h3><span lang="ko">루틴과 달력</span><span lang="en">Routines and calendar</span></h3><p><span lang="ko">운동을 모아 루틴을 만들고 요일이나 며칠마다 되풀이해요. 하루만 옮기거나 건너뛸 수 있어요.</span><span lang="en">Put moves together and repeat them on weekdays or every few days. Move or skip a single day.</span></p></div>
-    <div class="band"><h3><span lang="ko">주추를 쓰고 있었다면</span><span lang="en">Coming from Juchu</span></h3><p><span lang="ko">이름이 코렉추로 바뀌었어요. 주추를 끄고 설치하면 처음 켤 때 기록을 그대로 이어받아요. 폰은 홈 화면의 옛 아이콘을 지우고 QR을 다시 찍어요.</span><span lang="en">Juchu is now Correchu. Quit Juchu and install; at its first start it takes over your records. On the phone, remove the old icon and scan the code again.</span></p></div>
+  <section class="yours" id="yours">
+    <div class="opens">
+      <div><h2><span lang="ko">내 영상도<br>운동이 돼요</span><span lang="en">Your videos<br>become moves</span></h2><p class="text"><span lang="ko">유튜브나 쇼츠 링크를 붙여넣거나 영상 파일을 넣어요. 영상이 크게 나오고, 옆에서 시간이나 횟수를 세요.</span><span lang="en">Paste a YouTube or Shorts link, or drop in a video file. The video plays large, with time or count beside it.</span></p><p class="text aside"><span lang="ko">릴스와 틱톡 링크는 원본을 열어 줘요. 앱이 확인한 운동은 아니니, 아프면 멈추세요.</span><span lang="en">Reels and TikTok links open the original. The app has not checked such a move, so stop if it hurts.</span></p></div>
+      <picture class="screen" lang="ko"><source srcset="follow-dark.webp" media="(prefers-color-scheme: dark)"><img src="follow-light.webp" width="1920" height="1230" alt="내가 넣은 영상을 따라 하는 화면. 영상이 크게 나오고 옆에 남은 시간이 보여요" loading="lazy" decoding="async"></picture><picture class="screen" lang="en"><source srcset="follow-en-dark.webp" media="(prefers-color-scheme: dark)"><img src="follow-en-light.webp" width="1920" height="1230" alt="Following a video of one’s own: the video is large, with the time left beside it" loading="lazy" decoding="async"></picture>
+    </div>
+    <div class="opens turn">
+      <picture class="screen" lang="ko"><source srcset="plan-dark.webp" media="(prefers-color-scheme: dark)"><img src="plan-light.webp" width="1920" height="1230" alt="달력 화면. 날마다 한 운동과 할 운동이 그림으로 보여요" loading="lazy" decoding="async"></picture><picture class="screen" lang="en"><source srcset="plan-en-dark.webp" media="(prefers-color-scheme: dark)"><img src="plan-en-light.webp" width="1920" height="1230" alt="The calendar: what was done and what is planned on each day, in pictures" loading="lazy" decoding="async"></picture>
+      <div><h2><span lang="ko">내 루틴이<br>달력에 보여요</span><span lang="en">Your routines<br>on a calendar</span></h2><p class="text"><span lang="ko">운동을 모아 루틴을 만들고, 요일이나 며칠마다 되풀이해요. 하루만 옮기거나 쉴 수도 있어요.</span><span lang="en">Put moves together and repeat them on weekdays or every few days. Move or skip a single day.</span></p></div>
+    </div>
   </section>
 
   <section class="compare" id="compare">
@@ -177,6 +180,7 @@
       <li><h3><span lang="ko">한 번 열어 봐요</span><span lang="en">Open it once</span></h3><div><p><span lang="ko">처음에는 macOS가 막아요. Apple의 공증을 받지 않은 앱이라 원래 그래요. ‘완료’를 누르면 다음 단계에서 열 수 있어요.</span><span lang="en">macOS blocks it the first time. That is expected, because it is not notarised by Apple. Click Done; the next step opens it.</span></p></div></li>
       <li><h3><span lang="ko">그래도 열기</span><span lang="en">Open Anyway</span></h3><div><p><span lang="ko">시스템 설정 &gt; 개인정보 보호 및 보안에서 아래로 내려 ‘그래도 열기’를 눌러요. 다음부터는 그냥 열려요.</span><span lang="en">In System Settings &gt; Privacy &amp; Security, scroll down and click Open Anyway. After that it opens as usual.</span></p></div></li>
     </ol>
+    <p class="text moved"><strong><span lang="ko">주추를 쓰고 있었다면</span><span lang="en">Coming from Juchu?</span></strong> <span lang="ko">이름이 코렉추로 바뀌었어요. 주추를 끄고 설치하면 처음 켤 때 기록을 그대로 이어받아요. 폰은 홈 화면의 옛 아이콘을 지우고 QR을 다시 찍어요.</span><span lang="en">Juchu is now Correchu. Quit Juchu and install; at its first start it takes over your records. On the phone, remove the old icon and scan the code again.</span></p>
   </section>
 </main>
 
