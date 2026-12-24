@@ -49,8 +49,7 @@ export async function createServices({ dataDir, emit, store, changeBook, desktop
     if (desktop && link.info().known.length) await link.on({ pairing: false });
     return { link, phoneRoutes, phoneSnapshot, models, modelRoutes, talk, sync };
   } catch (error) {
-    sync?.close();
-    await Promise.allSettled([link, models].map(async service => service?.close?.()));
+    await Promise.allSettled([sync, link, models].map(async service => service?.close?.()));
     throw error;
   }
 }

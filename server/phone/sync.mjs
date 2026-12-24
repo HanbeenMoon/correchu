@@ -83,6 +83,7 @@ export function createSync({ store, changeBook, send, connected, home = () => []
     /** Everything was deleted here, so nothing stays there. */
     wiped() { void queue(async () => { told = null; await push({ type: 'clear' }); await tell(); }); },
     settled: () => work,
-    close() { closed = true; clearTimeout(timer); },
+    /** Resolves when what the phone had already sent is written: the records are let go only then. */
+    close() { closed = true; clearTimeout(timer); return work; },
   };
 }

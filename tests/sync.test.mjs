@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
@@ -29,7 +29,7 @@ async function pair(t, seed = async () => {}) {
   const store = memory(), open = () => { notebook = createNotebook({ store, send: (m) => { if (!wire.on) return false; if (wire.drop && wire.drop-- > 0) return true; void sync.handle(structuredClone(m)); return true; } }); return notebook; };
   const settle = async () => { for (let i = 0; i < 6; i++) { await wait(8); await sync.settled(); } await notebook.settled(); };
   open(); await notebook.ready;
-  return { call, wire, store, open, settle, half, get notebook() { return notebook; } };
+  return { call, wire, store, open, settle, half, dir, close: () => app.close(), get notebook() { return notebook; } };
 }
 
 test('the phone gets what it needs without the Mac, and nothing about the body', async (t) => {
@@ -70,6 +70,11 @@ test('deleting everything on the Mac empties the phone, and so does taking the p
   s.notebook.connected(); await s.settle(); assert.equal(s.notebook.book.moves.length, 1);
   await s.call('wipe', 'POST', { confirm: '모두 삭제' }); await s.settle(); assert.equal(s.notebook.book.moves.length, 0); assert.ok(s.wire.log.includes('clear'));
   s.notebook.act({ do: 'move', move: newMove({ name: '걷기' }) }); s.notebook.forget(); await s.notebook.settled(); assert.equal(s.notebook.book.moves.length, 0); assert.equal(s.store.kept.get('notebook').news, null);
+});
+
+test('closing the app waits for what the phone has just sent', async (t) => {
+  const s = await pair(t); s.notebook.connected(); await s.settle();
+  s.notebook.act({ do: 'move', move: newMove({ name: '걷기' }) }); await s.close(); assert.equal(JSON.parse(await readFile(join(s.dir, 'book.json'), 'utf8')).moves.length, 1, 'it is on the disk when the lock is let go');
 });
 
 test('a phone that has never met a Mac plans by itself', async () => {

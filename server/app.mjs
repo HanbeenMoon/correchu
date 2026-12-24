@@ -120,8 +120,7 @@ export async function createApp({
   }
 
   function stopServices() {
-    sync?.close();
-    return Promise.allSettled([link, models, talk].map(async service => service?.close?.()));
+    return Promise.allSettled([sync, link, models, talk].map(async service => service?.close?.()));
   }
 
   async function localRoutes(req, url, segments, signal) {
