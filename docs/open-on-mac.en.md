@@ -6,24 +6,33 @@ You need an Apple silicon Mac with macOS 13 or later.
 
 ## 1. Download and check
 
-From [Releases](https://github.com/HanbeenMoon/correchu/releases/latest), download `correchu-mac-arm64.dmg` and `SHA256SUMS`. In Terminal, run
+From [Releases](https://github.com/HanbeenMoon/correchu/releases/latest), download `Correchu-<version>-arm64.dmg` and `SHA256SUMS`. In Terminal, run
 
 ```sh
 cd ~/Downloads
-grep correchu-mac-arm64.dmg SHA256SUMS | shasum -a 256 -c
+grep arm64.dmg SHA256SUMS | shasum -a 256 -c
 ```
 
-`correchu-mac-arm64.dmg: OK` means your file matches the one on the release page. Otherwise, do not open it; delete it.
+`Correchu-3.0.0-arm64.dmg: OK` means your file matches the one on the release page. Otherwise, do not open it; delete it.
 
 With the GitHub CLI you can also check that the file came out of this repository's automated build.
 
 ```sh
-gh attestation verify correchu-mac-arm64.dmg --repo HanbeenMoon/correchu
+gh attestation verify Correchu-3.0.0-arm64.dmg --repo HanbeenMoon/correchu
 ```
+
+Releases before 3.0.0 verify against the old repository name: the file is `juchu-mac-arm64.dmg` and the command ends in `--repo HanbeenMoon/juchu`.
 
 ## 2. Install
 
 Open the dmg and drag `Correchu` into **Applications**.
+
+### Coming from version 2 (Juchu)
+
+1. Quit Juchu.
+2. Install Correchu as above. At its first start it renames the records folder (`Juchu`) to `Correchu` and goes on with it. Nothing is copied or deleted.
+3. Move the old `Juchu.app` to the Trash. The Terminal install script does this itself once the new app has been checked.
+4. On the phone, remove the old home-screen icon and scan the Mac's QR code again.
 
 ## 3. First start
 

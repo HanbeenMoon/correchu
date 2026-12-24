@@ -2,18 +2,20 @@
 
 ## 한국어 요약
 
-1. 코렉추는 카메라로 내 움직임을 보며 운동을 따라 하고, 전후 모습을 스스로 비교해 보는 생활 운동·자세 습관 도우미예요.
-2. 맥 앱(Electron)과 폰 웹 화면이 있어요. 의료기기가 아니고, 병이 있는지 판단하지 않아요.
-3. 카메라 화면, 잰 값, 메모는 내 기기 밖으로 나가지 않아요. 계정도 업로드도 없어요.
+1. 코렉추(2 버전까지 주추)는 카메라로 내 움직임을 보며 운동을 따라 하고, 전후 모습을 스스로 비교해 보는 생활 운동·자세 습관 도우미예요.
+2. 맥 앱(Electron)과 폰 웹 앱이 있어요. 의료기기가 아니고, 병이 있는지 판단하지 않아요.
+3. 카메라 화면, 잰 값, 메모는 내 기기 밖으로 나가지 않아요. 계정도 업로드도 없어요. 유튜브 영상은 허락한 뒤에 유튜브의 재생기로 틀어요.
 4. 글은 적게, 3D 인형이 보여 줘요. 운동 중 지적은 한 번에 하나만 해요.
 5. 오늘 할 일은 쓸 시간, 돌볼 곳, 가진 도구, 통증과 지난번 반응으로 정하는 고정된 규칙이에요.
 6. 화면 속 숫자는 카메라 추정치예요. 내 오차보다 작은 차이는 달라졌다고 하지 않아요.
 7. 값을 좋다 나쁘다로 판정하지 않고, 효과를 약속하지 않아요.
 8. 저림, 힘 빠짐, 날카로운 통증, 평소와 다른 숨참, 어지러움이 있으면 멈춰요.
 9. 모델 내려받기는 선택이에요. 멈출지 같은 안전 판단은 모델이 아니라 고정 규칙이 정해요.
-10. 파일 형식과 서버 경로는 [docs/CONTRACTS.md](docs/CONTRACTS.md), 근거는 [RESEARCH.md](RESEARCH.md)에 있어요.
+10. 영상(유튜브 주소, 파일)을 넣어 내 운동을 만들고, 루틴과 달력으로 정해 둘 수 있어요. 폰은 맥이 없어도 쓸 수 있어요.
+11. 파일 형식과 서버 경로는 [docs/CONTRACTS.md](docs/CONTRACTS.md), 근거는 [RESEARCH.md](RESEARCH.md)에 있어요.
 
 Version 2.1.0. Formats and routes: [docs/CONTRACTS.md](docs/CONTRACTS.md). Evidence: [RESEARCH.md](RESEARCH.md). Privacy: [PRIVACY.md](PRIVACY.md). Words and contributing: [CONTRIBUTING.md](CONTRIBUTING.md).
+<!-- check: set the version to 3.0.0 together with package.json, package-lock.json, web/js/session.js and docs/CONTRACTS.md -->
 Tables between `table:` marks are generated from the code by `node docs/make-tables.mjs`; do not edit them by hand.
 
 ## 1. What it is, and is not
@@ -36,7 +38,8 @@ It is not a medical product. It measures the outside of a body and its movement,
 
 ## 2. Principles
 
-- Records, pictures and measurements are not sent anywhere. The app reaches the internet only for things the person starts or switches on: a model download, an external link, the update check (off at first). The phone fetches its page from GitHub Pages.
+- Records, pictures and measurements are not sent anywhere. The app reaches the internet only for things the person starts or switches on: a model download, an external link, a YouTube video (asked once), the update check (off at first).
+- Nothing is made for one particular person. Names (a nickname, places) are settings and empty at first. The phone fetches its page from GitHub Pages.
 - Little text. About 40 visible words a screen at most. Background sits behind a small "왜?".
 - The figure shows it: how to do a movement, the usual mistake, where to stand.
 - One change at a time: one cue, one reason for the day's plan, one likely cause when something fails.
@@ -47,17 +50,19 @@ It is not a medical product. It measures the outside of a body and its movement,
 
 | Route | Screen |
 | --- | --- |
-| `#/start` | First start: hello, promise, safety, doctor (only after a warning sign), care, gear, length, height, place, camera, ready |
+| `#/start` | First start: hello, promise, safety, doctor (only after a warning sign), care, gear, length, height, place, camera, ready (with an optional nickname) |
 | `#/` | Today: the figure does today's movements, a dial for minutes, one start button; asks how last time went, and whether to take out a movement the answers speak against ("…는 빼 둘까요?") |
-| `#/moves` | The movements as a wall of figures, filtered by pointing at a body; one movement with its figure and video links |
+| `#/plan` | Calendar: week and month, routines and repeating days (section 9) |
+| `#/moves` | Own movements first, then the app's as a wall of figures, filtered by pointing at a body; one movement with its figure or video |
+| `#/mine/new`, `#/mine/:id` | Put a video in and get a movement; change it (section 8) |
 | `#/run` | A visit, full screen: where it feels bad, look at how you stand, movements, same look again, how it feels now |
 | `#/result/:id` | Before against after with the measurement error, and what to change next time |
 | `#/body`, `#/numbers` | Own posture shown by the figure; every number for those who want them |
 | `#/photo`, `#/health` | Weekly back and face photos (points placed by hand, picture kept in memory only); iPhone Health export |
-| `#/phone`, `#/settings` | Link a phone and forget one; settings in five groups (me, device, models, privacy, about) |
-| Ask sheet | Opened over any screen with the bar, by its button or `/`: section 10 |
+| `#/phone`, `#/settings` | Link a phone and forget one; settings in five groups (me, device, models, privacy, about); places and the nickname are among them |
+| Ask sheet | Opened over any screen with the bar, by its button or `/`: section 12 |
 
-`only=measure` or `only=<exercise id>` in the `#/run` address runs a part of a visit. Next, pause, skip, redo, stop and pain come from keys, buttons or the phone, through one place (`web/js/control.js`); both hands raised over the head also means next while the app is waiting. A covered, minimised or locked window pauses a session and, after 3 seconds, lets go of the camera. The phone page has three uses: second camera from the side, motion sensor held to the body, remote control.
+`only=measure` or `only=<movement id>` in the `#/run` address runs a part of a visit, `routine=<id>` a routine, `plan=<key>` a day of the calendar. Next, pause, skip, redo, stop and pain come from keys, buttons or the phone, through one place (`web/js/control.js`); both hands raised over the head also means next while the app is waiting. A covered, minimised or locked window pauses a session and, after 3 seconds, lets go of the camera. The phone is an app of its own as well (section 10).
 
 ## 4. How the plan is made
 
@@ -183,17 +188,32 @@ MediaPipe pose and face landmarks on this machine. `shared/features.mjs` turns a
 | `sharp` | 찌르는 듯 아파요 | 그 동작은 멈추세요. 내일도 아프면 그 동작을 빼세요. |
 <!-- /table:flags -->
 
-## 8. Data and files
+## 8. Own movements
 
-Everything is in `~/Library/Application Support/Correchu` (development: `--data <dir>`, or `~/.local/share/correchu`). The data folder may not be inside the app or a Git checkout. Files are readable by the user only and are not encrypted. Records are JSON; time curves are gzip JSON; video is kept only if switched on. Deleting is real: a deleted record's id is remembered so that another window cannot save it again. Exports are JSON or CSV. Layout and formats: [docs/CONTRACTS.md](docs/CONTRACTS.md#data-folder).
+<!-- check: compare with web/js/views/mine.js, moves.js, player.js, coach.js, stage.js, run.js and shared/count.mjs -->
+A movement somebody adds has a name, goes by time or by count, is done standing, sitting or on a mat, and may have a video: a YouTube address (also Shorts), another address, or a file. Only the name is asked for. A file is played first, refused when Chrome cannot play it or it is larger than 2 GB, and copied into the data folder with one still picture. A linked video is never downloaded: YouTube plays in its own player after the person has allowed it, other sites open the original. Parts of a video and a speed can be chosen.
 
-## 9. Phone link
+Following along shows the video large, with time or count beside it and never over it. The camera counts after it has been shown the first three repetitions (`shared/count.mjs`); otherwise each press counts one. It may say count, tempo and range against the person's own demonstration, never whether a movement was done well. A visit that needs no camera keeps it off. The app has not checked these movements; it says so once, and the pain rules hold for them as for its own.
 
-The phone page is static, served from GitHub Pages and cached for offline use. The Mac shows a QR code whose part after `#` holds the Mac's addresses, port, certificate fingerprint and a one-time secret, so it never reaches the page's host. Phone and Mac then talk directly over the local network: WebRTC data channels over UDP, no relay, no STUN server. The secret works once, for five minutes; after that the phone uses its own token, of which the Mac keeps only a hash. The phone sends joint positions, sensor rows and button presses, never pictures.
+## 9. Routines and calendar
+
+<!-- check: compare with web/js/views/plan.js and today.js -->
+A routine is a named list of movements, the app's and own ones, with a colour, an order and sets. It comes back on chosen weekdays or every so many days, or stands on one day, with a time or a cue. A single day can be left out, moved or given another time, and can be ticked off without the app. The app's own plan can be put on the calendar as well. A routine is taken as it is; only the pain rules hold for it too: no movement on a day of warning signs or strong pain, half the sets on a light day (`routinePlan` in `shared/today.mjs`). `shared/calendar.mjs` can write an `.ics` file for another calendar.
+
+## 10. Phone app and link
+
+<!-- check: compare with phone/ and server/phone/ -->
+The phone page is static, served from GitHub Pages, cached for offline use and put on the home screen. It has four tabs: today, calendar, moves and Mac. It keeps a notebook (`phone/notebook.mjs`), so that it opens at once and is of use without the Mac, and hands its changes and visits over when it is near the Mac again. A person with only a phone can plan and follow. Own video files stay on the Mac.
+
+The Mac shows a QR code whose part after `#` holds the Mac's addresses, port, certificate fingerprint and a one-time secret, so it never reaches the page's host. Phone and Mac then talk directly over the local network: WebRTC data channels over UDP, no relay, no STUN server. The secret works once, for five minutes; after that the phone uses its own token, of which the Mac keeps only a hash. Linked, the phone is also a second camera from the side, a motion sensor and a remote control. It sends joint positions, sensor rows, button presses, changes to the book and visits, never pictures.
 
 The link opens when the person opens the phone screen. When a phone is already known it also comes on by itself at start, without a code, so only known phones get in. A link that names another Mac than the one the phone knows, or an address outside the local network, is asked about on the phone first. Threats: [docs/threat-model.md](docs/threat-model.md).
 
-## 10. Asking questions, and local models
+## 11. Data and files
+
+Everything is in `~/Library/Application Support/Correchu` (development: `--data <dir>`, or `~/.local/share/correchu`). A folder of version 2 (`Juchu`) is renamed to it at the first start. The data folder may not be inside the app or a Git checkout. Files are readable by the user only and are not encrypted. Records are JSON; time curves are gzip JSON; video of the person is kept only if switched on. Own movements, routines and days are one document, the book. Deleting is real: a deleted record's id is remembered so that another window cannot save it again. Exports are JSON or CSV. Layout and formats: [docs/CONTRACTS.md](docs/CONTRACTS.md#data-folder).
+
+## 12. Asking questions, and local models
 
 **The sheet** (`web/js/ask.js`) opens over the screen one is on, with three questions that fit that screen. A question carries the screen, the movement or record open on it, and the last three exchanges. Closing the sheet forgets them. An answer can show movements, values, links to screens, and at most one change of settings, which happens only when its button is pressed and can be undone.
 
@@ -209,15 +229,15 @@ The guard (`server/talk/guard.mjs`) is fixed code around the model:
 
 The model never changes a setting and never decides when to stop. On a result screen, the first suggested question asks for that record to be explained. Nothing is asked by voice: the app has no access to the microphone.
 
-## 11. The figure and the pose format
+## 13. The figure and the pose format
 
 A 3D body (`web/figure/body.bin`, built by `tools/body/`) drawn with plain WebGL2 by `web/figure/index.mjs`: `showFigure(canvas, options)`. Its T-shirt and shorts are painted by the shader (`wear` in `web/figure/view.mjs`). A movement in `web/figure/moves/` (`stand`, `seated`, `floor`, with shared `base` poses) has the same id as its exercise: a view, body parts in focus, named `poses`, timed `steps`, things around it, and `wrong`, the usual mistake shown as a ghost. A pose is plain numbers: degrees, metres, directions `[own left, up, front]`; the format is described at the top of `web/figure/pose.mjs`. `measured.mjs` poses the figure with a person's own values. `node tools/figure/checks.mjs <id>` checks that a movement is physically possible.
 
-## 12. Words and languages
+## 14. Words and languages
 
 Korean is the source: every visible string goes through `t` from `shared/i18n.mjs`, and the Korean sentence is the key; English is in `shared/en/` (joined by `shared/en.mjs`). Language follows `config.lang`, else the system. Short, polite 해요체, plain words, no exclamation marks, no praise phrases. Words that would make it a medical claim are listed in [CONTRIBUTING.md](CONTRIBUTING.md). Spoken cues play the app's own recordings (`web/voice`, made by `tools/voice`). A sentence without a recording, or a computer voice chosen in the settings, goes to a voice installed on the Mac; without either, the cue stays on screen with a beep.
 
-## 13. Testing
+## 15. Testing
 
 ```sh
 npm test                 # unit tests, including these documents
@@ -227,4 +247,4 @@ npm run test:pose        # the real pose model watches the 3D figure, in the rig
 npm run test:electron    # app tests
 ```
 
-The server rejects foreign origins and sends `connect-src 'self'`. Browser tests fail on any request that leaves the machine. No test uses a real camera.
+The server rejects foreign origins and sends `connect-src 'self'`. Browser tests fail on any request that leaves the machine; a stand-in takes the place of YouTube's player. No test uses a real camera.

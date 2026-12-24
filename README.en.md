@@ -4,13 +4,15 @@ A home exercise and posture-habit companion: it shows each move, talks you throu
 
 **Free. No ads, no account. Your records and camera pictures are not sent anywhere.** This is not a medical device.
 
+The "chu" is 추, the weight at the end of the plumb line in the logo; "Corre" comes from the English word for putting something straight. Until version 2 the app was called Juchu (주추).
+
 [한국어](README.md). The app speaks Korean and English: choose on its first page, or later under **Settings > About**.
 
 ![The Today screen of Correchu, with today's exercises and the start button](docs/images/today.png)
 
 ## First use
 
-1. On first start, choose what to look after, what you have, how long, and your height.
+1. On first start, choose what to look after, what you have, how long, and your height. A nickname is optional.
 2. Put the MacBook about 2.5 m away and stand so that all of you is in the picture.
 3. Press **Start**. A 3D figure shows each move; the camera watches and the app tells you what to do.
 4. At the end, look at before and after.
@@ -21,25 +23,43 @@ While exercising, both hands over your head means next. On the keyboard, Space p
 ![One exercise shown by the 3D figure](docs/images/move.png)
 ![The My body screen: a body beside a plumb line, today's value and your usual range](docs/images/body.png)
 
+## Exercise with your own videos
+
+<!-- check: compare the add screen, following along and learning to count with the finished code -->
+- **Add**: paste a YouTube, Shorts or Reels address, or choose a video file. Say whether it goes by time or by count, and whether you stand, sit or use a mat, and it joins your moves.
+- **Follow along**: the video is shown large with the time or count beside it. YouTube plays in YouTube's own player. Sites without a player, such as Instagram and TikTok, open the original. A file is copied into the app's records folder.
+- **Counting**: show the first three repetitions to the camera and it counts from then on. If it cannot learn them, each press counts one. It does not say how well you did.
+- A move you added has not been checked by the app. Stop if it hurts, and if you are unsure, ask a professional first.
+
+## Routines and calendar
+
+<!-- check: what the calendar screen does, and whether export to another calendar is on it -->
+Put moves together as a routine and set it on the calendar, on weekdays or every few days. Move or leave out a single day, and tick a day you did without the app. The rules for resting on a day with pain hold for routines too.
+
 ## Install
 
 For Apple silicon Macs with macOS 13 or later.
 
-1. Download `correchu-mac-arm64.dmg` from [Releases](https://github.com/HanbeenMoon/correchu/releases/latest), open it, and drag `Correchu` into Applications.
+1. Download `Correchu-<version>-arm64.dmg` from [Releases](https://github.com/HanbeenMoon/correchu/releases/latest), open it, and drag `Correchu` into Applications.
 2. macOS blocks the first start, because this app is not notarised by Apple. Open **System Settings > Privacy & Security** and choose **Open Anyway**.
 3. Allow the camera.
 
 The full steps, and how to check your download, are in [Opening the app for the first time](docs/open-on-mac.en.md).
 
-## Connect your phone (optional)
+### Coming from version 2 (Juchu)
 
-A phone can be a second camera from the side, a tilt meter, or a remote control. There is nothing to install on it.
+Quit Juchu and install Correchu. At its first start the app renames the records folder and goes on with it. The terminal install script removes the old `Juchu.app` once the new one has been checked; if you dragged the app in yourself, move the old one to the Trash. On the phone, remove the old home-screen icon and scan the QR code again.
+
+## Phone (optional)
+
+<!-- check: compare the four tabs of the phone app and what works without a Mac with the finished code -->
+Add the phone page to your home screen and it opens like an app, with four tabs: **Today, Calendar, Moves, Mac**. Without the Mac you can still follow today's moves, use the calendar and add a move from a link; the two catch up when they meet. Linked to the Mac, the phone is also a second camera from the side, a tilt meter and a remote control. There is nothing to get from an app store.
 
 1. Put the Mac and the phone on the same Wi-Fi.
 2. In Correchu on the Mac, press the phone button at the top right and point the phone's camera at the QR code.
 3. If the Mac asks for local network access, allow it.
 
-The phone page comes from GitHub Pages; after that, phone and Mac talk to each other directly. Even as a camera, the phone sends joint positions, not video.
+The phone page comes from GitHub Pages; after that, phone and Mac talk to each other directly. Even as a camera, the phone sends joint positions, not video. The phone keeps your routines, your list of moves and the days you recently exercised. Video files you added stay on the Mac.
 
 <img src="docs/images/phone.png" width="280" alt="The phone screen after it has connected to the Mac">
 
@@ -63,7 +83,7 @@ A model runs only on your Mac. See [MODELS.md](MODELS.md).
 
 ## Your records
 
-The camera is read only on your own Mac and phone. Records are only in `~/Library/Application Support/Correchu`, and saving video is off at first. The internet is used only for model downloads and links you press, the check for a new version, and fetching the phone page.
+The camera is read only on your own Mac and phone. Records are in `~/Library/Application Support/Correchu` on the Mac, and saving video is off at first. The internet is used only for model downloads and links you press, YouTube videos you have allowed, the check for a new version if you switch it on, and fetching the phone page. When a YouTube video plays, YouTube learns your internet address and what you watch. You can take the permission back under Settings > Privacy.
 
 - **Export**: Settings > Privacy gives you JSON or CSV.
 - **Delete records**: Settings > Privacy > All records > Delete. Records and your answers about yourself go, and the app starts over. Screen, sound and camera settings, phone pairings and downloaded models stay.
