@@ -15,10 +15,10 @@ let studio=null;
 export function openStudio(url=new URL('./body.bin',import.meta.url)){
   return studio??=(async()=>{
     const r=await fetch(url);if(!r.ok) throw new Error('figure file missing');
-    const data=readBody(await r.arrayBuffer()),canvas=document.createElement('canvas'),s={data,painter:new Painter(canvas,data),canvas,shown:new Set()};
+    const data=readBody(await r.arrayBuffer()),canvas=document.createElement('canvas'),s={data,painter:new Painter(canvas,data),canvas,shown:new Map()};
     // The graphics can be taken away, by sleep or by a restart of their driver. The browser gives them back only to who asks, and empty.
     canvas.addEventListener('webglcontextlost',(e)=>e.preventDefault());
-    canvas.addEventListener('webglcontextrestored',()=>{s.painter=new Painter(canvas,data);for(const again of s.shown) again();});
+    canvas.addEventListener('webglcontextrestored',()=>{s.painter=new Painter(canvas,data);for(const again of s.shown.keys()) again();});
     return s;
   })().catch((e)=>{studio=null;throw e;});
 }
@@ -123,7 +123,7 @@ export async function showFigure(canvas,options={}){
   // Going on, the clock runs from picture to picture: started anew each time, it would lose whatever the page did in between.
   const ask=(fresh=true)=>{if(!raf&&alive){if(fresh) last=performance.now();raf=requestAnimationFrame(tick);}};
   const watch=new ResizeObserver(()=>{size();if(!playing) draw();});watch.observe(canvas);
-  const theme=matchMedia('(prefers-color-scheme: dark)'),retint=()=>{dirty=true;ask();};theme.addEventListener('change',retint);studio.shown.add(retint);
+  const theme=matchMedia('(prefers-color-scheme: dark)'),retint=()=>{dirty=true;ask();};theme.addEventListener('change',retint);studio.shown.set(retint,()=>[w,h]);
   if(o.drag){
     let from=null;canvas.style.touchAction='pan-y';canvas.style.cursor='grab';
     canvas.addEventListener('pointerdown',(e)=>{from=[e.clientX,e.clientY,o.az??lens.home[0],o.el??lens.home[1]];canvas.setPointerCapture(e.pointerId);canvas.style.cursor='grabbing';});
@@ -158,6 +158,13 @@ export async function showFigure(canvas,options={}){
     },
     /** World point -> CSS pixels on the canvas, for labels and dimension lines. */
     at(p){const c=lensNow(),[x,y]=c.to(p);return[x/w*canvas.clientWidth,y/h*canvas.clientHeight];},
-    body,free(){alive=false;cancelAnimationFrame(raf);watch.disconnect();theme.removeEventListener('change',retint);studio.shown.delete(retint);},
+    /** The graphics were taken away: what was drawn since then is empty. */
+    get lost(){return studio.painter.gl.isContextLost();},
+    body,free(){
+      alive=false;cancelAnimationFrame(raf);watch.disconnect();theme.removeEventListener('change',retint);studio.shown.delete(retint);
+      // One large picture, such as a card, would leave a large canvas behind, and every small figure pays for it.
+      const need=[1,1];for(const size of studio.shown.values()) size().forEach((x,i)=>{need[i]=Math.max(need[i],x);});
+      if(source.width*source.height>2*need[0]*need[1]) [source.width,source.height]=need;
+    },
   };
 }

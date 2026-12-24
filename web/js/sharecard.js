@@ -33,7 +33,7 @@ export function shareCard(known) {
   function paint() {
     const { size, look } = last, wanted = now, mine = job = (async () => {
       try {
-        await (wanted.sorted ??= byTravel(wanted.figures).then((best) => { wanted.figures = best; }));
+        await (wanted.sorted ??= byTravel(wanted.figures).then((best) => { wanted.figures = best; }, (e) => { wanted.sorted = null; throw e; }));
         if (mine !== job) return;
         const what = card(); if (!await drawCard(canvas, what, { size, look })) return;
         frame.dataset.size = size; canvas.setAttribute('aria-label', said(what)); frame.toggleAttribute('data-drawn', true); broken = false;
@@ -48,13 +48,14 @@ export function shareCard(known) {
 
   // ---- giving it away ----
   async function save() {
-    if (globalThis.shell?.saveCard) return shell.saveCard(await bytes()); // the app asks where to, and knows whether somebody gave up
+    if (globalThis.shell?.saveCard) { const file = await bytes(); return frame.isConnected && shell.saveCard(file); } // the app asks where to, and knows whether somebody gave up
     const url = URL.createObjectURL(await png()), link = el('a', { href: url, download: 'correchu-card.png' }); document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); return true;
   }
   const copy = () => navigator.clipboard.write([new ClipboardItem({ 'image/png': png() })]).then(() => true); // the promise goes in, so that the press of the button still counts
-  const way = (spec, text, act, good, bad) => el(spec, { type: 'button', onclick: async () => { says.textContent = ''; try { if (await act()) says.textContent = good; } catch { says.textContent = bad; } } }, text);
+  let giving = false; // one at a time: a drawing takes a moment, and nobody wants to be asked twice
+  const way = (spec, text, act, good, bad) => el(spec, { type: 'button', onclick: async () => { if (giving) return; giving = true; says.textContent = ''; try { if (await act()) says.textContent = good; } catch { says.textContent = bad; } finally { giving = false; } } }, text);
   const give = [way('button.btn.ink', t`저장`, save, t`저장했어요`, t`저장하지 못했어요`), way('button.btn', t`복사`, copy, t`복사했어요. 붙여넣으면 돼요`, t`복사하지 못했어요`),
-    globalThis.shell?.shareCard ? way('button.btn', t`공유`, async () => shell.shareCard(await bytes()), '', t`공유 메뉴를 열지 못했어요`) : null].filter(Boolean);
+    globalThis.shell?.shareCard ? way('button.btn', t`공유`, async () => { const file = await bytes(); return frame.isConnected && shell.shareCard(file); }, '', t`공유 메뉴를 열지 못했어요`) : null].filter(Boolean);
 
   // ---- what can be changed ----
   /** One of several. items: [value, spec, props, ...what is in it] */

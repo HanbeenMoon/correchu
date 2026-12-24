@@ -69,6 +69,14 @@ test('days in a row: with a repeat they are the days something was planned for, 
   assert.equal(row(book({ rules: [rule({ start: day(-1) })] }), [0, -1, -2, -3].map((n) => visit(day(n)))).n, 2, 'before the repeat began nothing was planned'); assert.equal(row(book({ rules: [workdays] }), kept, day(-4)).n, 2, 'not further back than the records go');
 });
 
+test('another time for "every three days" is no gap, and switching a repeat off for a while is one', () => {
+  const plan = (id, n) => ({ key: `${id}|${day(n)}`, routine: 'r_1' }), old = rule({ days: undefined, every: 3, start: day(-9), until: day(-3) }), next = rule({ id: 'p_2', days: undefined, every: 3, time: '07:30', start: day(0) });
+  const done = [-9, -6, -3].map((n) => visit(day(n), { plan: plan('p_1', n) })), row = (rules, sessions, at = today) => inARow({ book: book({ rules }), sessions, today: at });
+  assert.deepEqual(row([old, next], done), { n: 3, planned: true }, 'today is due and still open');
+  assert.deepEqual(row([old, next], [...done, visit(today, { plan: plan('p_2', 0) })]), { n: 4, planned: true }); assert.deepEqual(row([old, next], done, day(-1)), { n: 3, planned: true }, 'on a day between the two');
+  assert.equal(row([{ ...old, until: day(-6) }, next], [...done.slice(0, 2), visit(today, { plan: plan('p_2', 0) })]).n, 1, 'six days without a repeat are more than its round');
+});
+
 test('days in a row without a repeat are days one after the other', () => {
   const row = (list) => inARow({ book: book(), sessions: list.map((n) => visit(day(n))), today });
   assert.deepEqual(row([-1, -2, -3]), { n: 3, planned: false }); assert.equal(row([0, -1, -3]).n, 2); assert.equal(row([-2, -3]).n, 0); assert.equal(row([]).n, 0);

@@ -15,7 +15,7 @@ const without = () => (matchMedia('(hover: hover)').matches ? 'link' : 'hold');
 const canShare = () => Boolean(navigator.share && navigator.canShare?.({ files: [new File(['x'], NAME, { type: 'image/png' })] }));
 const addressOf = (file) => new Promise((done, fail) => { const reader = new FileReader(); reader.onload = () => done(reader.result); reader.onerror = () => fail(reader.error); reader.readAsDataURL(file); });
 /** Everything the card says, for who cannot see the picture. */
-const saying = (c) => [c.title, c.big && t`${Number(c.big.value)}분`, ...c.facts, ...c.list, c.who, c.streak?.text, c.foot.name, c.foot.handle].filter(Boolean).join(', ');
+const saying = (c) => [c.title, c.big && t`${Number(c.big.value)}분`, c.month && t`한 날: ${c.month.days.filter((d) => d.done).map((d) => d.n).join(', ')}`, ...c.facts, ...c.list, c.who, c.streak?.text, c.foot.name, c.foot.handle].filter(Boolean).join(', ');
 
 /** The phone knows no measurements and no places: a visit or a month. Null when there is nothing to show around. */
 function knownOf({ notebook, today, first }, { visit, month }) {
@@ -54,9 +54,9 @@ export function mount(host, ctx, entry) {
   }
 
   // One drawing at a time, and only the last one that was asked for: a phone has room for few 3D pictures at once.
-  const loaded = import('../web/js/card.js').then(async (draw) => { if (known.figures.length > 1) known.figures = await draw.byTravel(known.figures); return draw; });
+  let ready = null; const loaded = () => ready ??= import('../web/js/card.js').then(async (draw) => { if (known.figures.length > 1) known.figures = await draw.byTravel(known.figures); return draw; }).catch((e) => { ready = null; throw e; }); // the next change tries again
   async function draw(mine) {
-    const { drawCard, groundOf, pngOf } = await loaded; if (!alive) return;
+    const { drawCard, groundOf, pngOf } = await loaded(); if (!alive) return;
     for (const b of looks) b.firstChild.style.background = groundOf(known, b.dataset.k);
     if (mine !== turn) return;
     const card = cardOf(known, s.on, { figure: s.figure }), { size, look } = kept;

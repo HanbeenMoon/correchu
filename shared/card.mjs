@@ -10,7 +10,7 @@ import { classifyChange } from './stats.mjs';
 
 /** Pixels of a post and of a story. On a story the app of the network covers the top and the bottom. */
 export const SIZES = Object.freeze({ feed: [1080, 1350], story: [1080, 1920] });
-/** What can be switched, in the order of the screen. Only what says nothing about who, where, when or how the body stands is on at the start. */
+/** What can be switched, in the order of the screen. Only what says nothing about who, where, when or how the body stands is on at the start. The card of a month always shows the month and its days: without them it would be no card. */
 export const PARTS = {
   done: { amount: ['시간과 동작 수', true], date: ['날짜'], routine: ['루틴 이름'], moves: ['동작 이름'], place: ['장소 이름'], nick: ['별명'] },
   measure: { count: ['몇 번째 기록', true], date: ['날짜'], values: ['잰 값'], place: ['장소 이름'], nick: ['별명'] },
@@ -61,7 +61,9 @@ const did = (day) => day.extra.length > 0 || day.plans.some((p) => p.state === '
  * that was moved. Without a repeat it counts days one after the other. Today does not end it, the day is not over. from: the first day the records are complete.
  */
 export function inARow({ book, sessions, today, from = null }) {
-  const repeats = (date) => book.rules.some((r) => r.start <= date && (r.until === null || date <= r.until)), planned = repeats(today); let n = 0;
+  // Who changes the time of "every three days" ends one repeat and begins another up to three days later. The days between are days off like any other.
+  const changed = (date) => book.rules.some((r) => r.until !== null && r.until < date && book.rules.some((x) => x.routine === r.routine && x.every && x.start > date && x.start <= addDays(r.until, x.every)));
+  const repeats = (date) => book.rules.some((r) => r.start <= date && (r.until === null || date <= r.until)) || changed(date), planned = repeats(today); let n = 0;
   for (let i = 0, date = today; i < 1000 && !(from && date < from); i++, date = addDays(today, -i)) {
     const day = dayOf({ book, sessions, date, today }), due = day.plans.some((p) => p.state !== 'skip');
     if (planned && !repeats(date) && !due) break;

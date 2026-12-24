@@ -27,12 +27,17 @@ const FIELD = ['#184da3', '#866b1a', '#1f6d02', '#8a235e', '#5369bd', '#a5547d']
 /** The ground of a card. A routine has its colour, a visit without one the colour of the app. */
 export const groundOf = ({ kind, color }, look) => (kind !== 'done' || look === 'dark' ? TOKENS[look].ground : color === null ? TOKENS.light.accent : FIELD[color]);
 
-const turns = new WeakMap();
+const turns = new WeakMap(), LOST = 'graphics lost';
 /** Draws the card into the canvas, all at once when it is finished. Returns false when the canvas was asked for another card meanwhile. */
 export async function drawCard(canvas, card, { size = 'feed', look = 'light' } = {}) {
-  const turn = {}, [, H] = SIZES[size], [top, bottom] = SAFE[size], own = Object.assign(document.createElement('canvas'), { width: W, height: H }); turns.set(canvas, turn);
+  const turn = {}, [, H] = SIZES[size], [top, bottom] = SAFE[size], own = document.createElement('canvas'); turns.set(canvas, turn);
   await Promise.all([TITLE, TEXT, NAME].map((w) => document.fonts.load(font(40, w), card.title)));
-  await { done: drawDone, month: drawMonth, measure: drawMeasure }[card.kind](own.getContext('2d'), card, { H, top, bottom, look });
+  for (let tries = 0; ; tries++) {
+    own.width = W; own.height = H; // empty again
+    try { await { done: drawDone, month: drawMonth, measure: drawMeasure }[card.kind](own.getContext('2d'), card, { H, top, bottom, look }); break; }
+    catch (e) { if (tries > 1 || e.message !== LOST) throw e; await new Promise((done) => { setTimeout(done, 700); }); } // after sleep the graphics come back in a moment; without them the card would have no body on it
+    if (turns.get(canvas) !== turn) return false;
+  }
   if (turns.get(canvas) !== turn) return false;
   canvas.width = W; canvas.height = H; canvas.getContext('2d').drawImage(own, 0, 0); return true;
 }
@@ -63,7 +68,7 @@ async function withFigure(data, side, use) {
   document.body.append(canvas);
   try {
     f = await showFigure(canvas, { move: data, pad: [.03, .03, .03, .03], focus: [], floor: false });
-    const o = { f, canvas, cam: null }; f.on('frame', (e) => { o.cam = e.cam; }); f.seek(0); return use(o);
+    const o = { f, canvas, cam: null }; f.on('frame', (e) => { o.cam = e.cam; }); f.seek(0); const out = await use(o); if (f.lost) throw new Error(LOST); return out;
   } finally { f?.free(); canvas.remove(); }
 }
 /** Where the figure is now, as shares of its canvas: [left, top, right, bottom]. */
