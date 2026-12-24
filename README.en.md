@@ -60,7 +60,7 @@ Add the phone page to your home screen and it opens like an app, with four tabs:
 
 The phone page comes from GitHub Pages; after that, phone and Mac talk to each other directly. Even as a camera, the phone sends joint positions, not video. The phone keeps your routines, your list of moves and the days you recently exercised. Video files you added stay on the Mac.
 
-<img src="docs/images/phone.png" width="280" alt="The phone screen after it has connected to the Mac">
+<img src="docs/images/phone.png" width="280" alt="The phone’s screen for today, with the routine of the day and the start button">
 
 ## Ask the app
 

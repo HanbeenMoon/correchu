@@ -119,6 +119,8 @@ html[lang=en] .word{font-size:34vw;padding-left:.05em;letter-spacing:-.05em}
   .story .under{visibility:hidden}
   :root{--axis:0px;--top:46svh;--bar:56px}
   .bar{gap:4px}.brand{flex:none;padding:8px 8px 8px 0}.bar nav>a,.langs [aria-pressed=true]{display:none}.langs button{min-height:44px;min-width:44px}.bar .btn{padding:0 18px}
+  /* The handle of the line hangs in the middle of the bar, so the language stays at the edge until the button needs the place. */
+  .bar nav{margin-left:auto}.bar .btn{margin-left:0}.js .bar:not([data-get]) .btn{display:none}
   .story{display:block;padding:0}
   .stage{height:46svh;z-index:3;background:var(--ground)}
   .stage .still{top:var(--bar);height:calc(100% - var(--bar))}
