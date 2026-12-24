@@ -1,0 +1,37 @@
+/* Making a card: the card itself on the left, what can be changed on the right (sharecard.js). */
+/* as high as everything beside the card when a card has the most to switch: it is the same for all of them, and fits the smallest window */
+.dialog.wide{--tall:clamp(570px,66vh,760px);width:fit-content;max-width:calc(100vw - 48px);padding:28px}
+.dialog.wide>h2{position:absolute;left:calc(28px + var(--tall)*.8 + 36px);top:28px}
+.dialog.wide>.dialog-actions{margin:0}
+.card-close{position:absolute;right:16px;top:16px}
+.card-body{display:grid;grid-template-columns:calc(var(--tall)*.8) 304px;gap:36px}
+/* the place of the card is as wide as a post, so nothing moves when it becomes a story */
+.card-frame{display:grid;place-items:center;height:var(--tall)}
+.card-frame::before{content:"";grid-area:1/1;height:var(--tall);aspect-ratio:4/5;background:var(--card-ground)}
+.card-frame[data-size=story]::before{aspect-ratio:9/16}
+.card-frame[data-drawn]::before,.card-frame[data-broken]::before{visibility:hidden}
+.card-frame canvas{grid-area:1/1;height:var(--tall);aspect-ratio:4/5;opacity:0;transition:opacity .3s var(--ease)}
+.card-frame[data-size=story] canvas{aspect-ratio:9/16}
+.card-frame[data-drawn] canvas{opacity:1}
+.card-side{display:flex;flex-direction:column;padding-top:52px}
+.card-side>.chips{margin:0 0 14px -4px}
+.card-style{display:flex;align-items:flex-end;justify-content:space-between}
+.card-style>:first-child{display:flex;gap:4px;margin-left:-8px}
+.card-style>:last-child{display:flex;gap:10px;margin:0 3px 33px auto}
+.card-size{display:grid;justify-items:center;align-content:end;gap:7px;min-width:62px;height:80px;padding:8px 6px;border:0;border-radius:var(--r-s);background:none;color:var(--ink-2);font-size:14px;font-weight:600}
+.card-size .icon{margin-bottom:6px}
+.card-size:hover{background:var(--press)}
+.card-size i{width:28px;aspect-ratio:4/5;border:2px solid currentColor;border-radius:3px}
+.card-size i[data-size=story]{width:23px;aspect-ratio:9/16}
+.card-size[aria-pressed=true]{color:var(--ink)}
+.card-size[aria-pressed=true] i{background:currentColor}
+.card-look{width:36px;height:36px;padding:0;border:1px solid var(--line-2);border-radius:50%;background:var(--card-ground)}
+.card-look[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:3px}
+.card-look:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.card-parts{margin-top:12px}
+.card-part{display:flex;align-items:center;justify-content:space-between;min-height:42px;font-weight:600;cursor:pointer}
+.card-parts p{margin-top:6px;color:var(--ink-2);font-size:14px}
+.card-give{margin-top:auto}
+.card-give .row{flex-wrap:nowrap}
+.card-give .btn{flex:1;padding-inline:12px}
+.card-says{min-height:24px;margin-bottom:8px;color:var(--ink-2);font-size:14px}

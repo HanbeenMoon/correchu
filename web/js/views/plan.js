@@ -1,6 +1,7 @@
 // The calendar: a month at a glance, one day with everything that belongs on it, and the editor where a routine is put together.
 import { COLORS, MOST, isDate, newId, routinesOf } from '../../../shared/book.mjs';
 import { addMonths, dayOf, firstDay, goesOn, monthPage, monthStart, nextPlanned, toIcs, weekOf, weekday } from '../../../shared/calendar.mjs';
+import { knownOfMonth } from '../../../shared/card.mjs';
 import { addDays } from '../../../shared/days.mjs';
 import { EXERCISE, EXERCISES, PLACES, exerciseSeconds } from '../../../shared/exercises.mjs';
 import { firstDays, suggest } from '../../../shared/habits.mjs';
@@ -11,6 +12,7 @@ import { ask } from '../dialog.js';
 import { icon } from '../icons.js';
 import { dayLabel, el, josa, shortDay } from '../lib.js';
 import { failed, moveThumb, standIn } from '../parts.js';
+import { cardButton } from '../sharecard.js';
 
 const EASE = 'cubic-bezier(.22,.8,.24,1)', still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const STATE = { done: '했어요', part: '조금 했어요', open: '남았어요', later: '예정', missed: '못 했어요', skip: '쉬기로 했어요' };
@@ -54,7 +56,8 @@ function calendar(root, ctx) {
   const store = el('div.cal-store', { 'aria-hidden': 'true' });
   const arrow = (way, name) => el('button.icon-btn', { type: 'button', 'aria-label': name, title: name, onclick: () => turn(way) }, icon(way < 0 ? 'back' : 'next', 24));
   const now = el('button.btn.cal-now', { type: 'button', onclick: () => { month = monthStart(today); pick(today); paint(); } }, t`오늘`);
-  root.replaceChildren(el('section.cal', {}, el('div.cal-main', {}, el('header.cal-head', {}, title, el('div.cal-turn', {}, arrow(-1, t`지난달`), arrow(1, t`다음 달`), now), done), grid, store), panel));
+  const theMonth = () => knownOfMonth({ book: book.now, sessions, date: month, today, first, nick: config.nick ?? '' }), card = cardButton(theMonth);
+  root.replaceChildren(el('section.cal', {}, el('div.cal-main', {}, el('header.cal-head', {}, title, el('div.cal-turn', {}, arrow(-1, t`지난달`), arrow(1, t`다음 달`), now), done, card), grid, store), panel));
 
   /** Days that are only being thought about stand in the month already. */
   let idea = null; const of = (date) => dayOf({ book: idea ? { ...book.now, rules: [...book.now.rules, idea] } : book.now, sessions, date, today }), label = (routine) => routineName(book.now, routine);
@@ -98,7 +101,7 @@ function calendar(root, ctx) {
       ...Array.from({ length: days.length / 7 }, (_, i) => el('div.cal-row', { role: 'row' }, days.slice(i * 7, i * 7 + 7).map(cell))));
     if (had) focusDay(); if (!days.includes(day)) grid.querySelector('.cal-day:not([data-out])').tabIndex = 0;
     const w = weekOf({ book: book.now, sessions, date: today, today, first }); // no chain that can break: only this week, and only what was meant to be
-    done.textContent = weekText(w);
+    done.textContent = weekText(w); card.hidden = !theMonth().count;
   }
   const focusDay = () => grid.querySelector(`[data-date="${day}"]`)?.focus({ preventScroll: true });
   function turn(n) {

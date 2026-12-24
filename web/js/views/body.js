@@ -13,6 +13,7 @@ import { ask } from '../dialog.js';
 import { dayLabel, el, round, shortDay } from '../lib.js';
 import { ownBody } from '../ownbody.js';
 import { failed } from '../parts.js';
+import { cardButton, cardsOf } from '../sharecard.js';
 import { createSession } from '../session.js';
 
 const RIGHT = ['오른쪽', '왼쪽', '오른쪽으로', '왼쪽으로'], AHEAD = ['앞쪽', '뒤쪽', '앞으로', '뒤로'];
@@ -167,11 +168,13 @@ export function mount(root, ctx) {
         has.length ? el('span.body-gap') : null, has.map((k) => chip(t(EXTRA[k].name), k === extra, () => open({ extra: k }), k))));
   }
   const minutes = (name) => Math.max(1, Math.ceil(protocolSeconds(name, 'pre', { off: config.stepsOff ?? [] }) / 60));
+  /** Of how somebody stood on the shown day; a day on which that was not measured has none. */
+  const theDay = () => (extra || !days.length ? [] : cardsOf(ctx, days[shown].session, sessions).filter((k) => k.kind === 'measure')), card = cardButton(theDay);
   function paintAct() {
-    const quick = '#/run?only=measure', full = `${quick}&kind=weekly`, first = due && days.length > 0;
+    card.hidden = !theDay().length; const quick = '#/run?only=measure', full = `${quick}&kind=weekly`, first = due && days.length > 0;
     const now = t`지금 재기, ${minutes('look')}분`, whole = t`자세히 재기, ${minutes('weekly')}분`;
     act.replaceChildren(...[first ? el('p', { text: t`이번 주에 한 번 자세히 재 볼까요?` }) : null,
-      el('div.row', {}, el('a.btn.main.big', { href: first ? full : quick }, first ? whole : now), el('a.btn.bare', { href: first ? quick : full }, first ? now : whole))].filter(Boolean));
+      el('div.row', {}, el('a.btn.main.big', { href: first ? full : quick }, first ? whole : now), el('a.btn.bare', { href: first ? quick : full }, first ? now : whole), card)].filter(Boolean));
   }
   function paintFoot() {
     const grows = days.length && (extra ? EXTRA[extra].grows : view !== 'side');
@@ -182,7 +185,7 @@ export function mount(root, ctx) {
   /** The number of the shown day. The plot and the bars stay; only what changes with the day is written again. */
   function paintDay() {
     const p = what(), d = days[shown], say = panel.querySelector('.body-say'); if (!p || !d) return;
-    plot?.set(shown); if (bars) { paintBars(p, d, say); return; }
+    card.hidden = !theDay().length; plot?.set(shown); if (bars) { paintBars(p, d, say); return; }
     const x = read(d.session, p.keys), h = panel.querySelector('h1'), key = p.keys[0], unit = unitOf(key);
     if (!x) { h.replaceChildren(hidden(t(p.name)), el('span', { text: t`이날은 못 쟀어요` })); say.textContent = ''; }
     else {

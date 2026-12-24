@@ -2,7 +2,7 @@ export default {
   '처음은 {0}, 이번은 {1}에서 재서 값이 조금 다를 수 있어요.': 'First measured at {0}, this time at {1}, so the values may differ a little.',
   '별명': 'Nickname',
   '별명, 안 적어도 돼요': 'Nickname, only if you like',
-  '안 적어도 돼요. 인사할 때만 써요': 'Only if you like. Used in greetings',
+  '안 적어도 돼요. 인사할 때 쓰고, 카드에는 켤 때만 넣어요': 'Only if you like. Used in greetings, and on a card when you switch it on',
   '앉았다 일어서기': 'Sit to stand',
   '고개 돌리기': 'Neck turn',
   '몸통 돌리기': 'Trunk turn',

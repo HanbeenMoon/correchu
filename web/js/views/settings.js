@@ -133,7 +133,7 @@ export function mount(root, ctx) {
 
   function me() {
     return [
-      row(t`별명`, nick(), t`안 적어도 돼요. 인사할 때만 써요`),
+      row(t`별명`, nick(), t`안 적어도 돼요. 인사할 때 쓰고, 카드에는 켤 때만 넣어요`),
       row(t`키`, height(), t`화면 속 길이를 cm로 바꿀 때 써요`),
       row(t`하루에 얼마나`, dial({ label: t`하루에 얼마나`, value: Number(config.length ?? DEFAULT_LENGTH), values: Object.keys(LENGTHS).map((m) => [Number(m), t`${m}분`]), onpick: (v) => void save({ length: v }) })),
       row(t`돌볼 곳`, several(t`돌볼 곳`, [['neck', t`목과 어깨`], ['back', t`등과 가슴`], ['core', t`배와 허리`], ['hip', t`엉덩이와 다리`], ['breath', t`숨`]], config.care ?? [], (v) => save({ care: v }))),

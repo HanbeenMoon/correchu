@@ -24,6 +24,9 @@ const PAPER = '#f5f7f6';
 /** The colours of the routines: as a field under pale words, three of them deeper than on the screen, or small words could not be read; as a trace on the dark ground, the bright ones. */
 const FIELD = ['#184da3', '#866b1a', '#1f6d02', '#8a235e', '#5369bd', '#a5547d'], TRACE = ['#68a0fe', '#ae8a0d', '#4f9a3c', '#dd7ead', '#7d92ea', '#d070a4'];
 
+/** The ground of a card. A routine has its colour, a visit without one the colour of the app. */
+export const groundOf = ({ kind, color }, look) => (kind !== 'done' || look === 'dark' ? TOKENS[look].ground : color === null ? TOKENS.light.accent : FIELD[color]);
+
 const turns = new WeakMap();
 /** Draws the card into the canvas, all at once when it is finished. Returns false when the canvas was asked for another card meanwhile. */
 export async function drawCard(canvas, card, { size = 'feed', look = 'light' } = {}) {
@@ -169,7 +172,7 @@ function drawColumns(ctx, columns, foot, bottom, ink) {
 // ---- the cards ----
 async function drawDone(ctx, m, { H, top, bottom, look }) {
   const dark = look === 'dark', t = TOKENS[look], ink = dark ? t.ink : PAPER;
-  ctx.fillStyle = dark ? t.ground : m.color === null ? t.accent : FIELD[m.color]; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = groundOf(m, look); ctx.fillRect(0, 0, W, H);
   const first = drawColumns(ctx, [m.facts, m.list, [m.who, m.place].filter(Boolean)], m.foot, bottom, ink);
   // the title with the minutes at the end of its last line: in two lines when little else is said, in one when the words below need the room
   const big = m.big ? `${m.big.value}${m.lang === 'ko' ? '' : ' '}${m.big.unit}` : '', count = bottom - first > 160 ? 1 : 2; let px = 114, l;

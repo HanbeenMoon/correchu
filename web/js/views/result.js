@@ -14,6 +14,7 @@ import { dayLabel, el, josa } from '../lib.js';
 import { ownBody } from '../ownbody.js';
 import { failed, moveThumb, showFigureWhenSized } from '../parts.js';
 import { adviceFor, flagAdvice } from '../scores.js';
+import { cardButton, cardsOf } from '../sharecard.js';
 import { colourOf, mark, nextText } from './plan.js';
 
 /** What a part's distance from the plumb line is made of, from the feet up. */
@@ -183,13 +184,13 @@ export function mount(root, ctx) {
   }
 
   function paintWords(all) {
-    const { doc, flags, list, felt, today } = all, alarm = adviceFor(flags), [title, sub] = alarm.length ? [alarm[0].now, alarm[0].about] : headline(all), hero = title === felt?.text;
+    const { doc, sessions, flags, list, felt, today } = all, cards = flags.length ? [] : cardsOf(ctx, doc, sessions), alarm = adviceFor(flags), [title, sub] = alarm.length ? [alarm[0].now, alarm[0].about] : headline(all), hero = title === felt?.text;
     const more = el('button.btn.bare', { type: 'button', onclick: () => paintMore(all) }, t`메모와 지우기`), body = !list.length && !flags.length && doc.captures.length > 0;
     words.replaceChildren(...[
       el('div', { role: alarm.length ? 'alert' : null }, el('h1', { text: tie(title) }), sub ? el('p.sub', { text: sub }) : null, alarm.length > 1 ? flagAdvice(flags, 1) : null),
       felt && !flags.length ? el('div.result-felt', {}, hero ? null : el('h2', { text: felt.text }), felt.line) : null,
       felt?.worse && today && !flags.length ? el('p.result-calm', { text: t`오늘보다 내일 몸이 더 중요해요. 내일도 더 불편하면 운동을 줄일게요.` }) : null,
-      el('div.result-go', {}, el('a.btn.big.main', { href: body ? '#/body' : today ? '#/' : `#/plan?day=${doc.date}` }, body ? t`내 몸 보기` : today ? t`끝` : t`달력으로`), body ? el('a.btn.bare', { href: '#/' }, t`끝`) : null, doc.captures.length ? el('a.btn.bare', { href: '#/numbers' }, t`모든 숫자`) : null, more),
+      el('div.result-go', {}, el('a.btn.big.main', { href: body ? '#/body' : today ? '#/' : `#/plan?day=${doc.date}` }, body ? t`내 몸 보기` : today ? t`끝` : t`달력으로`), body ? el('a.btn.bare', { href: '#/' }, t`끝`) : null, doc.captures.length ? el('a.btn.bare', { href: '#/numbers' }, t`모든 숫자`) : null, cards.length ? cardButton(() => cardsOf(ctx, doc, sessions)) : null, more),
       flags.length ? null : oftenTold(all), today ? null : el('p.result-day', { text: dayLabel(doc.date) }),
     ].filter(Boolean));
     return more;

@@ -13,5 +13,7 @@ contextBridge.exposeInMainWorld('shell', Object.freeze({
   updateState: () => ipcRenderer.invoke('shell:updateState'),
   openLicences: () => ipcRenderer.invoke('shell:openLicences'),
   setLang: lang => ipcRenderer.invoke('shell:setLang', lang),
+  saveCard: bytes => ipcRenderer.invoke('shell:saveCard', bytes),
+  ...(process.platform === 'darwin' ? { shareCard: bytes => ipcRenderer.invoke('shell:shareCard', bytes) } : {}), // only macOS has the menu
   onCovered: fn => { ipcRenderer.on('shell:covered', (_event, covered) => fn(covered === true)); },
 }));

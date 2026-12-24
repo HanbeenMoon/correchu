@@ -567,7 +567,7 @@ const SCENARIOS = {
 };
 /** Scenarios of one part each, in files of their own: they get the same tools. */
 const tools = { FITS, KNOWN, ROUTES, SHORT_DAY, SHELL, SOUNDS, CAMERA, Skip, assert, wait, today, addDays, scene, press, key, names, words, title, asks, slide, body, look, sees, hurry, onward, point, visit, result, seed, everySize, nothing, dark, answerNothing, plan, working, person, playVideos };
-for (const part of ['own', 'calendar', 'follow', 'setup']) Object.assign(SCENARIOS, (await import(`./${part}.scenes.mjs`)).default(tools));
+for (const part of ['own', 'calendar', 'follow', 'setup', 'share']) Object.assign(SCENARIOS, (await import(`./${part}.scenes.mjs`)).default(tools));
 const drawn = new Set(), seenNew = (step) => !drawn.has(step) && Boolean(drawn.add(step));
 
 const wanted = process.argv.slice(2), unknown = wanted.filter((n) => !SCENARIOS[n]); if (unknown.length) { console.log(`no scenario ${unknown.join(', ')}; there are: ${Object.keys(SCENARIOS).join(' ')}`); process.exit(2); }

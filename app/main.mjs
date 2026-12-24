@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, powerMonitor, powerSaveBlocker, protocol, screen, session, shell, systemPreferences } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, powerMonitor, powerSaveBlocker, protocol, screen, session, ShareMenu, shell, systemPreferences } from 'electron';
 import { mkdtempSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -15,6 +15,7 @@ import { attachProtocol, debuggingAllowed, guardContents, launchAllowed, origin,
 import { askBeforeLeaving, closeBeforeEnd, openWindow, outliveWindow, watchCover } from './window.mjs';
 import { installMenu } from './menu.mjs';
 import { createPlayerGate } from './player.mjs';
+import { createCards } from './share.mjs';
 import { createUpdates } from './updates.mjs';
 
 const hidden = process.argv.includes('--self-test');
@@ -65,7 +66,7 @@ async function launch() {
     return;
   }
 
-  let handler, opened, blocker, show, gate;
+  let handler, opened, blocker, show, gate, cards;
   const keepAwake = on => {
     if (on === true && blocker === undefined) blocker = powerSaveBlocker.start('prevent-display-sleep');
     if (on === false && blocker !== undefined) {
@@ -78,6 +79,7 @@ async function launch() {
     keepAwake(false);
     await opened?.save();
     await handler?.close();
+    await cards?.close();
     if (temporary) await rm(temporary, { recursive: true, force: true, maxRetries: 3 });
   }
   closeBeforeEnd(app, close);
@@ -113,6 +115,7 @@ async function launch() {
     watchCover({ window, powerMonitor, tell: covered => { if (!window.isDestroyed()) window.webContents.send('shell:covered', covered); } });
 
     const updates = createUpdates({ file: join(dataDir, 'update.json'), current: app.getVersion() });
+    cards = createCards({ window, dialog, ShareMenu });
     const licences = app.isPackaged ? join(process.resourcesPath, 'legal') : join(app.getAppPath(), 'licenses');
     const menu = () => installMenu(Menu, () => { void window.webContents.executeJavaScript("location.hash = '#/settings'"); });
     const actions = {
@@ -123,6 +126,8 @@ async function launch() {
       openPrivacySettings: kind => openPrivacySettings(shell, kind),
       checkForUpdate: updates.checkNow,
       updateState: updates.state,
+      saveCard: cards.save,
+      shareCard: cards.share,
       openLicences: () => shell.openPath(licences).then(error => !error),
       setLang: async lang => { await speak(lang); menu(); return true; },
     };

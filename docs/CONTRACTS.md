@@ -128,6 +128,8 @@ In the Mac app, `window.shell` (`app/preload.cjs`) offers:
 | `updateState()` | `{version}` from the last check, after the check at start has ended |
 | `openLicences()` | opens the folder of licence texts; whether it did |
 | `setLang('ko'\|'en')` | sets the language of the menus and dialogs |
+| `saveCard(bytes)` | asks where to keep the PNG of a card and writes it; `false` when the person gave up |
+| `shareCard(bytes)` | opens the share menu with the PNG of a card; only on macOS |
 | `player(on)` | lets YouTube's player reach the internet, or shuts it again |
 | `onCovered(fn)` | calls `fn(true\|false)` when the window is hidden, minimised, or the Mac is locked or asleep, and when it is back |
 

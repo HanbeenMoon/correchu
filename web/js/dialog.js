@@ -1,10 +1,10 @@
 // A small modal used during a session. Resolves with the chosen value.
 import { el } from './lib.js';
 
-/** far: answered from the mat, so everything in it is large. focus: the first thing to answer, when it is not the main button. An action's ref(button) hands it out. An action's check() returns what is still missing; a quiet one stands apart, below the others. Values and escape may be functions, asked when the question ends. */
-export function ask({ title, text = '', body = null, actions, escape = null, focus = null, far = false }) {
+/** far: answered from the mat, so everything in it is large. wide: room for a picture beside what can be chosen. focus: the first thing to answer, when it is not the main button. An action's ref(button) hands it out. An action's check() returns what is still missing; a quiet one stands apart, below the others. Values and escape may be functions, asked when the question ends. */
+export function ask({ title, text = '', body = null, actions, escape = null, focus = null, far = false, wide = false }) {
   return new Promise((resolve) => {
-    const dlg = el(`dialog.dialog${far ? '.far' : ''}`, { 'aria-label': title });
+    const dlg = el(`dialog.dialog${far ? '.far' : ''}${wide ? '.wide' : ''}`, { 'aria-label': title });
     const done = (v) => { removeEventListener('hashchange', leave); const answer = typeof v === 'function' ? v() : v; dlg.close(); dlg.remove(); resolve(answer); }, leave = () => done(escape); // the screen that asked is gone
     addEventListener('hashchange', leave);
     const wrong = el('p.warn-text', { role: 'alert' });

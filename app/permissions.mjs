@@ -1,9 +1,12 @@
 import { isAppURL, origin } from './protocol.mjs';
 
+/** The button that pastes a link reads the clipboard, the button that copies a card writes a picture to it. */
+const clipboard = ['clipboard-read', 'clipboard-sanitized-write'];
+
 export function allowPermission(permission, webContents, checkOrigin, details = {}) {
-  if (!['media', 'clipboard-read'].includes(permission) || !webContents || !isAppURL(webContents.getURL()) || details.isMainFrame === false) return false;
+  if (!['media', ...clipboard].includes(permission) || !webContents || !isAppURL(webContents.getURL()) || details.isMainFrame === false) return false;
   const sources = [checkOrigin, details.requestingUrl, details.securityOrigin, details.embeddingOrigin].filter(value => value != null);
-  return sources.length > 0 && sources.every(isAppURL) && (permission === 'clipboard-read' || // only the button "paste" reads it
+  return sources.length > 0 && sources.every(isAppURL) && (clipboard.includes(permission) ||
     details.mediaType !== 'audio' && (details.mediaTypes ?? []).every(kind => kind === 'video')); // the camera, never the microphone
 }
 
