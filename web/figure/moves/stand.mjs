@@ -5,8 +5,8 @@ export default{
     poses:{
       up:{from:'stand',arm_L:{aim:[.12,-1,.12],reach:.97},arm_R:{aim:[-.12,-1,.12],reach:.97}},
       down:{from:'up',pelvis:{at:[0,-.345,-.36],pitch:34},spine:{bend:-6},neck:{bend:-14},leg_L:{knee_dir:14},leg_R:{knee_dir:14},
-        arm_L:{aim:[.05,-.16,1],reach:.95,palm:[-.25,-1,0],fingers:[-.05,-.22,1]},
-        arm_R:{aim:[-.05,-.16,1],reach:.95,palm:[.25,-1,0],fingers:[.05,-.22,1]}},
+        arm_L:{aim:[.05,-.12,1],reach:.98,pole:[.6,-1,0],palm:[-.25,-1,0],fingers:[-.05,-.22,1]},
+        arm_R:{aim:[-.05,-.12,1],reach:.98,pole:[-.6,-1,0],palm:[.25,-1,0],fingers:[.05,-.22,1]}},
     },
     steps:[{to:'up'},{to:'down',sec:3,how:0,breath:'in'},{to:'down',sec:.6,how:1},{to:'up',sec:1.8,how:1,breath:'out'},{to:'up',sec:1,how:2}],
     wrong:{at:'down',change:{pelvis:{at:[.07,-.345,-.36],yaw:9,roll:4},leg_L:{knee_dir:-22},leg_R:{knee_dir:4}}},
@@ -67,7 +67,7 @@ export default{
     poses:{
       down:{from:'stand'},
       forward:{from:'down',arm_L:{aim:[.10,-.05,1],reach:.975,pole:[.24,-1,0]},arm_R:{aim:[-.10,-.05,1],reach:.975,pole:[-.24,-1,0]}},
-      up:{from:'down',arm_L:{aim:[.13,1,.10],reach:.985,pole:[.22,0,1]},arm_R:{aim:[-.13,1,.10],reach:.985,pole:[-.22,0,1]}},
+      up:{from:'down',arm_L:{aim:[.10,1,.12],reach:.996,pole:[1,0,.3],palm:[-1,.1,.2]},arm_R:{aim:[-.10,1,.12],reach:.996,pole:[-1,0,.3],palm:[1,.1,.2]}},
     },
     steps:[{to:'down'},{to:'down',sec:.7,how:0},{to:'forward',sec:1.55,how:1,even:true},{to:'up',sec:1.55,how:1,even:true},{to:'up',sec:.6,how:1},{to:'forward',sec:1.55,how:2,even:true},{to:'down',sec:1.55,how:2,even:true}],
     wrong:{at:'up',change:{pelvis:{at:[0,-.008,.038],pitch:12},spine:{low:-27,up:4},neck:{bend:8}}},
@@ -90,8 +90,8 @@ export default{
     things:[['cushion',{at:[-.105,.01,.006],size:[.28,.02,.26,.009]}]],
     poses:{
       ready:{from:'stand',leg_R:{thigh:2,knee:92,ankle:-59},leg_L:{plant:[.125,.47],toe:4},
-        arm_L:{on:'hip_L',off:[.034,.04,-.004],palm:[-1,-.2,0],fingers:[-.2,-.5,1],pole:[1,.1,-.5]},
-        arm_R:{on:'hip_R',off:[-.034,.04,-.004],palm:[1,-.2,0],fingers:[.2,-.5,1],pole:[-1,.1,-.5]}},
+        arm_L:{on:'hip_L',off:[.008,.084,.010],palm:[-.82,.36,-.44],fingers:[-.55,-.38,.74],pole:[1,-.7,-.7]},
+        arm_R:{on:'hip_R',off:[-.013,.080,.011],palm:[.88,.26,-.38],fingers:[.42,-.5,.74],pole:[-1,-.7,-.7]}},
       forward:{from:'ready',leg_R:{thigh:-16,knee:76,ankle:-51},pelvis:{pitch:-5},spine:{bend:5}},
     },
     steps:[{to:'ready'},{to:'ready',sec:1,how:0},{to:'forward',sec:2.2,how:1,breath:'out'},{to:'forward',sec:2,how:2,breath:'in'},{to:'ready',sec:1.8,how:2}],

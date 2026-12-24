@@ -16,7 +16,7 @@
 //        | {upper:[..], fore:[..]}           both parts given
 //        + {frame:'chest'|'hips'|'head', pole, palm, fingers, roll}   roll = palm turned down
 // }
-import{ONE,X,Y,Z,add,sub,mul,plus,dot,cross,len,unit,mix,mix3,clamp,glide,turn,qmul,chain,inv,spin,slerp,between,arc,carry,twistOf,deg}from'./math.mjs';
+import{ONE,X,Y,Z,add,sub,mul,plus,dot,cross,len,unit,mix,mix3,clamp,glide,turn,qmul,chain,inv,spin,slerp,between,arc,carry,twistOf,deg,rad}from'./math.mjs';
 
 const SPINE=['spine05','spine04','spine03','spine02','spine01'],NECK=['neck01','neck02','neck03','head'];
 // how an angle of the whole spine is shared by its joints, low to high: the low back hardly turns, the chest does
@@ -32,6 +32,10 @@ const SPOTS={
   hip:['root',[.148,.945,.040]],shoulder:['clavicle',[.112,1.375,.062]],chest:['spine01',[.067,1.267,.105]],ribs:['spine03',[.118,1.11,.045]],
   belly:['spine04',[.045,1.0,.133]],knee:['shin',[.146,.49,.085]],thigh:['thighTwist',[.118,.655,.105]],headBack:['head',[.04,1.57,-.055]],cheek:['head',[.05,1.53,.120]],
 };
+/** 0 below, x above, and a soft bend of this width between them. */
+const soft=(x,width)=>x<=-width?0:x>=width?x:(x+width)**2/(4*width);
+/** An upper arm turns about itself about 85 degrees each way from where it rests (+ = inward); the last 15 come ever harder. */
+const within=(roll)=>{const x=Math.abs(roll);return Math.sign(roll)*(x<=70?x:70+15*Math.tanh((x-70)/15));};
 const other=(name)=>name.replace(/_(L|R)$/,(m,s)=>s==='L'?'_R':'_L');
 
 /** The same pose for the other side of the body. */
@@ -178,7 +182,7 @@ export class Move{
       const at=[half*spot[1][0],spot[1][1],spot[1][2]];
       f=b.world(name);
       const palm=unit(spin(f,g.palm??[0,0,-1])),fingers=unit(spin(f,g.fingers??[-sg,0,0]));
-      point=add(b.pos(name),spin(f,sub(add(at,g.off??[0,0,0]),b.rest[name])));
+      point=add(b.pos(name),spin(f,sub(add(add(at,g.off??[0,0,0]),this.#swell(add(at,g.off??[0,0,0]))),b.rest[name])));
       point=add(point,add(mul(fingers,-.075),mul(palm,-.022)));
       return this.#to(point,S,{pole:unit(spin(this.#frame(g.frame??'chest'),g.pole??[sg*.6,-.6,-.4])),palm,fingers,point});
     }
@@ -190,6 +194,12 @@ export class Move{
     dir=pole(g.aim);reach=g.reach??.985;
     return{dir,reach,pole:pole(g.pole??[sg*.25,-.3,-1]),palm:g.palm&&pole(g.palm),fingers:g.fingers&&pole(g.fingers),roll:g.roll??0};
   }
+  /** How far the breath moves the skin next to a place on the resting body: a hand that lies there goes along. */
+  #swell(at){
+    const d=this.body.data,key=String(at);this.skins??={};
+    if(!(key in this.skins)){let best=Infinity;for(let i=0;i<d.count*3;i+=3){const x=d.at[i]-at[0],y=d.at[i+1]-at[1],z=d.at[i+2]-at[2],far=x*x+y*y+z*z;if(far<best){best=far;this.skins[key]=i;}}}
+    const i=this.skins[key];return mul([d.breathe[i],d.breathe[i+1],d.breathe[i+2]],this.body.breath*d.meta.breatheScale/127);
+  }
   #to(point,S,rest){const v=sub(point,S);return{...rest,dir:unit(v),reach:len(v)/this.arm.L,roll:0};}
   /** Height of the wrist above the lowest skin of a hand laid in this direction. */
   #wrist(s,palm,fingers){
@@ -199,44 +209,70 @@ export class Move{
     for(const v of b.sets[`hand_${s}`]) low=Math.min(low,spin(q,sub([d.at[v*3],d.at[v*3+1],d.at[v*3+2]],w))[1]);
     return this.wrists[key]=-low;
   }
-  #arm(s,g,own){
-    const b=this.body,sg=s==='L'?1:-1,a=b.length(`upperarm_${s}`,`forearm_${s}`),c=b.length(`forearm_${s}`,`hand_${s}`);
-    // the shoulder blade follows a lifted arm: about a third of the way above 50 degrees
-    const chest=b.world('spine01'),d0=spin(inv(chest),g.dir),lift=deg(Math.acos(clamp(-d0[1],-1,1)));
-    const up=(own.up??0)+clamp((lift-50)*.26,0,30),fwd=own.fwd??0;
-    b.local(`clavicle_${s}`,qmul(turn(Z,sg*up*.6),turn(Y,-sg*fwd*.7)));
-    b.local(`shoulder_${s}`,qmul(turn(Z,sg*up*.4),turn(Y,-sg*fwd*.3)));
-    const S=b.pos(`upperarm_${s}`);let n=g.dir,reach=g.reach;
-    if(g.point){const v=sub(g.point,S);n=unit(v);reach=len(v)/(a+c);}
-    const d=clamp(reach,.25,.9995)*(a+c),cosA=clamp((a*a+d*d-c*c)/(2*a*d),-1,1),pole=unit(plus(g.pole,n,-dot(g.pole,n)));
-    const E=add(S,add(mul(n,a*cosA),mul(pole,a*Math.sqrt(1-cosA*cosA)))),T=add(S,mul(n,d)),hinge=unit(cross(pole,n));
-    const rU=b.seg(`upperarm_${s}`,`forearm_${s}`),rF=b.seg(`forearm_${s}`,`hand_${s}`),rH=unit(cross(rU,rF));
-    this.#limb(`upperarm_${s}`,`upperarmTwist_${s}`,unit(rU),carry(rU,rH,sub(E,S),hinge),.3);
-    const fore=carry(rF,rH,sub(T,E),hinge),f=unit(sub(T,E));
+  /** The shoulder blade and the collar bone follow the upper arm (u, in the chest): degrees for both, up and forward. */
+  #blade(s,u,own){
+    const out=s==='L'?u[0]:-u[0],lift=deg(Math.acos(clamp(-u[1],-1,1))),above=soft(lift-30,12),level=glide(clamp((lift-25)/70));
+    // from about 30 degrees a third of the lift: the collar bone rises to some 13, the blade turns the rest
+    const rise=13*(1-Math.exp(-above/48)),turned=above/3-rise;
+    // back when the arm goes out, up or behind; forward when it reaches to the front or across
+    const high=Math.max(0,u[1]),fwd=18*Math.tanh((level*(12*Math.max(0,u[2])*(1-high)-13*out-15*high*high)-24*soft(-u[2]-.28,.06))/18);
+    const up=own.up??0,ahead=own.fwd??0;
+    return{clavicle:[up*.6+rise,ahead*.7+fwd*.8],shoulder:[up*.4+turned*.75,ahead*.3+fwd*.2]};
+  }
+  /**
+   * Finds shoulder, elbow and wrist for a goal. The elbow goes to the side of `pole`, or is turned `swivel` degrees about the line
+   * to the wrist, away from the way a resting arm would take there; with that angle two poses blend without a jump.
+   */
+  #solve(s,g,own,swivel){
+    const b=this.body,sg=s==='L'?1:-1,chest=b.world('spine01'),toChest=inv(chest),at=b.pos('spine01');
+    const names=[`clavicle_${s}`,`shoulder_${s}`,`upperarm_${s}`],off=names.map((n)=>b.offset[b.no[n]]);
+    const a=b.length(names[2],`forearm_${s}`),c=b.length(`forearm_${s}`,`hand_${s}`),rU=unit(b.seg(names[2],`forearm_${s}`)),rH=unit(cross(rU,b.seg(`forearm_${s}`,`hand_${s}`))),rP=cross(rU,rH);
+    let u=g.dir,from=swivel,limit=null,r;
+    for(let i=0;i<6;i++){
+      const blade=this.#blade(s,spin(toChest,u),own),q=(k)=>qmul(turn(Z,sg*blade[k][0]),turn(Y,-sg*blade[k][1]));
+      const qc=q('clavicle'),qs=q('shoulder'),wc=qmul(chest,qc),ws=qmul(wc,qs),S=add(add(add(at,spin(chest,off[0])),spin(wc,off[1])),spin(ws,off[2]));
+      let n=g.dir,reach=g.reach;
+      if(g.point){const v=sub(g.point,S);n=unit(v);reach=len(v)/(a+c);}
+      const d=clamp(reach,.25,.9995)*(a+c),cosA=clamp((a*a+d*d-c*c)/(2*a*d),-1,1);
+      const easy=spin(qmul(ws,between(rU,spin(inv(ws),n))),rP),side=cross(n,easy); // where the elbow would be without any roll
+      if(limit===null&&from===undefined) swivel=sg*deg(Math.atan2(dot(g.pole,side),dot(g.pole,easy)));
+      const k=rad(swivel*sg),pole=add(mul(easy,Math.cos(k)),mul(side,Math.sin(k)));
+      const E=add(S,add(mul(n,a*cosA),mul(pole,a*Math.sqrt(1-cosA*cosA)))),T=add(S,mul(n,d)),hinge=unit(cross(pole,n)),q3=carry(rU,rH,sub(E,S),hinge);
+      u=unit(sub(E,S));r={qc,qs,S,E,T,n,reach,hinge,swivel,upper:q3};
+      if(i<1) continue;
+      const tw=twistOf(qmul(inv(ws),q3),rU);let roll=sg*deg(2*Math.atan2(dot(tw,rU),tw[3]));roll-=360*Math.round(roll/360);r.roll=roll;
+      if(limit===null){limit=within(roll);from=swivel;}
+      // a straight arm gives way as far as it must; with a bent elbow that would carry the elbow far off, so only a little
+      const most=20+160*glide(clamp((reach-.8)/.14));swivel=from+clamp(swivel+limit-roll-from,-most,most);
+    }
+    return r;
+  }
+  /** World rotation of the hand. Neutral: straight wrist, thumb up, palm towards the middle; roll turns the palm down. */
+  #hand(s,g,{hinge,E,T}){
+    const sg=s==='L'?1:-1,f=unit(sub(T,E)),i=this.body.limbs[`hand_${s}`];
+    return carry(i.dir,i.palm,g.fingers??f,g.palm??spin(turn(f,sg*(g.roll??0)),mul(hinge,sg)));
+  }
+  #arm(s,r,hand){
+    const b=this.body,rU=b.seg(`upperarm_${s}`,`forearm_${s}`),rF=b.seg(`forearm_${s}`,`hand_${s}`),fore=carry(rF,unit(cross(rU,rF)),sub(r.T,r.E),r.hinge);
+    b.local(`clavicle_${s}`,r.qc);b.local(`shoulder_${s}`,r.qs);
+    this.#limb(`upperarm_${s}`,`upperarmTwist_${s}`,unit(rU),r.upper,.3);
     b.aim(`forearm_${s}`,fore);
-    // neutral hand: straight wrist, thumb up, palm towards the middle; roll turns the palm down
-    const fingers=g.fingers??f;let palm=g.palm;
-    if(!palm){const p0=mul(hinge,sg);palm=spin(turn(f,sg*(g.roll??0)),p0);}
-    const i=b.limbs[`hand_${s}`],hand=carry(i.dir,i.palm,fingers,palm);
     b.local(`forearmTwist_${s}`,slerp(ONE,twistOf(qmul(inv(fore),hand),unit(rF)),.55));
     b.aim(`hand_${s}`,hand);
-    return reach;
   }
   #arms(A,B,k){
     this.reach={};
     for(const s of['L','R']){
       const down={aim:[s==='L'?.16:-.16,-1,.06],reach:.975},a=this.#goal(s,A[`arm_${s}`]??down),z=this.#goal(s,B[`arm_${s}`]??down);
-      const g=a.point&&z.point?{point:mix3(a.point,z.point,k),dir:arc(a.dir,z.dir,k)}:{dir:arc(a.dir,z.dir,k),reach:mix(a.reach,z.reach,k)};
-      if(!g.reach) g.reach=1;
-      g.pole=arc(a.pole,z.pole,k);g.roll=mix(a.roll,z.roll,k);
-      // a hand that has its own direction in one pose only is carried over by the solved hand of the other pose
+      const own=[A,B].map((p)=>p[`girdle_${s}`]??{}),p=this.#solve(s,a,own[0]),q=this.#solve(s,z,own[1]);
+      const g=a.point&&z.point?{point:mix3(a.point,z.point,k),dir:arc(p.n,q.n,k)}:{dir:arc(p.n,q.n,k),reach:mix(p.reach,q.reach,k)};
+      const way=q.swivel-p.swivel,r=this.#solve(s,g,blend(own[0],own[1],k),p.swivel+(way-360*Math.round(way/360))*k);
+      g.roll=mix(a.roll,z.roll,k);
       for(const v of['palm','fingers']) if(a[v]&&z[v]) g[v]=arc(a[v],z[v],k);
-      const own=blend(A[`girdle_${s}`]??{},B[`girdle_${s}`]??{},k);
-      if(!!a.palm!==!!z.palm||!!a.fingers!==!!z.fingers){
-        const b=this.body,q=[a,z].map((x)=>{this.#arm(s,{...g,palm:x.palm,fingers:x.fingers},own);return b.world(`hand_${s}`);});
-        const i=b.limbs[`hand_${s}`],h=slerp(q[0],q[1],k);g.palm=spin(h,i.palm);g.fingers=spin(h,i.dir);
-      }
-      this.reach[s]=this.#arm(s,g,own);
+      // a hand that has its own direction in one pose only is carried over by the solved hand of the other pose
+      const mixed=!!a.palm!==!!z.palm||!!a.fingers!==!!z.fingers;
+      this.#arm(s,r,mixed?slerp(this.#hand(s,a,p),this.#hand(s,z,q),k):this.#hand(s,g,r));
+      this.reach[s]=r.reach;
     }
   }
 

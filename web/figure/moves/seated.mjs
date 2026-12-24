@@ -1,8 +1,8 @@
 // Seated demonstrations.
 // palms rest on the thighs, elbows back and close to the trunk
 const lapHands={
-  arm_L:{off:[.012,-.015,.018],pole:[.35,0,-1]},
-  arm_R:{off:[-.012,-.015,.018],pole:[-.35,0,-1]},
+  arm_L:{off:[-.004,-.02,.007],palm:[-.2,.16,-.97],fingers:[.28,-.95,-.16],pole:[.35,0,-1]},
+  arm_R:{off:[.004,-.02,.007],palm:[.2,.16,-.97],fingers:[-.28,-.95,-.16],pole:[-.35,0,-1]},
 };
 // knees narrow enough to hold a towel between them
 const squeeze={plant:[.092,.43],toe:3,knee_dir:-2};
@@ -12,8 +12,8 @@ export default{
     view:{az:0,el:14},focus:['obliques','ribs'],things:['stool',['towel',{at:[0,.535,.33],size:[.09,.09,.21,.035]}]],planted:['foot_L','foot_R'],
     poses:{
       mid:{from:'sit',leg_L:squeeze,leg_R:squeeze,
-        arm_L:{on:'shoulder_R',off:[-.008,-.012,.052],palm:[0,-.1,-1],fingers:[-1,.5,-.25],pole:[.7,-.7,.6]},
-        arm_R:{on:'shoulder_L',off:[.008,.012,.04],palm:[0,-.1,-1],fingers:[1,.5,-.25],pole:[-.7,-.7,.6]}},
+        arm_L:{on:'shoulder_R',off:[-.012,-.023,.056],palm:[-.35,-.69,-.63],fingers:[-.77,.5,-.39],pole:[.7,-.7,.6]},
+        arm_R:{on:'shoulder_L',off:[.021,-.024,.037],palm:[-.11,-.62,-.77],fingers:[.8,.26,-.54],pole:[-.7,-.7,.6]}},
       right:{from:'mid',spine:{twist:-42},neck:{twist:-14}},
       left:{from:'mid',spine:{twist:42},neck:{twist:14}},
     },
@@ -36,8 +36,8 @@ export default{
     poses:{
       ready:{from:'sit',...lapHands},
       ribs:{from:'ready',
-        arm_L:{on:'ribs_L',off:[.043,.035,.016],palm:[-.9,0,-.45],fingers:[-.62,.14,.77],pole:[1,-1.3,-.35]},
-        arm_R:{on:'ribs_R',off:[-.043,.035,.016],palm:[.9,0,-.45],fingers:[.62,.14,.77],pole:[-1,-1.3,-.35]}},
+        arm_L:{on:'ribs_L',off:[.012,.000,.031],palm:[-.83,.12,-.56],fingers:[-.52,-.58,.62],pole:[1,-1.2,-.68]},
+        arm_R:{on:'ribs_R',off:[-.012,.000,.031],palm:[.83,.12,-.56],fingers:[.52,-.58,.62],pole:[-1,-1.2,-.68]}},
       full:{from:'ribs'},
     },
     steps:[{to:'ready'},{to:'ready',sec:.45,how:0,breath:'held'},{to:'ribs',sec:.85,how:1,breath:'held'},
@@ -73,6 +73,7 @@ export default{
         arm_L:{upper:[.09,-.82,.65],fore:[-.05,-.55,1],frame:'chest',palm:[-1,0,0]},
         arm_R:{upper:[-.09,-.82,.65],fore:[.05,-.55,1],frame:'chest',palm:[1,0,0]}},
       pull:{from:'reach',
+        girdle_L:{fwd:-9},girdle_R:{fwd:-9},
         arm_L:{upper:[.14,-1,-.51],fore:[-.04,.17,1]},arm_R:{upper:[-.14,-1,-.51],fore:[.04,.17,1]}},
     },
     steps:[{to:'reach'},{to:'reach',sec:1,how:0},{to:'pull',sec:2,how:1,breath:'out'},

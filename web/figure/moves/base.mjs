@@ -9,5 +9,5 @@ export const BASES={
   // on hands and knees
   quad:{pelvis:{pitch:74.3},neck:{bend:-20},...legs({thigh:0,knee:90,ankle:-70}),...both((s)=>({floor:true,pole:[s*.25,0,-1]}))},
   // on the back, knees up, feet flat
-  back:{pelvis:{pitch:-90},...legs({plant:[.1,.42],toe:4,pole:[.06,1,.25]}),...both((s)=>({aim:[s*.42,-.10,1],reach:.98,palm:[0,-1,0],fingers:[s*.3,0,1],pole:[s,0,-.2]}))},
+  back:{pelvis:{pitch:-90},...legs({plant:[.1,.42],toe:4,pole:[.06,1,.25]}),...both((s)=>({aim:[s*.42,-.10,1],reach:.988,palm:[0,-1,0],fingers:[s*.3,0,1],pole:[s,-.5,-.2]}))},
 };
