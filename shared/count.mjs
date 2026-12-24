@@ -17,6 +17,7 @@ export const COUNT = Object.freeze({
   tried: 0.4,          // an attempt that did not get to `up`
   quick: 450,          // ms between two repetitions at the least
   smooth: 90,          // ms
+  pause: 1000,         // ms without a picture, after which a repetition that had begun is forgotten
   show: 60_000,        // ms that are looked at for the three times
 });
 const DEG = 180 / Math.PI, HALF = COUNT.step / 2;
@@ -178,6 +179,7 @@ export function createCounter(learned, { span = null } = {}) {
   return {
     push(frame) {
       const raw = frame.raw === undefined ? readBody(frame) : frame.raw, t = frame.t, dt = lastT === null ? 0 : Math.max(0, t - lastT); lastT = t; let counted = false, small = false;
+      if (dt > COUNT.pause) { phase = null; peak = 0; } // held, or no pictures: a way up from before is not finished by standing here now
       if (!span) { if (raw?.span) begin.push({ t, raw }); if (begin.length && t - begin[0].t >= 600) span = sizeOf(begin); }
       let sum = 0, weight = 0;
       for (const x of parts) {

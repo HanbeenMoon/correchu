@@ -72,6 +72,16 @@ test('out of sight for 0.3 s changes nothing; for 2 s it says so and makes nothi
   const l = learned(film('squat', three(), { gone: [4000, 4300] })); assert.equal(count(l, film('squat', many(6), { gone: [6000, 6300] })).reps, 6);
   const c = createCounter(l); let hidden = 0, s; for (const x of film('squat', many(6), { gone: [5400, 7400] })) { s = c.push(x); if (!s.seen) hidden++; } assert.ok(hidden > 30); assert.ok(s.reps === 5 || s.reps === 6, `${s.reps}`);
 });
+test('what was begun before a break is not finished after it', () => {
+  const l = learned(film('squat', three())), c = createCounter(l), frames = film('squat', many(3)), down = 1000 + 1200 + 3300 + 1500; let s; // in the deepest moment of the second one
+  for (const x of frames) if (x.t <= down) s = c.push(x); assert.equal(s.reps, 1); assert.ok(s.p > 0.7, `${s.p}`);
+  for (const wait of [1500, 60_000]) {
+    const again = createCounter(l); for (const x of frames) if (x.t <= down) again.push(x);
+    for (const x of film('squat', many(2), { seed: 5, lead: 3 })) { s = again.push({ ...x, t: x.t - 1000 + down + wait }); if (x.t < 3900) assert.equal(s.reps, 1, `standing there after ${wait} ms`); }
+    assert.equal(s.reps, 3);
+  }
+  const short = createCounter(l); for (const x of frames) if (x.t <= down || x.t > down + 800) s = short.push(x); assert.equal(s.reps, 3, 'a picture or two too few change nothing');
+});
 test('lying on the floor, seen from the side', () => { const l = learned(film('bend', three(), { flat: true })); assert.equal(count(l, film('bend', many(6), { flat: true, seed: 5 })).reps, 6); });
 test('taught with one arm, it counts the other arm too', () => { const l = learned(film('arm', three())); assert.equal(count(l, film('arm', many(5), { side: 'L' })).reps, 5); });
 test('nearer, farther, and a picture of another shape', () => {
