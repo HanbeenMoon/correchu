@@ -113,7 +113,9 @@ async function sees(p, label, test, { timeout = 20000, step = async () => {} } =
   throw new Error(`never seen: ${label}; the screen: ${JSON.stringify(s)}`);
 }
 /** Goes on when the screen offers it, so that nobody has to wait out the time for getting into place and for resting. */
-const hurry = (p, by = (next) => key(p, ' ')) => async (s) => { if (s.next && !s.dialog && s.big !== '멈추기') await by(s.next); };
+const hurry = (p, by = () => onward(p)) => async (s) => { if (s.next && !s.dialog && s.big !== '멈추기') await by(s.next); };
+/** The space bar in the very moment in which the button for going on is there: a key sent from outside may come after it has gone, and would hold the visit. */
+const onward = (p) => p.eval(`(() => { const b = document.querySelector('.stage .btn.main'); if (!b || b.hidden || document.querySelector('dialog[open]')) return false; document.body.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true })); return true; })()`);
 /** The same with the pointer. The button may be gone before it is reached: then the time was up. */
 const point = (p) => hurry(p, (next) => press(p, next, { timeout: 500 }).catch(() => {}));
 
@@ -531,7 +533,7 @@ const SCENARIOS = {
   english_move: scene({ config: { ...KNOWN, lang: 'en' } }, async (app) => {
     if (Object.keys(english).length < 50) throw new Skip('shared/en.mjs has no texts yet');
     const p = await app.page({ speed: 9 }), found = new Set(); await p.open('#/run?only=neck_turn');
-    await sees(p, 'the question at the end', (s) => s.hash.startsWith('#/result/') || Boolean(s.title) && !s.trouble, { timeout: 45000, step: async (s) => { for (const x of [s.big, s.hint, s.cue, s.next, s.trouble]) if (/[가-힣]/.test(x)) found.add(`Korean on the stage: ${x}`); if (s.next && !s.dialog) await key(p, ' '); } });
+    await sees(p, 'the question at the end', (s) => s.hash.startsWith('#/result/') || Boolean(s.title) && !s.trouble, { timeout: 45000, step: async (s) => { for (const x of [s.big, s.hint, s.cue, s.next, s.trouble]) if (/[가-힣]/.test(x)) found.add(`Korean on the stage: ${x}`); if (s.next && !s.dialog) await onward(p); } });
     if (/[가-힣]/.test(await words(p))) found.add(`Korean after the movement: ${await words(p)}`); if (!(await look(p)).hash.startsWith('#/result/')) await key(p, 'Enter'); await p.waitFor(`location.hash.startsWith('#/result/')`); await result(p); await wait(800); await app.shot(p, 'en-result');
     const e = (await app.newest()).exercises[0]; if (!(e.turn?.r > 20 && e.turn?.l > 30)) found.add(`the turns were not followed: ${JSON.stringify(e.turn)}`); try { app.clean(); } catch (x) { found.add(x.message); } nothing(found);
   }),
@@ -564,7 +566,7 @@ const SCENARIOS = {
   }),
 };
 /** Scenarios of one part each, in files of their own: they get the same tools. */
-const tools = { FITS, KNOWN, ROUTES, SHORT_DAY, SHELL, SOUNDS, CAMERA, Skip, assert, wait, today, addDays, scene, press, key, names, words, title, asks, slide, body, look, sees, hurry, point, visit, result, seed, everySize, nothing, dark, answerNothing, plan, working, person, playVideos };
+const tools = { FITS, KNOWN, ROUTES, SHORT_DAY, SHELL, SOUNDS, CAMERA, Skip, assert, wait, today, addDays, scene, press, key, names, words, title, asks, slide, body, look, sees, hurry, onward, point, visit, result, seed, everySize, nothing, dark, answerNothing, plan, working, person, playVideos };
 for (const part of ['own', 'calendar', 'follow', 'setup']) Object.assign(SCENARIOS, (await import(`./${part}.scenes.mjs`)).default(tools));
 const drawn = new Set(), seenNew = (step) => !drawn.has(step) && Boolean(drawn.add(step));
 

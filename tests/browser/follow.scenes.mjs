@@ -4,12 +4,12 @@ import { newMove } from '../../shared/book.mjs';
 const YT = { kind: 'youtube', ref: 'aaaaaaaaaaa', start: 5, end: 40 }, PLAYER = /youtube-nocookie/;
 const VISIBLE = `(() => { const f = document.querySelector('.st-film:not([hidden]) .pl-video'); if (!f) return null; const b = f.getBoundingClientRect(), over = []; for (const [x, y] of [[.5, .5], [.05, .05], [.95, .05], [.05, .95], [.95, .95], [.5, .97]]) { const top = document.elementFromPoint(b.left + b.width * x, b.top + b.height * y); if (top !== f) over.push(top?.outerHTML.slice(0, 80)); } return { w: Math.round(b.width), h: Math.round(b.height), over }; })()`;
 
-export default ({ KNOWN, SHORT_DAY, CAMERA, SHELL, scene, press, key, title, words, look, sees, hurry, visit, result, everySize, nothing, answerNothing, playVideos, person, today, wait, assert }) => {
+export default ({ KNOWN, SHORT_DAY, CAMERA, SHELL, scene, press, key, title, words, look, sees, hurry, visit, result, everySize, nothing, answerNothing, playVideos, person, today, wait, assert, onward }) => {
   const book = async (app, ...acts) => { const r = await fetch(`${app.base}/api/book`, { method: 'POST', headers: { 'X-App': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ acts }) }); assert.ok(r.ok, `the book: ${r.status}`); };
   const move = (more) => newMove({ name: 'Morning stretch', sec: 8, restSec: 5, ...more }), kept = async (app, id) => (await app.get('/api/book')).moves.find((m) => m.id === id);
   const learned = { v: 1, parts: [{ k: 'hips', how: 'one', a: 0.66, b: 0.46, w: 1 }], every: 3400, takes: 2300 };
   /** The person presses once for each: the large button. */
-  const pressing = (p) => async (s) => { if (s.next && !s.dialog) await key(p, ' '); };
+  const pressing = (p) => async (s) => { if (s.next && !s.dialog) await onward(p); };
   const live = (p, id, more = () => true, o = {}) => sees(p, `${id} is running`, (s) => s.step === id && s.live && !s.resting && more(s), { step: hurry(p), ...o });
   const noCamera = async (p) => assert.equal(await p.eval('globalThis.__streams.length'), 0, 'the camera stays off');
 
@@ -21,7 +21,7 @@ export default ({ KNOWN, SHORT_DAY, CAMERA, SHELL, scene, press, key, title, wor
       const p = await app.page({ speed: 2, script: CAMERA }); await playVideos(p, { duration: 60 }); await p.open(`#/run?plan=${encodeURIComponent(`${o.id}|${o.date}`)}`); await answerNothing(p);
       await live(p, a.id, (s) => s.num !== ''); const at = await p.eval(VISIBLE); assert.ok(at && at.w >= 200 && at.h >= 200, JSON.stringify(at)); assert.deepEqual(at.over, [], 'nothing lies over the player'); await app.shot(p, 'routine-time');
       await visit(p, { react: async (s) => { if (s.step === b.id && s.live && s.num === '2') await app.shot(p, 'routine-press'); } }); await noCamera(p);
-      const doc = await app.newest(); assert.deepEqual(doc.plan, { key: `${o.id}|${o.date}`, routine: r.id }); assert.equal(doc.captures.length, 0); assert.deepEqual(doc.exercises.map((e) => [e.exerciseId, e.name, e.sets, e.reps, e.tracked, e.stopped]), [[a.id, 'Morning stretch', 1, 0, false, false], [b.id, 'Slow steps', 2, 8, false, false]]); assert.equal(doc.summary.exercises[0].name, 'Morning stretch');
+      const doc = await app.newest(); assert.deepEqual(doc.plan, { key: `${o.id}|${o.date}`, routine: r.id, of: 2 }); assert.equal(doc.captures.length, 0); assert.deepEqual(doc.exercises.map((e) => [e.exerciseId, e.name, e.sets, e.reps, e.tracked, e.stopped]), [[a.id, 'Morning stretch', 1, 0, false, false], [b.id, 'Slow steps', 2, 8, false, false]]); assert.equal(doc.summary.exercises[0].name, 'Morning stretch');
       app.clean(PLAYER);
     }),
 
@@ -74,10 +74,12 @@ export default ({ KNOWN, SHORT_DAY, CAMERA, SHELL, scene, press, key, title, wor
     /** A file of the person's own plays its part, with its own shape and with sound when asked; the count goes on after the first set. */
     follow_file: scene({ config: KNOWN }, async (app) => {
       const m = move({ sec: 10, sets: 2, sides: 'none', source: null }), s = move({ name: 'On a chair', place: 'sit' }), p = await app.page({ speed: 1, script: CAMERA, w: 1512, h: 860 }); await p.open('#/');
-      const size = await p.eval(`(async () => { const c = Object.assign(document.createElement('canvas'), { width: 360, height: 480 }), x = c.getContext('2d'), r = new MediaRecorder(c.captureStream(20), { mimeType: 'video/webm' }), parts = []; r.ondataavailable = (e) => parts.push(e.data); r.start(); for (let i = 0; i < 40; i++) { x.fillStyle = 'hsl(' + i * 9 + ' 40% 40%)'; x.fillRect(0, 0, 360, 480); await new Promise((f) => setTimeout(f, 50)); } await new Promise((f) => { r.onstop = f; r.stop(); });
-        const blob = new Blob(parts, { type: 'video/webm' }), a = await fetch('/api/moves/${m.id}/video', { method: 'PUT', headers: { 'X-App': '1', 'Content-Type': 'video/webm' }, body: blob }); if (!a.ok) throw new Error('upload ' + a.status); await fetch('/api/moves/${m.id}/picture', { method: 'PUT', headers: { 'X-App': '1', 'Content-Type': 'image/jpeg' }, body: await new Promise((f) => c.toBlob(f, 'image/jpeg')) }); return blob.size; })()`);
-      m.source = { kind: 'file', type: 'video/webm', bytes: size }; await book(app, { do: 'move', move: m }, { do: 'move', move: s }); await p.open(`#/run?only=${m.id}`); await live(p, m.id, (q) => q.num !== '' && Number(q.num) < 9);
-      const v = `document.querySelector('.st-film video')`, was = await p.eval(`[${v}.paused, ${v}.muted, Math.round(${v}.clientWidth / ${v}.clientHeight * 100)]`); assert.deepEqual(was, [false, true, 75]); await p.eval(`document.querySelector('[data-key=filmsound]').click()`); assert.equal(await p.eval(`${v}.muted`), false); await app.shot(p, 'file-1512');
+      const size = await p.eval(`(async () => { const c = Object.assign(document.createElement('canvas'), { width: 360, height: 480 }), x = c.getContext('2d'); let blob = null;
+        // A busy computer may record nothing at all: then it is recorded again.
+        for (let n = 0; n < 6 && !(blob?.size > 2000); n++) { const r = new MediaRecorder(c.captureStream(20), { mimeType: 'video/webm' }), parts = []; r.ondataavailable = (e) => parts.push(e.data); r.start(); for (let i = 0; i < 40; i++) { x.fillStyle = 'hsl(' + i * 9 + ' 40% 40%)'; x.fillRect(0, 0, 360, 480); await new Promise((f) => setTimeout(f, 50)); } await new Promise((f) => { r.onstop = f; r.stop(); }); blob = new Blob(parts, { type: 'video/webm' }); }
+        const a = await fetch('/api/moves/${m.id}/video', { method: 'PUT', headers: { 'X-App': '1', 'Content-Type': 'video/webm' }, body: blob }); if (!a.ok) throw new Error('upload ' + a.status); await fetch('/api/moves/${m.id}/picture', { method: 'PUT', headers: { 'X-App': '1', 'Content-Type': 'image/jpeg' }, body: await new Promise((f) => c.toBlob(f, 'image/jpeg')) }); return blob.size; })()`); assert.ok(size > 2000, `the recorded film has ${size} bytes`);
+      m.source = { kind: 'file', type: 'video/webm', bytes: size }; await book(app, { do: 'move', move: m }, { do: 'move', move: s }); await p.open(`#/run?only=${m.id}`); await live(p, m.id, (q) => q.num !== '' && Number(q.num) < 9, { step: async (q) => { if (q.next === '시작') await onward(p); }, timeout: 40000 }); // nobody presses 바로 하기: the clock waits for the film
+      const v = `document.querySelector('.st-film video')`; await p.waitFor(`!${v}.paused && ${v}.videoWidth > 0`, { label: 'the film plays' }); const was = await p.eval(`[${v}.paused, ${v}.muted, Math.round(${v}.clientWidth / ${v}.clientHeight * 100)]`); assert.deepEqual(was, [false, true, 75]); await p.eval(`document.querySelector('[data-key=filmsound]').click()`); assert.equal(await p.eval(`${v}.muted`), false); await app.shot(p, 'file-1512');
       await press(p, '잠깐 멈춤'); await p.waitFor(`${v}.paused`); await press(p, '계속하기'); await p.waitFor(`!${v}.paused`); await sees(p, 'the rest', (q) => q.resting); assert.equal(await p.eval(`${v}.paused`), true); await app.shot(p, 'file-rest'); await visit(p); assert.equal((await app.newest()).exercises[0].sets, 2);
       await p.open(`#/run?only=${s.id}`); await live(p, s.id, (q) => q.num !== ''); await wait(500); await app.shot(p, 'chair-1512'); await visit(p); await noCamera(p); app.clean();
     }),
@@ -88,7 +90,7 @@ export default ({ KNOWN, SHORT_DAY, CAMERA, SHELL, scene, press, key, title, wor
       for (const lang of ['ko', 'en']) {
         await app.put('/api/config', { lang }); const p = await app.page({ speed: 1, script: CAMERA }), tag = (s) => `look-${lang}-${s}`; await playVideos(p);
         for (const [m, s] of [[a, 'time'], [b, 'press'], [c, 'mat'], [d, 'camera']]) {
-          await p.open(`#/run?only=${m.id}`); await sees(p, 'the movement', (q) => q.step === m.id && q.next, { timeout: 25000 }); if (s !== 'camera') await everySize(app, p, tag(`${s}-first`), found); await sees(p, 'running', (q) => q.live && q.big !== '' || (q.live && q.num !== ''), { step: async (q) => { if (q.next && !q.live) await key(p, ' '); }, timeout: 25000 }); await wait(600);
+          await p.open(`#/run?only=${m.id}`); await sees(p, 'the movement', (q) => q.step === m.id && q.next, { timeout: 25000 }); if (s !== 'camera') await everySize(app, p, tag(`${s}-first`), found); await sees(p, 'running', (q) => q.live && q.big !== '' || (q.live && q.num !== ''), { step: async (q) => { if (q.next && !q.live) await onward(p); }, timeout: 25000 }); await wait(600);
           if (s === 'camera') await sees(p, 'one counted', (q) => q.big === '1 / 12', { timeout: 25000 }); await everySize(app, p, tag(s), found); await key(p, 'Escape'); await wait(400); await p.eval(`document.querySelector('dialog .primary').click()`);
           if (s === 'camera' || s === 'time') { await p.eval(`document.querySelector('[data-key=pause]').click()`); await wait(300); await everySize(app, p, tag(`${s}-held`), found); }
           await p.eval('void (globalThis.visiting = () => false)'); // left in the middle on purpose

@@ -88,13 +88,16 @@ export function mount(root, ctx) {
   // ---- keys, phone, camera while the stage is open ----
   let covering = false, startOver = false; // held because nobody can see the window; the movement has to begin again when the run goes on
   function bindKeys() {
-    let tapped = -Infinity;
+    let tapped = -Infinity, begun = -Infinity;
     const onKey = (e) => {
       if (document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
       const waiting = !stage?.node.querySelector('.btn.main')?.hidden;
       const type = { ' ': waiting ? 'next' : 'pause', Enter: waiting ? 'next' : null, Escape: 'stopask', ArrowRight: 'skip', '+': 'more', '=': 'more', '-': 'less', r: 'redo', R: 'redo', 'ㄱ': 'redo', p: 'pain', P: 'pain', 'ㅔ': 'pain', m: 'mute', M: 'mute', 'ㅡ': 'mute', v: 'video', V: 'video', 'ㅍ': 'video' }[e.key];
       if (!type || (e.target instanceof HTMLButtonElement && (e.key === ' ' || e.key === 'Enter'))) return;
-      e.preventDefault(); if (type === 'next' && now.exercise?.does === 'count') tapped = performance.now(); else if (e.key === ' ' && type === 'pause' && performance.now() - tapped < 1500) return; // one press too many after counting by hand does not hold what comes next
+      e.preventDefault(); const at = performance.now();
+      if (type === 'next') { begun = at; if (now.exercise?.does === 'count') tapped = at; }
+      // One press too many after counting by hand, or one for a start that came by itself a moment before, does not hold what comes next.
+      else if (e.key === ' ' && type === 'pause' && (at - tapped < 1500 || (at - stage.wentAt < 600 && stage.wentAt - begun > 200))) return;
       handle(type);
     };
     document.addEventListener('keydown', onKey);

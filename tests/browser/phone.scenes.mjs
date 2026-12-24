@@ -36,7 +36,9 @@ export const phoneScenes = {
       await page.waitFor('navigator.serviceWorker.controller !== null', { timeout: 20_000, label: 'the copy for later' });
       await page.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
       await page.goto('about:blank'); await page.goto(p.home); await page.waitFor(`${h1} && performance.now()`); const ms = await page.eval(`performance.now()`); assert.ok(ms < 1500, `it stood there after ${Math.round(ms)} ms`); console.log('  from the copy after', Math.round(ms), 'ms');
-      assert.equal(await page.eval(`caches.keys().then(async (k) => (await (await caches.open(k[0])).keys()).some((r) => r.url.includes('/vendor/models/')))`), false, 'no 25 MB for a camera nobody uses');
+      // All phones of these scenes share one browser: this one's copy is the one with its own path in the name.
+      const copy = await page.eval(`(async () => { const own = (await caches.keys()).filter((k) => k.startsWith(new URL('./', location.href).pathname + ':')), files = own.length === 1 ? await (await caches.open(own[0])).keys() : []; return [files.length, files.filter((r) => r.url.includes('/vendor/models/')).length]; })()`);
+      assert.ok(copy[0] > 30, `the copy holds ${copy[0]} files`); assert.equal(copy[1], 0, 'no 25 MB for a camera nobody uses');
     }
   },
 

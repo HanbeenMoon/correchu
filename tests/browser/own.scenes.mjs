@@ -12,7 +12,7 @@ globalThis.__give = (...files) => { const d = new DataTransfer(); for (const f o
 globalThis.__drop = (what) => { const d = new DataTransfer(); if (typeof what === 'string') d.setData('text/uri-list', what); else d.items.add(what); for (const type of ['dragenter', 'dragover', 'drop']) { document.body.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: d })); if (type === 'dragover') globalThis.__sheet = Boolean(document.querySelector('.film-drop')); } };`;
 const YT = 'https://youtu.be/aaaaaaaaaaa?t=5&si=who', SHORT = 'https://www.youtube.com/shorts/bbbbbbbbbbb', REEL = 'https://www.instagram.com/reel/abc/?igsh=who';
 
-export default ({ KNOWN, scene, title, playVideos, assert, press, key, asks, wait, everySize, nothing, body, today, addDays, seed, sees }) => {
+export default ({ KNOWN, scene, title, playVideos, assert, press, key, asks, wait, everySize, nothing, body, today, addDays, seed, sees, onward }) => {
 const book = (app) => app.get('/api/book'), write = (p, text) => p.eval(`(() => { const x = document.activeElement; x.value = ${JSON.stringify(text)}; x.dispatchEvent(new Event('input', { bubbles: true })); })()`), paste = (p, text) => p.eval(`(() => { const x = document.querySelector('.mine-link input'); x.focus(); x.dispatchEvent(new ClipboardEvent('paste', { bubbles: true })); x.value = ${JSON.stringify(text)}; x.dispatchEvent(new Event('input', { bubbles: true })); })()`);
 const plays = (p) => p.waitFor(`document.querySelector('.film-tools[data-ready] .move-play')?.getAttribute('aria-label') === '영상 멈추기'`, { label: 'the video plays' }), toast = (p, text) => p.waitFor(`[...document.querySelectorAll('.toast')].some((x) => x.textContent.includes(${JSON.stringify(text)}))`, { label: `the message "${text}"` });
 const made = async (p) => { await p.waitFor(`/^#\\/moves\\/my_/.test(location.hash) && document.querySelector('.move-mine h1')`, { label: 'the page of the new movement' }); return p.eval(`location.hash.split('/').at(-1)`); };
@@ -136,7 +136,7 @@ return {
     await p.open(`#/moves/${id}`); await title(p, 'arm circles'); await waits('its own page'); await press(p, '영상 틀기'); await plays(p);
     await change(app, { acts: [{ do: 'routine', routine: { id: 'r_aaaaaa', name: 'Morning', color: 3, items: [{ id }] } }, { do: 'rule', rule: { id: 'p_aaaaaa', routine: 'r_aaaaaa', start: today(), until: null, every: 1, time: null, cue: '' } }] });
     await p.open('#/'); await title(p, 'Morning'); await waits('the first screen'); await app.shot(p, 'calm-today');
-    await p.open(`#/run?only=${id}`); await sees(p, 'the movement runs', (s) => s.step === id && s.live && s.num !== '', { step: async (s) => { if (s.next && !s.live) await key(p, ' '); }, timeout: 20000 }); await p.waitFor(playing, { label: 'the video of the visit' }); app.clean();
+    await p.open(`#/run?only=${id}`); await sees(p, 'the movement runs', (s) => s.step === id && s.live && s.num !== '', { step: async (s) => { if (s.next && !s.live) await onward(p); }, timeout: 20000 }); await p.waitFor(playing, { label: 'the video of the visit' }); app.clean();
   }),
 
   /** Every screen of this part in every size, both themes, both languages. */
@@ -153,7 +153,7 @@ return {
 
   /** YouTube's player answers to the same few words as a file. A stand-in plays its part here: the real one shows only a minute to a browser without a window. */
   own_player: scene({ config: KNOWN }, async (app) => {
-    const p = await app.page({ sim: false }); await playVideos(p, { duration: 40 }); await p.open('#/moves'); await title(p, '동작 ');
+    const p = await page(app); await playVideos(p, { duration: 40 }); await p.open('#/moves'); await title(p, '동작 ');
     await p.eval(`(async () => {
       const { createPlayer } = await import('/js/player.js'), host = Object.assign(document.createElement('div'), { className: 'pl', style: 'width:480px;height:270px' }); document.querySelector('#view').replaceChildren(host);
       globalThis.__states = []; globalThis.__player = createPlayer(host, { kind: 'youtube', ref: 'aaaaaaaaaaa', start: 10, end: 12, rate: 0.5 }, { onChange: (n) => { if (__states.at(-1) !== n.state) __states.push(n.state); } }); __player.play();
@@ -163,6 +163,13 @@ return {
     await p.waitFor(`__player.now.time > 11.6`); await p.waitFor(`__player.now.time < 10.6 && __player.now.state === 'playing'`, { label: 'the beginning of the part again' });
     await p.eval('__player.pause()'); await p.waitFor(`__player.now.state === 'paused'`);
     await p.eval('__player.free()'); assert.equal(await p.eval(`document.querySelectorAll('iframe').length`), 0);
+    // A file that does not say how long it is, asked to play at once, as a visit does: it begins at its part, and what the search for its end sets off is not told as a pause.
+    const own = await p.eval(`(async () => {
+      const { createPlayer } = await import('/js/player.js'), host = Object.assign(document.createElement('div'), { className: 'pl', style: 'width:480px;height:270px' }), said = [], src = URL.createObjectURL(await __film('late.webm', { seconds: 3 })); document.querySelector('#view').replaceChildren(host);
+      let from = null; const x = createPlayer(host, { kind: 'file', type: 'video/webm', bytes: 1, start: 1, end: 2.5 }, { file: src, onChange: (n) => { if (said.at(-1) !== n.state) said.push(n.state); if (n.state === 'playing') from ??= n.time; } }); x.play();
+      for (let i = 0; i < 100 && x.now.state !== 'playing'; i++) await new Promise((r) => setTimeout(r, 50)); await new Promise((r) => setTimeout(r, 600)); const r = { said, from, on: !x.video.paused, long: x.now.duration }; x.free(); return r;
+    })()`);
+    assert.ok(own.said[0] === 'ready' && own.said.includes('playing') && !own.said.some((x) => ['paused', 'ended', 'tap', 'trouble'].includes(x)) && own.on, JSON.stringify(own)); assert.ok(own.from >= .9 && own.from < 1.6 && own.long > 2, JSON.stringify(own));
     app.clean(/youtube-nocookie/);
   }),
   /** Out of sight nothing plays, on the page of a movement as in a visit, and what was playing goes on afterwards. What the person stopped stays stopped. */
@@ -180,8 +187,8 @@ return {
     // whoever steers it, like a visit, pauses and starts it alone
     await cover(true); await p.eval('__player.pause()'); await state('paused'); await cover(false); await wait(700); assert.equal(await p.eval('__player.now.state'), 'paused'); await p.eval('__player.play()'); await state('playing'); await p.eval(`(() => { __player.pause(); globalThis.__cover(true); globalThis.__cover(false); })()`); await wait(700); assert.equal(await p.eval('__player.now.state'), 'paused', 'stopped in the same moment'); await p.eval('__player.free()');
     // in a visit
-    await p.open(`#/run?only=${id}`); await sees(p, 'the movement runs', (s) => s.step === id && s.live && s.num !== '', { step: async (s) => { if (s.next && !s.live) await key(p, ' '); }, timeout: 20000 }); const film = `document.querySelector('.stage video.pl-video')`, on = `(() => { const v = ${film}; return !v.paused && !document.querySelector('.stage.paused'); })()`, off = `(() => { const v = ${film}; return v.paused && Boolean(document.querySelector('.stage.paused')); })()`;
-    await p.waitFor(on); await cover(true); await p.waitFor(off, { label: 'the visit and its film stand still' }); await cover(false); await p.waitFor(on, { label: 'both go on' }); await key(p, ' '); await p.waitFor(off); await cover(true); await wait(200); await cover(false); await wait(800); assert.equal(await p.eval(off), true, 'paused by the person'); app.clean(/youtube-nocookie/);
+    await p.open(`#/run?only=${id}`); await sees(p, 'the movement runs', (s) => s.step === id && s.live && s.num !== '', { step: async (s) => { if (s.next && !s.live) await onward(p); }, timeout: 20000 }); const film = `document.querySelector('.stage video.pl-video')`, on = `(() => { const v = ${film}; return !v.paused && !document.querySelector('.stage.paused'); })()`, off = `(() => { const v = ${film}; return v.paused && Boolean(document.querySelector('.stage.paused')); })()`;
+    await p.waitFor(on); await cover(true); await p.waitFor(off, { label: 'the visit and its film stand still' }); await cover(false); await p.waitFor(on, { label: 'both go on' }); await wait(700); await key(p, ' '); await p.waitFor(off, { label: 'the space bar holds both' }); await cover(true); await wait(200); await cover(false); await wait(800); assert.equal(await p.eval(off), true, 'paused by the person'); app.clean(/youtube-nocookie/);
   }),
   /** Routines that cannot be read: said once, and everything else works. */
   own_book_damaged: scene({ config: KNOWN }, async (app) => {

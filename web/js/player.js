@@ -14,14 +14,26 @@ export const TROUBLE = { gone: '영상이 없어졌거나 비공개예요.', shu
 function filePlayer(host, { src, start, tell }) {
   const video = el('video.pl-video', { playsinline: true, preload: 'auto', src });
   host.replaceChildren(video); video.muted = true;
-  // A video that a browser recorded does not say how long it is until somebody asked for its end.
-  const known = (then) => { if (Number.isFinite(video.duration)) return then(); video.addEventListener('durationchange', () => { if (Number.isFinite(video.duration)) then(); }, { once: true }); video.currentTime = 1e7; };
-  video.addEventListener('loadedmetadata', () => { if (!video.videoWidth) { tell({ state: 'trouble', trouble: 'file' }); return; } known(() => { video.currentTime = start; tell({ state: 'ready', duration: video.duration, tall: video.videoHeight > video.videoWidth, ratio: video.videoWidth / video.videoHeight }); }); }); // sound without a picture is nothing to follow
-  for (const [name, state] of [['playing', 'playing'], ['pause', 'paused'], ['ended', 'ended'], ['waiting', 'loading']]) video.addEventListener(name, () => tell({ state }));
-  video.addEventListener('timeupdate', () => tell({ time: video.currentTime }));
+  // A video that a browser recorded does not say how long it is until somebody asked for its end. Until that is known nothing plays, and what the search sets off is nobody's business.
+  let ready = false, waits = false, from = start;
+  const known = (then) => {
+    if (Number.isFinite(video.duration)) return then();
+    const names = ['durationchange', 'seeked'], look = (e) => { if (e.type !== 'seeked' && !Number.isFinite(video.duration)) return; for (const n of names) video.removeEventListener(n, look); then(); };
+    for (const n of names) video.addEventListener(n, look); video.currentTime = 1e7;
+  };
+  const play = () => { if (!ready) { waits = true; return; } void video.play().catch((e) => { if (e?.name === 'NotAllowedError') tell({ state: 'tap' }); }); }; // any other refusal was a pause that came first
+  video.addEventListener('loadedmetadata', () => {
+    if (!video.videoWidth) { tell({ state: 'trouble', trouble: 'file' }); return; } // sound without a picture is nothing to follow
+    known(() => {
+      video.currentTime = from; ready = true;
+      tell({ state: 'ready', duration: Number.isFinite(video.duration) ? video.duration : null, tall: video.videoHeight > video.videoWidth, ratio: video.videoWidth / video.videoHeight }); if (waits) play();
+    });
+  });
+  for (const [name, state] of [['playing', 'playing'], ['pause', 'paused'], ['ended', 'ended'], ['waiting', 'loading']]) video.addEventListener(name, () => { if (ready) tell({ state }); });
+  video.addEventListener('timeupdate', () => { if (ready) tell({ time: video.currentTime }); });
   video.addEventListener('error', () => tell({ state: 'trouble', trouble: 'file' }));
   return {
-    video, play: () => void video.play().catch(() => tell({ state: 'tap' })), pause: () => video.pause(), seek: (s) => { video.currentTime = s; }, rate: (r) => { video.playbackRate = video.defaultPlaybackRate = r; }, mute: (m) => { video.muted = m; }, time: () => video.currentTime,
+    video, play, pause() { waits = false; video.pause(); }, seek(s) { from = s; if (ready) video.currentTime = s; }, rate: (r) => { video.playbackRate = video.defaultPlaybackRate = r; }, mute: (m) => { video.muted = m; }, time: () => (ready ? video.currentTime : from),
     free() { video.pause(); video.removeAttribute('src'); video.load(); },
   };
 }
@@ -69,7 +81,7 @@ export function createPlayer(host, source, { file = null, inApp = Boolean(global
   let wanted = false, freed = false, asked = 0, held = false, hushed = false;
   const tell = (more) => {
     if (freed) return; if (more.state && !(more.state === 'playing' && now.state === 'playing')) hushed = false;
-    const was = now.time; Object.assign(now, more);
+    const was = now.time; Object.assign(now, more); if (more.state === 'ready' && asked) asked = performance.now(); // it can only obey from here on
     if (loop && wanted && !held && (more.state === 'ended' || (end !== null && now.state === 'playing' && now.time >= end && (!roam || (was < end && now.time - was < 2))))) { back.seek(start); back.play(); now.time = start; now.state = 'playing'; }
     if (now.state === 'playing') { asked = 0; now.trouble = null; }
     onChange(now);

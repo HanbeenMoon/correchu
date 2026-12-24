@@ -44,7 +44,7 @@ export function createStage(root, { control, video: withVideo = false, mirror = 
   root.replaceChildren(node);
 
   const overlay = createOverlay(you);
-  let tracker = null, off = null, opts = {}, boxes = [], figure = null, loading = null, spec = null, free = false, timer = null, count = null, laps = null, tick = null, frame = null, cueNow = null, cueEnd = 0, idle = 0, until = null, waits = false, telling = null, told = '', last = [], film = null, lift = 0;
+  let tracker = null, off = null, opts = {}, boxes = [], figure = null, loading = null, spec = null, free = false, timer = null, count = null, laps = null, tick = null, frame = null, cueNow = null, cueEnd = 0, idle = 0, until = null, waits = false, wentAt = -Infinity, telling = null, told = '', last = [], film = null, lift = 0;
 
   // ---- the person ----
   function size() { const r = Math.min(1.5, devicePixelRatio || 1), w = Math.round(node.clientWidth * r), h = Math.round(node.clientHeight * r); if (you.width !== w || you.height !== h) { you.width = w; you.height = h; if (frame) paint(); } }
@@ -97,14 +97,14 @@ export function createStage(root, { control, video: withVideo = false, mirror = 
      */
     film(next) {
       if (film && film.key === next.key) { film.show(true); return film; }
-      closeFilm(); figure?.pause(); spec = null; tell(); let player = null, wants = false, muted = true, halt = 0, state = '', free = false;
+      closeFilm(); figure?.pause(); spec = null; tell(); let player = null, wants = false, muted = true, halt = 0, state = '', free = false, tapped = false;
       const paintSound = () => { soundBtn.hidden = !player; soundBtn.replaceChildren(icon(muted ? 'mute' : 'sound'), el('span', { text: t`영상 소리` })); soundBtn.setAttribute('aria-pressed', String(!muted)); };
       const card = (body) => { filmFrame.removeAttribute('data-shape'); filmFrame.style.removeProperty('aspect-ratio'); filmFrame.dataset.card = ''; filmFrame.replaceChildren(body); };
       const load = () => {
         delete filmFrame.dataset.card; state = 'loading'; const shape = (tall, v) => { filmFrame.dataset.shape = tall ? 'tall' : 'wide'; if (v?.videoWidth) filmFrame.style.aspectRatio = `${v.videoWidth} / ${v.videoHeight}`; }; shape(Boolean(next.source.tall));
         player = createPlayer(filmFrame, next.source, { file: next.file, onChange: (n) => {
           if (n.state !== state && n.state !== 'loading') shape(n.tall, player?.video); state = n.state; clearTimeout(halt);
-          if (state === 'trouble' && wants) stage.hint(t(TROUBLE[n.trouble] ?? TROUBLE.offline), 'warn'); else if (state === 'tap' && wants) stage.hint(t`영상을 한 번 눌러 주세요`);
+          if (state === 'trouble' && wants) stage.hint(t(TROUBLE[n.trouble] ?? TROUBLE.offline), 'warn'); else if (state === 'tap' && wants) { tapped = true; stage.hint(t`영상을 한 번 눌러 주세요`); } else if (state === 'playing' && tapped) { tapped = false; if (hint.textContent === t`영상을 한 번 눌러 주세요`) stage.hint(''); }
           if (state === 'paused' && wants) halt = setTimeout(() => { if (!free && wants && player.now.state === 'paused' && !document.hidden && !node.classList.contains('paused')) next.onHalt?.(); }, 700);
         } });
         player.mute(muted); if (wants && !node.classList.contains('paused')) player.play(); paintSound();
@@ -156,7 +156,9 @@ export function createStage(root, { control, video: withVideo = false, mirror = 
     boxes(b) { boxes = b; }, draw(o) { opts = o; }, rest(on) { node.toggleAttribute('data-rest', on); },
     /** Resting before the other side: nothing to do again, and the skip button says what it leaves out. */
     between(side) { redoBtn.hidden = Boolean(side); label(skipBtn, side ? t`${side} 건너뛰기` : t`건너뛰기`); },
-    awaitNext(text) { nextBtn.hidden = !text; nextBtn.textContent = text ?? ''; node.toggleAttribute('data-next', Boolean(text)); fit(); },
+    awaitNext(text) { if (!text && !nextBtn.hidden) wentAt = performance.now(); nextBtn.hidden = !text; nextBtn.textContent = text ?? ''; node.toggleAttribute('data-next', Boolean(text)); fit(); },
+    /** When the button for going on went away last: a press that was meant for it may come a moment too late. */
+    get wentAt() { return wentAt; },
     paused(on) { node.classList.toggle('paused', on); film?.held(on); if (on) { figure?.pause(); awake(); fit(); } else if (spec && !waits) figure?.play(); pauseBtn.replaceChildren(icon(on ? 'play' : 'pause'), el('span', { text: on ? t`계속하기` : t`잠깐 멈춤` })); },
     /** items: names in order; i: the one that runs now. */
     progress(items, i) { progress.replaceChildren(...items.map((name, n) => el('li', { 'data-state': n < i ? 'done' : n === i ? 'now' : 'todo', title: name, 'aria-current': n === i ? 'step' : null }, el('span', { text: name })))); },
