@@ -28,8 +28,21 @@ export const signs = {
   forward: () => svg('0 0 20 20', line('M8 4.5 13.5 10 8 15.5')),
   book: () => svg('0 0 20 20', line('M10 5.5C8 4 5.5 4 3 4.5V15c2.5-.5 5-.5 7 1 2-1.5 4.5-1.5 7-1V4.5C14.5 4 12 4 10 5.5zM10 5.5V16')),
   add: () => svg('0 0 20 20', line('M5.5 3h9A2.5 2.5 0 0 1 17 5.5v9a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 3 14.5v-9A2.5 2.5 0 0 1 5.5 3zM10 6.5v7M6.5 10h7')),
+  today: () => svg('0 0 20 20', line('M10 2v9'), ['path', { d: 'M8.6 11h2.8l.5 1.3c1.7.9 1.4 3.3-1.9 5.7-3.3-2.4-3.6-4.8-1.9-5.7z', fill: 'currentColor' }]),
+  days: () => svg('0 0 20 20', line('M3.5 5h13v11.5h-13zM3.5 8.6h13M7 3v3.4M13 3v3.4')),
+  moves: () => svg('0 0 20 20', ['circle', { cx: 10, cy: 4, r: 1.8, fill: 'currentColor' }], line('M3.6 6.6C6 8 8 8.4 10 8.4s4-.4 6.4-1.8M10 8.6v3.6M10 12.2 7 17.6M10 12.2l3 5.4')),
+  mac: () => svg('0 0 20 20', line('M4.5 4.5h11v8h-11zM2.5 15.5h15')),
+  grip: () => svg('0 0 20 20', line('M5 7.5h10M5 12.5h10')),
+  plus: () => svg('0 0 20 20', line('M10 4v12M4 10h12')),
+  minus: () => svg('0 0 20 20', line('M4 10h12')),
+  link: () => svg('0 0 20 20', line('M8.4 11.6a3 3 0 0 0 4.3 0l2.6-2.6a3 3 0 0 0-4.3-4.3l-1 1M11.6 8.4a3 3 0 0 0-4.3 0L4.7 11a3 3 0 0 0 4.3 4.3l1-1')),
   close: () => svg('0 0 20 20', line('M5.5 5.5l9 9M14.5 5.5l-9 9')),
 };
+
+/** The six marks of routines. The app has one ink, so they differ in shape: a small one can be told apart by everybody. */
+const MARKS = ['M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14z', 'M4 4h12v12H4z', 'M10 2.6 18 17H2z', 'M10 1.8 18.2 10 10 18.2 1.8 10z', 'M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm0 4a3 3 0 1 1 0 6 3 3 0 0 1 0-6z', 'M7.4 2.6h5.2v4.8h4.8v5.2h-4.8v4.8H7.4v-4.8H2.6V7.4h4.8z'];
+export const routineMark = n => { const node = svg('0 0 20 20', ['path', { d: MARKS[n] ?? MARKS[0], fill: 'currentColor', 'fill-rule': 'evenodd' }]); node.setAttribute('class', 'mark-' + n); node.setAttribute('aria-hidden', 'true'); return node; };
+export const MARK_COUNT = MARKS.length;
 
 export const thread = () => el('div.thread', { 'aria-hidden': 'true' }, el('i'), svg('-8 14 26 32', ['path', { d: 'M3 14h4l1 3c7 3 5 15-3 29C-3 32-5 20 2 17z', fill: 'currentColor' }]));
 

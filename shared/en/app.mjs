@@ -90,7 +90,6 @@ export default {
   '맥 화면의 QR을 다시 찍으세요.': 'Scan the code on your Mac again.',
   '카메라를 켜고 있어요': 'Turning on the camera',
   '잠시만 기다리세요': 'One moment',
-  '카메라를 다시 켰어요.': 'The camera is back on.',
   '카메라를 쓰는 다른 앱을 닫으세요.': 'Close other apps that use the camera.',
   '카메라 돌리기': 'Switch camera',
   '2m쯤': 'About 2 m',

@@ -1,9 +1,14 @@
 // What the phone keeps for itself: the book, the days, and what is still to be handed to the Mac. Without the Mac it works on this copy.
 import { change, checkBook, emptyBook } from '../shared/book.mjs';
+import { EXERCISES, GEAR } from '../shared/exercises.mjs';
+import { loadToday, recordsFor } from '../shared/plan.mjs';
 import { phoneVisit } from '../shared/summary.mjs';
 import { todaysPlan } from '../shared/today.mjs';
 
 const MOST_WAITING = 400, MOST_PARTS = 400;
+const WEIGHT = { normal: 0, light: 1, rest: 2, stop: 3, ask: 4 };
+/** The movements the Mac would choose from, as settings: taken out, too hard, without the things for it or not good for this person never comes up here either. */
+const limits = (news) => (Array.isArray(news?.can) ? { exercisesOff: EXERCISES.filter((e) => !news.can.includes(e.id)).map((e) => e.id), gear: Object.keys(GEAR), level: 9, levelAsked: '9999-01-01', length: news.length } : {});
 const blank = () => ({ news: null, id: null, at: null, out: [] });
 const slim = (visit) => { const { summary, ...s } = phoneVisit(visit); return { id: s.id, date: s.date, kind: s.kind, startedAt: s.startedAt, endedAt: s.endedAt, ...(s.plan ? { plan: s.plan } : {}), summary }; };
 async function unpack(base64) {
@@ -47,12 +52,15 @@ export function createNotebook({ send, changed = () => {}, store, now = Date.now
     /** When the Mac last told how things stand, or null: this phone has never been with one. */
     get at() { return state.at; },
     get waiting() { return state.out.length; },
-    /** What the app would choose for a day: { level: 'normal' | 'light' | 'rest' | 'stop' | 'ask', why: [], items: [{ id, sets }] }. The Mac knows more, so its choice counts while it is still for this day and nothing has been done since. */
-    auto(date) {
-      const told = state.news?.auto.find((a) => a.date === date), done = visits.some((v) => v.date < date && v.startedAt > (state.at ?? 0));
-      if (told && !done) return told;
+    /**
+     * What the app would choose for a day: { level: 'normal' | 'light' | 'rest' | 'stop' | 'ask', why: [], items: [{ id, sets }] }. pre: the pain told just now, 0 to 10.
+     * The Mac knows more, so its choice counts while it is still for this day, nothing has been done since, and nothing told on the phone asks for less.
+     */
+    auto(date, pre = null) {
+      const told = state.news?.auto.find((a) => a.date === date), done = visits.some((v) => v.date < date && v.startedAt > (state.at ?? 0)), felt = pre === null ? null : { pain: pre, places: [] };
       if (state.news?.auto.some((a) => a.level === 'ask')) return { date, level: 'ask', why: [], items: [] };
-      const { plan } = todaysPlan({ date, sessions: visits, reactions: [], config: {} }); return { date, level: plan.load.level, why: plan.load.why.slice(0, 1), items: plan.exercises.map(({ id, sets }) => ({ id, sets })) };
+      if (told && !done && WEIGHT[loadToday({ pre: felt, ...recordsFor(visits, date) }).level] <= WEIGHT[told.level]) return told;
+      const { plan } = todaysPlan({ date, sessions: visits, reactions: [], config: limits(state.news), pre: felt }); return { date, level: plan.load.level, why: plan.load.why.slice(0, 1), items: plan.exercises.map(({ id, sets }) => ({ id, sets })) };
     },
     /** Changes to the book (shared/book.mjs). False when they make no sense. */
     act(...acts) { let next = book; for (const act of acts) { next = change(next, act); if (!next) return false; } if (state.out.length >= MOST_WAITING) return false; return add({ acts }); },

@@ -27,7 +27,7 @@ function qr(text) {
 }
 
 export function mount(root, ctx) {
-  const { api, phone } = ctx; let alive = true, link = null, shown = '', cause = -1, stage = null, thumbs = [], fault = null;
+  const { api, phone } = ctx; let alive = true, link = null, shown = '', cause = -1, later = false, stage = null, thumbs = [], fault = null;
   const canvas = el('canvas.phone-stage', { 'aria-hidden': 'true' }), words = el('div.phone-words', { 'aria-live': 'polite' }), choices = el('div.phone-choices', { role: 'group', 'aria-label': t`폰으로 할 일`, hidden: true });
   root.replaceChildren(el('section.phone', {}, canvas, words, choices));
 
@@ -54,6 +54,11 @@ export function mount(root, ctx) {
   function paintTrouble(title, text, label = null, again = null) {
     words.replaceChildren(...[el('h1', { text: title }), el('p.sub', { text }), label && el('button.btn.big.main', { type: 'button', onclick: again }, label)].filter(Boolean));
   }
+  /** A phone that still has the page from before the app got its new name. That page lives at another address and will never learn anything new, so its owner scans once more. */
+  const old = () => link?.state === 'connected' && link.url && phone.state.connected && phone.state.page !== null && phone.state.page < 3;
+  function paintOld() {
+    words.replaceChildren(el('h1', { text: t`폰을 한 번만 더 이어 주세요` }), el('p.sub', { text: t`폰 앱이 새로워졌어요. QR을 찍고, 새 아이콘을 홈 화면에 두세요.` }), qr(link.url), quiet([t`나중에`, () => { later = true; take(link); }], [t`연결 끊기`, () => act(api.phone.off)]));
+  }
   function paintConnected() {
     words.replaceChildren(el('h1', { text: t`연결됐어요` }), el('p.sub', { text: link.device.name }), el('a.btn.big.main', { href: '#/' }, t`운동하러 가기`),
       quiet([t`연결 끊기`, () => act(api.phone.off)], [t`내 폰이 아니에요`, () => act(() => api.phone.forget(link.device.id))], ...(link.known.length > 1 ? [phonesButton()] : [])));
@@ -72,12 +77,12 @@ export function mount(root, ctx) {
   }
   /** Every change of the link comes here: from the first answer, from a button, and from the stream of events. */
   function take(next) {
-    link = next; const key = JSON.stringify([next.state, next.url, next.device?.id, next.error, next.known.length]);
+    link = next; const key = JSON.stringify([next.state, next.url, next.device?.id, next.error, next.known.length, !later && Boolean(old())]);
     if (key !== shown) {
       const came = next.state === 'connected' && shown; shown = key;
       for (const x of thumbs) x.free(); thumbs = [];
       const connected = next.state === 'connected'; choices.hidden = !connected; canvas.hidden = connected; if (connected) { cause = -1; stage?.pause(); choices.replaceChildren(); } else stage?.play();
-      if (connected) paintConnected();
+      if (connected && !later && old()) { paintOld(); choices.replaceChildren(); choices.hidden = true; canvas.hidden = false; stage?.play(); } else if (connected) paintConnected();
       else if (next.url) paintWaiting();
       else if (next.error === 'no_address') paintTrouble(t`와이파이를 켜 주세요`, t`맥이 와이파이에 연결되면 QR이 나와요.`);
       else if (next.error === 'bind') paintTrouble(t`코렉추를 껐다 켜 주세요`, t`다른 앱이 연결 자리를 쓰고 있어요.`, t`다시 연결`, start);
@@ -88,11 +93,11 @@ export function mount(root, ctx) {
     mark(); paintFault();
   }
   /** What the phone itself cannot do right now, such as a camera that was not allowed. */
-  function paintFault() { const sub = words.querySelector('.sub'); if (sub && link?.state === 'connected') sub.textContent = fault ? t`폰에서: ${fault}` : link.device.name; }
+  function paintFault() { const sub = words.querySelector('.sub'); if (sub && link?.state === 'connected' && (later || !old())) sub.textContent = fault ? t`폰에서: ${fault}` : link.device.name; }
   const start = () => act(api.phone.on);
 
-  const offLink = on('phone', (m) => { if (m.type === 'link' && link) take(m); }), offState = phone.onState((s) => { fault = s.error; paintFault(); });
-  void showFigureWhenSized(canvas, { move: camera, under: sight, pad: [.55, .13, .05, .08], line: true, lineAt: [0, 0, .1] }).then((f) => { if (!alive) { f?.free(); return; } stage = f; if (link?.state !== 'connected') f?.play(); });
+  const offLink = on('phone', (m) => { if (m.type === 'link' && link) take(m); }), offState = phone.onState((s) => { fault = s.error; if (link) take(link); });
+  void showFigureWhenSized(canvas, { move: camera, under: sight, pad: [.55, .13, .05, .08], line: true, lineAt: [0, 0, .1] }).then((f) => { if (!alive) { f?.free(); return; } stage = f; if (link?.state !== 'connected' || !canvas.hidden) f?.play(); });
   api.phone.on().then((info) => { if (alive) take(info); }, (e) => { if (alive) paintTrouble(t`연결을 켜지 못했어요`, e.message, t`다시 연결`, start); });
   return () => { alive = false; offLink(); offState(); stage?.free(); for (const x of thumbs) x.free(); };
 }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self' blob:; frame-src https://www.youtube-nocookie.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,12 +15,15 @@
   <link rel="apple-touch-icon" href="./icon-180.png">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../web/css/tokens.css">
+  <link rel="stylesheet" href="../web/css/player.css">
   <link rel="stylesheet" href="./app.css">
+  <link rel="stylesheet" href="./pages.css">
   <script src="../vendor/jsqr/jsQR.js" defer></script>
   <script type="module" src="./app.mjs"></script>
 </head>
 <body>
-  <main id="app" data-screen="connecting">
+  <main id="page" tabindex="-1"></main>
+  <main id="app" data-screen="scan" hidden>
     <button id="menu" type="button" hidden></button>
     <canvas id="figure" aria-hidden="true" hidden></canvas>
     <div id="picture" aria-hidden="true"></div>
@@ -32,7 +35,7 @@
       <h1 id="title" tabindex="-1"></h1>
       <p id="detail" role="status"></p>
     </section>
-    <div id="pain" hidden></div>
+    <div id="pain" class="pain" hidden></div>
     <div id="choices" hidden></div>
     <div id="actions">
       <div id="camera-actions" class="buttons" hidden><button id="camera-start" class="main" type="button"></button><button id="camera-flip" type="button" hidden></button></div>
@@ -41,5 +44,6 @@
       <div id="dynamic" class="buttons"></div>
     </div>
   </main>
+  <nav id="tabs"></nav>
 </body>
 </html>

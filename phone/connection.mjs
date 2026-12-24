@@ -57,6 +57,15 @@ export function durablePairing(pairing, { deviceId, token }) {
   return parsePairing(parts.join('~'));
 }
 
+/** The same computer with the addresses it has now, the newest first. The old ones stay for a while: the next evening it may be back there. */
+export function withAddresses(pairing, addrs) {
+  if (!Array.isArray(addrs)) return null;
+  const parts = pairing.fragment.split('~'), fresh = addrs.filter(address => typeof address === 'string' && addressAllowed(address));
+  if (!fresh.length) return null;
+  parts[6] = [...new Set([...fresh, ...pairing.addrs])].slice(0, 8).join(',');
+  return parsePairing(parts.join('~'));
+}
+
 export function answerSdp(q, mid) {
   if (!/^[\w-]{1,32}$/.test(mid)) throw new Error('bad mid');
   return [
@@ -145,7 +154,7 @@ export function connect(pairing, { hello, ready, command, ended }) {
       lastReply = performance.now();
       if (++syncCount < 4) askClock();
       if (sync.size()) send({ type: 'sync', offset: sync.offset(), rtt: sync.rtt(), unc: sync.uncertainty() });
-    } else if (msg.type === 'bye') close(msg.reason === 'forgotten' ? 'auth' : 'network');
+    } else if (msg.type === 'bye') close(msg.reason === 'forgotten' ? 'auth' : msg.reason === 'replaced' ? 'replaced' : 'network');
     else if (msg.type === 'identify') {
       send(hello());
       askClock();
@@ -171,5 +180,12 @@ export function connect(pairing, { hello, ready, command, ended }) {
     const mid = /a=mid:(\S+)/.exec(pc.localDescription.sdp)?.[1];
     await pc.setRemoteDescription({ type: 'answer', sdp: answerSdp(pairing, mid ?? '') });
   })().catch(() => close('network'));
-  return { send, close };
+  /** Does anybody still answer? Without a word within ms the line counts as cut, whatever the browser says about it. */
+  function probe(ms) {
+    if (!open || closed) return;
+    const asked = performance.now();
+    askClock();
+    setTimeout(() => { if (lastReply < asked) close('network'); }, ms);
+  }
+  return { send, close, probe };
 }

@@ -39,8 +39,10 @@ export function createSensor({ enqueue, changed }) {
   let received = false;
   let placed = false, steady = null, steadyAt = 0; // in place: turned the right way and still for a moment
 
-  function update(failure = null) {
+  let refused = false;
+  function update(failure = null, denied = false) {
     error = failure;
+    refused = denied;
     changed();
   }
 
@@ -154,13 +156,13 @@ export function createSensor({ enqueue, changed }) {
       if (attempt !== generation) return;
       permission = directionResult.status === 'fulfilled' && directionResult.value === 'granted';
       motion = motionResult.status === 'fulfilled' && motionResult.value === 'granted';
-      if (!permission) update(t`동작 센서를 허용해 주세요.`);
+      if (!permission) update(t`동작 센서를 허용해 주세요.`, true);
       else {
         stopListening();
         listen();
       }
     } catch {
-      if (attempt === generation) update(t`동작 센서를 허용해 주세요.`);
+      if (attempt === generation) update(t`동작 센서를 허용해 주세요.`, true);
     } finally {
       button.disabled = false;
     }
@@ -168,6 +170,7 @@ export function createSensor({ enqueue, changed }) {
 
   return {
     get running() { return received; },
+    get refused() { return refused; },
     get placement() { return placement; },
     /** The Mac waits for this phone, and has said where it belongs. */
     get asked() { return sensing; },
@@ -188,6 +191,7 @@ export function createSensor({ enqueue, changed }) {
       button.hidden = false;
       button.textContent = t`센서 켜기`;
       error = null;
+      refused = false;
     },
     /** Another Mac, or none: what the last one asked for is over. */
     forget() { sensing = false; },

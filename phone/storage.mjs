@@ -18,5 +18,6 @@ async function store(mode, operation) {
 }
 
 export const load = key => store('readonly', object => object.get(key)).catch(() => undefined);
-export const save = (key, value) => store('readwrite', object => object.put(value, key)).catch(() => {});
+/** false: the phone did not keep it. */
+export const save = (key, value) => store('readwrite', object => object.put(value, key)).then(() => true, () => false);
 export const drop = key => store('readwrite', object => object.delete(key)).catch(() => {});
