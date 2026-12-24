@@ -19,6 +19,7 @@ async function run(done, ms = 40000) {
   const child = spawn(command, args, { env: { ...process.env, HOME: home, CFFIXED_USER_HOME: home, CORRECHU_LOG: '1' } }); let said = '', gone = null; for (const s of [child.stdout, child.stderr]) s.setEncoding('utf8').on('data', (d) => { said += d; });
   const over = new Promise((r) => { child.once('error', (e) => { said += e; r(); }); child.once('exit', (...how) => { gone = how; r(); }); });
   try { for (const end = Date.now() + ms; !(await done()); await wait(200)) assert.ok(Date.now() < end && !gone, `the app ${gone ? `ended (${gone})` : 'did not get there'}:\n${said.slice(-1500)}`); await wait(1500); assert.equal(gone, null, `the app ended by itself:\n${said.slice(-1500)}`); } finally { child.kill('SIGTERM'); await Promise.race([over, wait(5000)]); child.kill('SIGKILL'); await over; }
+  assert.deepEqual(gone, [0, null], 'the app ends when it is told to');
 }
 try {
   // What version 2 left behind: settings with places as plain words, a visit, a model that had come half way.

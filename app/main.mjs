@@ -12,7 +12,7 @@ import { createServices } from '../server/services.mjs';
 import { getHardware } from '../server/models/hardware.mjs';
 import { attachPermissions, authorizedFrame, openPrivacySettings } from './permissions.mjs';
 import { attachProtocol, debuggingAllowed, guardContents, launchAllowed, origin, scheme } from './protocol.mjs';
-import { askBeforeLeaving, openWindow, outliveWindow, watchCover } from './window.mjs';
+import { askBeforeLeaving, closeBeforeEnd, openWindow, outliveWindow, watchCover } from './window.mjs';
 import { installMenu } from './menu.mjs';
 import { createPlayerGate } from './player.mjs';
 import { createUpdates } from './updates.mjs';
@@ -65,7 +65,7 @@ async function launch() {
     return;
   }
 
-  let handler, opened, blocker, show, gate, cleaned = false, closing;
+  let handler, opened, blocker, show, gate;
   const keepAwake = on => {
     if (on === true && blocker === undefined) blocker = powerSaveBlocker.start('prevent-display-sleep');
     if (on === false && blocker !== undefined) {
@@ -80,15 +80,7 @@ async function launch() {
     await handler?.close();
     if (temporary) await rm(temporary, { recursive: true, force: true, maxRetries: 3 });
   }
-  // Only when the window is gone: a page that is asked first and stays open still needs its server.
-  app.on('will-quit', event => {
-    if (cleaned) return;
-    event.preventDefault();
-    closing ??= close().then(() => {
-      cleaned = true;
-      app.quit();
-    }, () => app.exit(1));
-  });
+  closeBeforeEnd(app, close);
   app.on('window-all-closed', () => app.quit());
   app.on('second-instance', () => show?.());
   app.on('web-contents-created', (_event, contents) => guardContents(contents, () => gate));

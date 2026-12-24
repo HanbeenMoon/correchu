@@ -46,6 +46,22 @@ export async function openWindow({ BrowserWindow, nativeTheme, screen, packaged,
   return { window, save };
 }
 
+/**
+ * Puts everything away before the app ends, and only when the window is gone: a page that is asked first and stays open still needs its server.
+ * The second quit waits for the next turn. Within the same one, macOS forgets it and keeps the app without a window (electron/electron#55208).
+ */
+export function closeBeforeEnd(app, close) {
+  let done = false, closing;
+  app.on('will-quit', event => {
+    if (done) return;
+    event.preventDefault();
+    closing ??= close().then(() => {
+      done = true;
+      setTimeout(() => app.quit(), 0);
+    }, () => app.exit(1));
+  });
+}
+
 /** In the middle of a visit the page holds its window. Electron keeps it open without a word, so the person is asked here. */
 export function askBeforeLeaving({ window, ask, leave }) {
   let asking = false;

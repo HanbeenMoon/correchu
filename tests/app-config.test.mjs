@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { outliveWindow, watchCover, webPreferences } from '../app/window.mjs';
+import { closeBeforeEnd, outliveWindow, watchCover, webPreferences } from '../app/window.mjs';
 import { fuseSettings } from '../app/fuses.mjs';
 import { createPlayerGate } from '../app/player.mjs';
 import { appReferer } from '../shared/source.mjs';
@@ -149,4 +149,22 @@ test('the package, the server and the records a visit writes name one version', 
   assert.equal(served, version, 'server/config.mjs');
   // A record that names no version gets the server's (server/app.mjs).
   assert.equal(createSession({ kind: 'free' }).doc.app.version ?? version, version, 'web/js/session.js');
+});
+
+test('the app ends even when there was nothing to wait for', async () => {
+  const app = new EventEmitter();
+  let quitting = false, closed = 0, ended = 0;
+  app.quit = async () => { // like Electron: it takes a prevented quit back only after the promises of its listeners have run
+    if (quitting) return;
+    quitting = true;
+    let prevented = false;
+    app.emit('will-quit', { preventDefault: () => { prevented = true; } });
+    if (!prevented) { ended++; return; }
+    for (let i = 0; i < 100; i++) await null;
+    quitting = false;
+  };
+  closeBeforeEnd(app, async () => { closed++; });
+  void app.quit();
+  await new Promise(resolve => setTimeout(resolve, 50));
+  assert.deepEqual([closed, ended], [1, 1]);
 });
