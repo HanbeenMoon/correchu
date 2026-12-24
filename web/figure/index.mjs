@@ -7,7 +7,7 @@
 import{readBody,Body}from'./body.mjs';
 import{Move}from'./pose.mjs';
 import{Painter,LOOKS,camera,frame}from'./view.mjs';
-import{add,dot,mul}from'./math.mjs';
+import{add,clamp,dot,mul}from'./math.mjs';
 import{things}from'./things.mjs';
 import{MOVES,BASES}from'./moves/index.mjs';
 import{Plumb}from'./plumb.mjs';
@@ -38,6 +38,8 @@ export function reachOf(move,extra=[]){
   for(let i=0;i<=n;i++){move.apply(move.duration*i/n);for(let v=0;v<b.data.count;v+=61) pts.push(b.vertex(v));}
   return pts.concat(extra);
 }
+/** Enough of the skin to see where the body ends just now, as shares of all its points. */
+const FEW=Array.from({length:120},(_,i)=>(i+.5)/120);
 /** The few of these points that can stick out, seen from any side: the farthest in 120 directions. */
 export function outline(points){
   const out=new Set();
@@ -95,12 +97,12 @@ export async function showFigure(canvas,options={}){
     if(!o.aim&&(az!==lens.home[0]||el!==lens.home[1])){const a=camera({...lens,az:lens.home[0],el:lens.home[1]},w,h),b=camera({...lens,az,el},w,h),d=lens.at.map((x,i)=>x-lens.pivot[i]);at=['x','y','z'].reduce((p,k)=>add(p,mul(b[k],dot(d,a[k]))),lens.pivot);}
     return camera({...lens,at,az,el,far:lens.far*room/o.zoom},w,h);
   }
-  /** How much further away it would have to stand for that, 1 or more. */
+  /** How much further away it would have to stand for that, 1 or more. A chest that turns to look reaches further than the movement does, and so does a leg that swings after a touch: for these it goes back a little, not all the way, or every touch would pull at the picture. */
   function tight(){
     if(!hands.turn.away||o.aim||o.zoom!==1) return 1;
-    lens.edge??=outline(lens.reach);let k=1;
-    for(let i=0;i<3;i++){const c=lensNow(k);k=Math.max(1,k*lens.edge.reduce((n,p)=>{const[x,y]=c.to(p);return Math.max(n,Math.abs(x/w*2-1),Math.abs(y/h*2-1));},0)/.9);}
-    return k;
+    const far=(points)=>{let k=1;for(let i=0;i<3;i++){const c=lensNow(k);k=Math.max(1,k*points.reduce((n,p)=>{const[x,y]=c.to(p);return Math.max(n,Math.abs(x/w*2-1),Math.abs(y/h*2-1));},0)/.9);}return k;};
+    const room=far(lens.edge??=outline(lens.reach));
+    return hands.add&&lens.reach.length?clamp(far(FEW.map((i)=>body.vertex(Math.floor(i*data.count)))),room,room*1.12):room;
   }
   function size(){
     const d=Math.min(2,devicePixelRatio||1),r=hands?.guard.level?Math.max(.75,d*.6):d,W=Math.round(canvas.clientWidth*r),H=Math.round(canvas.clientHeight*r);

@@ -108,7 +108,7 @@ export async function launch({ args = [], fakeVideo = null, fakeDevices = 1, den
     page.eval = async (expression, { timeout = 60000 } = {}) => {
       const r = await s('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true, timeout });
       if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
-      return r.result.value;
+      return 'unserializableValue' in r.result ? Number(r.result.unserializableValue) : r.result.value; // NaN, Infinity and -0 come as words
     };
     page.waitFor = async (expression, { timeout = 15000, every = 120, label = expression } = {}) => {
       const end = Date.now() + timeout;

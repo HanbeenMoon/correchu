@@ -59,11 +59,13 @@ return {
     await p.media({ 'prefers-reduced-motion': 'reduce' }); await wait(200); await far(p); const from = await view(p), body = await spot(p, 'spine03'); await drag(p, body, [80, 0]); const there = await view(p); assert.ok(there[0] < from[0] - 25, `${from} ${there}`); await wait(500); assert.deepEqual(await view(p), there, 'nothing runs out'); await tap(p, await spot(p, 'upperarm_L')); await wait(200); assert.equal(await figureIn(p, 'f.hands.add'), null); assert.equal(await figureIn(p, 'f.hands.dent.still'), true); app.clean();
   }),
 
-  /** Turned to any side, nothing of the body is cut off at the edge of the picture: in a tall window somebody who sits is wider from the side. */
+  /** Turned to any side, nothing of the body is cut off at the edge of the picture, and nothing while it looks at somebody: in a tall window whoever sits is wider from the side. */
   friend_whole: scene({}, async (app) => {
     const p = await app.page({ sim: false }); await p.send('Emulation.setDeviceMetricsOverride', { width: 1045, height: 1402, deviceScaleFactor: 1, mobile: false }); await ready(p, '#/moves/breath_seated'); await press(p, '멈추기');
     const beyond = () => figureIn(p, `(() => { const w = f.canvas.clientWidth, h = f.canvas.clientHeight; let most = -Infinity; for (let v = 0; v < f.body.data.count; v += 7) { const [x, y] = f.at(f.body.vertex(v)); most = Math.max(most, -x, x - w, -y, y - h); } return Math.round(most); })()`);
     for (const by of [40, 50, 90, 90]) { await figureIn(p, `(f.turn(${by}), 1)`); await until(p, '!f.hands.turn.moving'); assert.ok(await beyond() <= 0, `${await view(p)}: ${await beyond()} pixels outside`); }
+    // somebody beside the picture: the chest turns to look and takes the shoulders along
+    await mouse(p, 'mouseMoved', [4, 560]); await until(p, 'Math.abs(f.hands.add?.spine?.twist ?? 0) > 11 && Math.abs(f.hands.friend.eyes.chest.v) < .5 && !f.hands.turn.moving'); assert.ok(await beyond() <= 0, `while it looks: ${await beyond()} pixels outside`);
     await app.shot(p, 'friend-whole'); app.clean();
   }),
 
