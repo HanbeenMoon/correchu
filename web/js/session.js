@@ -1,32 +1,14 @@
 // The session document: built up step by step and saved after every step, so a crash loses at most one step.
 import { api, serverTime } from './api.js';
-import { localDate, round, sessionId } from './lib.js';
-import { usualKey } from '../../shared/coach-rules.mjs';
-import { EXERCISE } from '../../shared/exercises.mjs';
-import { summarizeSession } from '../../shared/measure.mjs';
+import { localDate, sessionId } from './lib.js';
+import { buildSummary } from '../../shared/summary.mjs';
 
-export function buildSummary(doc) {
-  const skipped = new Set(doc.events.filter((e) => e.type === 'skip' && EXERCISE[e.detail]).map((e) => e.detail)).size, ended = doc.events.some((e) => e.type === 'stop' && e.detail !== 'after');
-  const { metrics, repeats } = summarizeSession(doc.captures), pains = doc.events.filter((e) => e.type === 'pain').map((e) => Number(e.detail)).filter(Number.isFinite);
-  const slim = (o) => Object.fromEntries(Object.entries(o).map(([k, m]) => [k, { v: round(m.v), q: m.q }]));
-  return {
-    metrics: { pre: slim(metrics.pre), post: slim(metrics.post), single: slim(metrics.single) },
-    repeats: Object.fromEntries(Object.entries(repeats).map(([k, xs]) => [k, xs.map((x) => round(x))])),
-    scores: { pre: doc.scores.pre ?? {}, post: doc.scores.post ?? {} },
-    exercises: doc.exercises.map((e) => ({ exerciseId: e.exerciseId, side: e.side, durationMs: e.durationMs, cues: e.cues.length, holds: (e.holds ?? []).filter((h) => h.why !== 'first').length, cut: e.cut ?? 0, inBandPct: e.inBandPct, pain: e.pain, stopped: e.stopped, reason: e.reason ?? '', tracked: e.tracked,
-      usual: Object.fromEntries((e.rules ?? []).filter((r) => Number.isFinite(r.usual)).map((r) => [usualKey(r.id, r.side), r.usual])) })),
-    flags: doc.events.filter((e) => e.type === 'redflag').map((e) => `redflag:${e.detail}`),
-    ...(skipped ? { skipped } : {}), ...(ended ? { ended } : {}), // movements left out, and a visit ended before it was over
-    durationMin: Math.max(0, Math.round((doc.endedAt - doc.startedAt) / 60000)),
-    ...(doc.protocol ? { protocol: doc.protocol } : {}),
-    ...(pains.length ? { pain: Math.max(...pains) } : {}), // told in the middle, also while no movement was running
-  };
-}
+export { buildSummary };
 
-export function createSession({ kind, protocol = null, env = {}, app = {}, onSaveError = () => {}, onDeleted = () => {} }) {
+export function createSession({ kind, protocol = null, plan = null, env = {}, app = {}, onSaveError = () => {}, onDeleted = () => {} }) {
   const at = serverTime(), id = sessionId(at);
   const doc = {
-    schema: 1, id, kind, ...(protocol ? { protocol } : {}), date: localDate(at), startedAt: at, endedAt: at, tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    schema: 1, id, kind, ...(protocol ? { protocol } : {}), ...(plan ? { plan } : {}), date: localDate(at), startedAt: at, endedAt: at, tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
     app: { ...app }, env, scores: { pre: {}, post: {} }, captures: [], exercises: [], events: [], notes: '',
     summary: {},
   };

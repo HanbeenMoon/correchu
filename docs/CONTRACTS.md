@@ -32,7 +32,7 @@ The Mac app serves `app://local` through the same handler as the development ser
 
 | Method and path | Input | Answer |
 | --- | --- | --- |
-| GET `/api/state` | | `{app:'juchu', version, icon, now, dataDir, node, bytes, videoBytes, phone, config, counts:{sessions, reactions}}` |
+| GET `/api/state` | | `{app:'correchu', version, icon, now, dataDir, node, bytes, videoBytes, phone, config, counts:{sessions, reactions}}` |
 | GET `/api/time` | | `{now}` |
 | GET, PUT `/api/config` | PUT: keys to merge | the whole config |
 | GET `/api/sessions` | `?from&to` | `{sessions:[{id, date, kind, startedAt, endedAt, env:{place}, summary}], problems:[{file, error}]}` |

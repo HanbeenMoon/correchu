@@ -24,7 +24,7 @@ export function mount(root, ctx) {
   /** The top bar hears of it as well. */
   function learn(version) {
     newVersion = version;
-    window.dispatchEvent(new CustomEvent('juchu:update', { detail: { version } }));
+    window.dispatchEvent(new CustomEvent('correchu:update', { detail: { version } }));
     if (alive) paintNav();
   }
   const save = (patch) => ctx.setConfig(patch);
@@ -128,7 +128,7 @@ export function mount(root, ctx) {
       el('div.set-gap'),
       row(t`소리`, toggle(t`소리`, !config.muted, (v) => save({ muted: !v }))),
       row(t`말로 알려 주기`, toggle(t`말로 알려 주기`, config.speak !== false, (v) => save({ speak: v })), audio.hasVoice ? null : t`쓸 수 있는 목소리가 없어 삐 소리만 나요`),
-      audio.hasVoice ? row(t`목소리`, [voices.length ? select(t`목소리`, [['', t`주추 목소리`], ...voices.map((v) => [v, v])], audio.voice, async (v) => { await save({ voice: v || null }); void listen(); }) : null, button(t`들어 보기`, listen)]) : null,
+      audio.hasVoice ? row(t`목소리`, [voices.length ? select(t`목소리`, [['', t`코렉추 목소리`], ...voices.map((v) => [v, v])], audio.voice, async (v) => { await save({ voice: v || null }); void listen(); }) : null, button(t`들어 보기`, listen)]) : null,
       row(t`소리 크기`, choose(t`소리 크기`, [[.25, t`아주 작게`], [.5, t`작게`], [1, t`크게`]], config.volume ?? 1, (v) => save({ volume: v }))),
       audio.hasVoice ? row(t`말하는 횟수`, choose(t`말하는 횟수`, [[1, t`매번`], [.5, t`두 번에 한 번`], [0, t`화면에만`]], config.speakShare ?? 1, (v) => save({ speakShare: v }))) : null,
       row(t`자세가 무너질 때`, choose(t`자세가 무너질 때`, [['repeat', t`거듭되면 멈춤`], ['first', t`바로 멈춤`], ['off', t`알려만 주기`]], config.stopRule ?? 'repeat', (v) => save({ stopRule: v }))),

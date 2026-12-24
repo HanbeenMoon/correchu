@@ -3,14 +3,17 @@ import { BRAND } from '../../shared/brand.mjs';
 import { getLang, pickLang, setLang, t } from '../../shared/i18n.mjs';
 import { api, syncClock } from './api.js';
 import { createAudio } from './audio.js';
+import { createBook } from './book.js';
 import { icon } from './icons.js';
 import { el, localDate } from './lib.js';
 import { createPhoneHub } from './phonehub.js';
 
-// tab: which of the three words is lit. bleed: the picture fills the window. full: no bar, somebody is standing in front of the camera.
+// tab: which of the four words is lit. bleed: the picture fills the window. full: no bar, somebody is standing in front of the camera.
 const VIEWS = {
   '': { load: () => import('./views/today.js'), title: '오늘', tab: '', bleed: true },
+  plan: { load: () => import('./views/plan.js'), title: '달력', tab: 'plan' },
   moves: { load: () => import('./views/moves.js'), title: '운동', tab: 'moves' },
+  mine: { load: () => import('./views/mine.js'), title: '내 운동', tab: 'moves' },
   body: { load: () => import('./views/body.js'), title: '내 몸', tab: 'body', bleed: true },
   numbers: { load: () => import('./views/history.js'), title: '모든 숫자', tab: 'body' },
   photo: { load: () => import('./views/photo.js'), title: '등 사진', tab: 'body' },
@@ -21,7 +24,7 @@ const VIEWS = {
   start: { load: () => import('./views/start.js'), title: '시작하기', full: true },
   run: { load: () => import('./views/run.js'), title: '운동 중', full: true },
 };
-const TABS = ['', 'moves', 'body'];
+const TABS = ['', 'plan', 'moves', 'body'];
 
 const $ = (s) => document.querySelector(s), root = $('#view'), tabs = $('.tabs'), end = $('.bar-end'), toasts = $('.toasts'), banner = $('.banner');
 let unmount = null, turn = 0;
@@ -40,10 +43,12 @@ function navigate(hash, force = false) {
   if ((location.hash || '#/') !== hash) location.hash = hash; else if (force) void show();
 }
 
-const config = {}, phone = createPhoneHub(), audio = createAudio({ config }); let sheet = null, saving = 0, paintMute = () => {}, newer = null;
+const config = {}, phone = createPhoneHub(), audio = createAudio({ config }), book = createBook({ onError: (text) => toast(text, 'warn', 7000) }); let sheet = null, saving = 0, paintMute = () => {}, newer = null;
 const ctx = {
-  api, audio, phone, config, toast, navigate, clearToasts: () => toasts.replaceChildren(), state: null, session: null, route: parse(),
+  api, audio, phone, config, book, toast, navigate, clearToasts: () => toasts.replaceChildren(), state: null, session: null, route: parse(),
   today: () => localDate(Date.now()),
+  /** An address in the person's own browser. */
+  openLink: (url) => void api.openLink(url).catch((e) => toast(e.message, 'warn')),
   /** Ask the app anything, from the screen one is on. */
   ask: { async open(more = {}) { const { name, params } = ctx.route, about = { page: name || 'today', ...(name === 'moves' && params[0] ? { move: params[0] } : {}), ...(name === 'result' && params[0] ? { result: params[0] } : {}) }; const { createAsk } = await import('./ask.js'); sheet ??= createAsk(ctx); sheet.open({ about, ...more }); } },
   /** Saves settings at once. Screens keep working when saving fails; the person is told. */
@@ -124,14 +129,15 @@ async function boot() {
   try {
     ctx.state = await api.state();
     Object.assign(config, ctx.state.config); audio.configure(config); audio.muted = Boolean(config.muted); paintLook();
-    await Promise.all([speak(), syncClock()]);
+    await Promise.all([speak(), syncClock(), book.load()]);
   } catch (e) {
     root.replaceChildren(trouble(t`앱을 열지 못했어요`, e.message)); return;
   }
   const listen = () => (document.hidden ? phone.close() : phone.open());
+  book.listen((id) => { dispatchEvent(new CustomEvent('correchu:visit', { detail: { id } })); toast(t`폰에서 한 운동을 받았어요`); });
   listen(); document.addEventListener('visibilitychange', listen); addEventListener('pageshow', listen); addEventListener('pagehide', () => phone.close());
   const update = (version) => { newer = version ?? null; paintShell(); };
-  addEventListener('juchu:update', (e) => update(e.detail.version)); void window.shell?.updateState?.().then(({ version }) => { if (version) update(version); });
+  addEventListener('correchu:update', (e) => update(e.detail.version)); void window.shell?.updateState?.().then(({ version }) => { if (version) update(version); });
   addEventListener('hashchange', () => { sheet?.close(); void show(); });
   document.addEventListener('keydown', (e) => { if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || document.body.hasAttribute('data-full') || document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; e.preventDefault(); void ctx.ask.open(); }); addEventListener('resize', () => { at = null; hang(VIEWS[ctx.route.name].tab); });
   setInterval(() => { if (document.visibilityState === 'visible') void heartbeat(); }, 15000); if (!window.shell) addEventListener('focus', () => void reread()); // the Mac app has one window

@@ -1,8 +1,8 @@
-# Juchu (주추): specification
+# Correchu (코렉추): specification
 
 ## 한국어 요약
 
-1. 주추는 카메라로 내 움직임을 보며 운동을 따라 하고, 전후 모습을 스스로 비교해 보는 생활 운동·자세 습관 도우미예요.
+1. 코렉추는 카메라로 내 움직임을 보며 운동을 따라 하고, 전후 모습을 스스로 비교해 보는 생활 운동·자세 습관 도우미예요.
 2. 맥 앱(Electron)과 폰 웹 화면이 있어요. 의료기기가 아니고, 병이 있는지 판단하지 않아요.
 3. 카메라 화면, 잰 값, 메모는 내 기기 밖으로 나가지 않아요. 계정도 업로드도 없어요.
 4. 글은 적게, 3D 인형이 보여 줘요. 운동 중 지적은 한 번에 하나만 해요.
@@ -185,7 +185,7 @@ MediaPipe pose and face landmarks on this machine. `shared/features.mjs` turns a
 
 ## 8. Data and files
 
-Everything is in `~/Library/Application Support/Juchu` (development: `--data <dir>`, or `~/.local/share/juchu`). The data folder may not be inside the app or a Git checkout. Files are readable by the user only and are not encrypted. Records are JSON; time curves are gzip JSON; video is kept only if switched on. Deleting is real: a deleted record's id is remembered so that another window cannot save it again. Exports are JSON or CSV. Layout and formats: [docs/CONTRACTS.md](docs/CONTRACTS.md#data-folder).
+Everything is in `~/Library/Application Support/Correchu` (development: `--data <dir>`, or `~/.local/share/correchu`). The data folder may not be inside the app or a Git checkout. Files are readable by the user only and are not encrypted. Records are JSON; time curves are gzip JSON; video is kept only if switched on. Deleting is real: a deleted record's id is remembered so that another window cannot save it again. Exports are JSON or CSV. Layout and formats: [docs/CONTRACTS.md](docs/CONTRACTS.md#data-folder).
 
 ## 9. Phone link
 

@@ -46,7 +46,7 @@ async function physical(path) {
 
 export async function prepareDataDir(path) {
   const dataDir = await physical(resolve(path));
-  if (process.env.JUCHU_ALLOW_UNSAFE_DATA_DIR !== '1') {
+  if (process.env.CORRECHU_ALLOW_UNSAFE_DATA_DIR !== '1') {
     let unsafe = inside(await realpath(appDir), dataDir);
     for (let dir = dataDir; !unsafe; dir = dirname(dir)) {
       unsafe = await lstat(join(dir, '.git')).then(() => true, error => {
@@ -62,6 +62,6 @@ export async function prepareDataDir(path) {
 }
 
 export function defaultDataDir(home = homedir(), platform = process.platform) {
-  return platform === 'darwin' ? join(home, 'Library/Application Support/Juchu')
-    : join(process.env.XDG_DATA_HOME || join(home, '.local/share'), 'juchu');
+  return platform === 'darwin' ? join(home, 'Library/Application Support/Correchu')
+    : join(process.env.XDG_DATA_HOME || join(home, '.local/share'), 'correchu');
 }

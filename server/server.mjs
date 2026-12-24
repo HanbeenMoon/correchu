@@ -6,18 +6,18 @@ import { defaultDataDir } from './config.mjs';
 import { listen } from './http.mjs';
 
 export async function startServer(opts = {}) {
-  const port = Number(opts.port ?? process.env.JUCHU_PORT ?? 8420);
+  const port = Number(opts.port ?? process.env.CORRECHU_PORT ?? 8420);
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('포트 번호를 확인하세요.');
   const app = await createApp({
     ...opts,
-    dataDir: opts.dataDir ?? process.env.JUCHU_DATA_DIR ?? defaultDataDir(homedir(), 'linux'), // on a Mac, never the folder with the app's own records
+    dataDir: opts.dataDir ?? process.env.CORRECHU_DATA_DIR ?? defaultDataDir(homedir(), 'linux'), // on a Mac, never the folder with the app's own records
     createServices: opts.createServices ?? (async options => {
       const { createServices } = await import('./services.mjs');
       // The development server never opens a real phone link; --no-phone takes away its stand-in routes too.
       const { phoneRoutes, ...services } = await createServices({ ...options, desktop: false });
       return opts.noPhone ? services : { ...services, phoneRoutes };
     }),
-    log: opts.log ?? (process.env.JUCHU_LOG === '1' ? console.log : undefined),
+    log: opts.log ?? (process.env.CORRECHU_LOG === '1' ? console.log : undefined),
   });
   try {
     for (let candidate = port; ; candidate++) {

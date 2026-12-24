@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { BRAND } from '../shared/brand.mjs';
+import { YOUTUBE } from '../shared/source.mjs';
 import { externalLink } from '../server/links.mjs';
 
 function collect(value, found, seen = new Set()) {
@@ -23,6 +24,7 @@ test('every address the app can open is on the list', async () => {
   // Built by the settings page.
   found.add(BRAND.releases).add(BRAND.repo + '/blob/main/THIRD_PARTY.md');
   for (const host of ['www.youtube.com', 'pubmed.ncbi.nlm.nih.gov', 'www.apache.org', 'github.com']) assert.ok([...found].some(url => new URL(url).hostname === host), host);
+  found.delete(YOUTUBE.origin); // the player in a frame: a page of its own nobody opens
   const refused = [...found].filter(url => { try { externalLink(url); return false; } catch { return true; } });
   assert.deepEqual(refused, []);
 });

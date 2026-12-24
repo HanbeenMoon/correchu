@@ -2,19 +2,19 @@
 
 ## 폰을 잃어버렸다면
 
-맥에서 주추 오른쪽 위의 폰 버튼 > **연결했던 폰** > 그 폰의 **지우기**. 지금 연결돼 있으면 **내 폰이 아니에요**를 눌러도 돼요. 지운 폰은 QR을 다시 찍어야 이어져요.
+맥에서 코렉추 오른쪽 위의 폰 버튼 > **연결했던 폰** > 그 폰의 **지우기**. 지금 연결돼 있으면 **내 폰이 아니에요**를 눌러도 돼요. 지운 폰은 QR을 다시 찍어야 이어져요.
 
 ## If you lose your phone
 
-On the Mac, press the phone button at the top right of Juchu, open **Phones you've linked** and delete it. If it is connected right now, **Not my phone** does the same. A deleted phone needs a new QR code to get in again.
+On the Mac, press the phone button at the top right of Correchu, open **Phones you've linked** and delete it. If it is connected right now, **Not my phone** does the same. A deleted phone needs a new QR code to get in again.
 
 ## 신고 방법
 
-보안 문제는 공개 이슈에 적지 말고 [GitHub 비공개 취약점 신고](https://github.com/HanbeenMoon/juchu/security/advisories/new)로 알려 주세요. 사진, 영상, 건강 정보, 비밀번호는 넣지 마세요. 한 사람이 돌보는 프로젝트라 답이 늦을 수 있어요.
+보안 문제는 공개 이슈에 적지 말고 [GitHub 비공개 취약점 신고](https://github.com/HanbeenMoon/correchu/security/advisories/new)로 알려 주세요. 사진, 영상, 건강 정보, 비밀번호는 넣지 마세요. 한 사람이 돌보는 프로젝트라 답이 늦을 수 있어요.
 
 ## How to report
 
-Please report security problems privately through [GitHub private vulnerability reporting](https://github.com/HanbeenMoon/juchu/security/advisories/new), not in a public issue. Include the version, the steps and what an attacker gains. Leave out photos, videos, health details and keys. One person looks after this project, so there is no promised response time.
+Please report security problems privately through [GitHub private vulnerability reporting](https://github.com/HanbeenMoon/correchu/security/advisories/new), not in a public issue. Include the version, the steps and what an attacker gains. Leave out photos, videos, health details and keys. One person looks after this project, so there is no promised response time.
 
 ## Supported versions
 

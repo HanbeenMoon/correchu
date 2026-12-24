@@ -76,7 +76,7 @@ test('sessions, moves, series, exports, reactions, video and wipe', async t => {
   assert.deepEqual((await call('export?format=json&series=1')).sessions[0].captures[0].series, series);
   assert.deepEqual((await call('export?format=json&series=1')).sessions[0].exercises[0].series, coached, 'what was seen while exercising leaves with the rest');
   const csv = await httpCall(s.port, '/api/export?format=csv&table=reactions');
-  assert.match(csv.headers['content-disposition'], /^attachment; filename="juchu-\d{4}-\d{2}-\d{2}-reactions.csv"$/);
+  assert.match(csv.headers['content-disposition'], /^attachment; filename="correchu-\d{4}-\d{2}-\d{2}-reactions.csv"$/);
   assert.ok(csv.body.startsWith('\uFEFF'));
   assert.match(csv.body, /'=formula/);
   const upload = () => fetch(s.base + '/api/sessions/s1/video/c1', {
@@ -521,4 +521,49 @@ test('a damaged settings file keeps nobody from taking the records along or dele
   const saved = await fetch(s.base + '/api/export?format=json'); assert.equal(saved.status, 200); assert.equal((await saved.json()).sessions.length, 1);
   const wiped = await fetch(s.base + '/api/wipe', { method: 'POST', headers: auth, body: JSON.stringify({ confirm: '모두 삭제' }) }); assert.equal(wiped.status, 200);
   assert.equal((await (await fetch(s.base + '/api/sessions')).json()).sessions.length, 0); assert.deepEqual(await (await fetch(s.base + '/api/config')).json(), { saveVideo: false });
+});
+
+test('the book: changes all or none, told to every window, own videos, links, export and wipe', async t => {
+  const opened = [], s = await fixture(t, { os: { openExternal: async url => { opened.push(url); } } });
+  const raw = (path, method = 'GET', data, headers = {}) => fetch(s.base + '/api/' + path, { method, headers: { ...auth, ...headers }, body: data === undefined ? undefined : typeof data === 'string' || data instanceof Uint8Array ? data : JSON.stringify(data) });
+  const ok = async (...args) => { const res = await raw(...args); assert.equal(res.status, 200, args.slice(0, 2).join(' ')); return res.json(); };
+  const move = { id: 'my_abcdef', name: 'Wall slide', source: { kind: 'file', type: 'video/quicktime', bytes: 9 }, does: 'time', sec: 30, reps: 10, repSec: 4, sets: 2, restSec: 20, sides: 'none', place: 'stand', areas: [], gear: [], note: '', learned: null };
+  const routine = { id: 'r_abcdef', name: 'Morning', color: 0, items: [{ id: move.id }, { id: 'box_squat', sets: 1 }] };
+  assert.deepEqual((await ok('book')).moves, []);
+
+  // The video first, then the movement: what is never saved is cleared away.
+  assert.equal((await raw('moves/my_abcdef/video', 'PUT', 'film', { 'Content-Type': 'text/plain' })).status, 415);
+  assert.equal((await raw('moves/..%2Fconfig/video', 'PUT', 'film', { 'Content-Type': 'video/mp4' })).status, 400);
+  await ok('moves/my_abcdef/video', 'PUT', 'film-film', { 'Content-Type': 'video/quicktime' });
+  await ok('moves/my_abcdef/picture', 'PUT', 'jpeg', { 'Content-Type': 'image/jpeg' });
+  assert.equal((await ok('book', 'POST', { acts: [{ do: 'move', move }, { do: 'routine', routine }] })).rev, 2);
+  const part = await raw('moves/my_abcdef/video', 'GET', undefined, { Range: 'bytes=5-8' });
+  assert.deepEqual([part.status, part.headers.get('content-type'), part.headers.get('content-range'), await part.text()], [206, 'video/mp4', 'bytes 5-8/9', 'film']);
+  assert.equal((await raw('moves/my_abcdef/picture')).headers.get('content-type'), 'image/jpeg');
+  assert.equal((await raw('moves/my_zzzzzz/video')).status, 404);
+
+  const before = await ok('book');
+  assert.equal((await raw('book', 'POST', { acts: [{ do: 'routine', routine: { ...routine, name: 'Evening' } }, { do: 'move', move: { ...move, sec: 0 } }] })).status, 400);
+  assert.equal((await raw('book', 'POST', { acts: [] })).status, 400);
+  assert.deepEqual(await ok('book'), before, 'one bad change stops them all');
+  assert.equal((await fetch(s.base + '/api/book', { method: 'POST', body: '{"acts":[]}' })).status, 403, 'another page cannot write');
+
+  // An address the person keeps with a movement may be opened, any other stays shut.
+  const link = 'https://example.org/stretch';
+  assert.equal((await raw('open', 'POST', { url: link })).status, 403);
+  await ok('book', 'POST', { acts: [{ do: 'move', move: { ...move, id: 'my_ghijkl', source: { kind: 'link', url: link, site: '' } } }] });
+  await ok('open', 'POST', { url: link });
+  assert.deepEqual(opened, [link]);
+
+  // A visit says which plan it fulfilled, and the export holds the book.
+  await ok('sessions/s1', 'PUT', { ...doc, plan: { key: 'p_abcdef|' + date, routine: routine.id } });
+  assert.equal((await ok('sessions')).sessions[0].plan.routine, routine.id);
+  assert.equal((await ok('export?format=json')).book.routines[0].name, 'Morning');
+
+  await ok('book', 'POST', { acts: [{ do: 'move-out', id: move.id }] });
+  assert.equal((await raw('moves/my_abcdef/video')).status, 404, 'the files go with the movement');
+  await ok('moves/my_mnopqr/video', 'PUT', 'film', { 'Content-Type': 'video/mp4' });
+  await ok('wipe', 'POST', { confirm: '모두 삭제' });
+  assert.deepEqual([(await ok('book')).moves, (await ok('book')).routines], [[], []]);
+  assert.equal((await raw('moves/my_mnopqr/video')).status, 404);
 });

@@ -1,6 +1,6 @@
 # Third-party material
 
-Juchu itself is AGPL-3.0-or-later ([LICENSE](LICENSE)). The following is made by others. "Changed: no" means the files are as published.
+Correchu itself is AGPL-3.0-or-later ([LICENSE](LICENSE)). The following is made by others. "Changed: no" means the files are as published.
 
 ## Files in this repository (`vendor/`)
 

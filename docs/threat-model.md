@@ -4,7 +4,7 @@
 
 ## 한국어 요약
 
-주추는 혼자 있는 방에서 카메라를 켜는 앱이에요. 그래서 **카메라 화면, 몸을 잰 값, 메모가 내 기기 밖으로 나가지 않게 하는 것**이 첫째예요.
+코렉추는 혼자 있는 방에서 카메라를 켜는 앱이에요. 그래서 **카메라 화면, 몸을 잰 값, 메모가 내 기기 밖으로 나가지 않게 하는 것**이 첫째예요.
 
 - **인터넷**: 계정도 업로드도 없어요. 앱 화면은 앱 자신하고만 통신할 수 있어요. 직접 누른 모델 내려받기와 링크, 켜 둔 새 버전 확인만 밖으로 나가요.
 - **내가 여는 웹사이트**: 맥 앱은 웹 주소나 HTTP 포트를 열지 않아서, 웹사이트가 부를 곳이 없어요.
@@ -24,11 +24,11 @@
 **폰을 잃어버렸다면** 맥의 폰 화면에서 **연결했던 폰**을 열고 지우세요.
 
 카메라가 켜져 있으면 macOS가 메뉴 막대에 초록 점을 보여 줘요. 운동을 마치면 점이 꺼졌는지 보세요.
-주추는 의료기기가 아니에요. 모델의 답은 정해진 규칙으로 거르지만 틀릴 수 있어요. 아프거나 어지러우면 앱의 말과 관계없이 멈추세요.
+코렉추는 의료기기가 아니에요. 모델의 답은 정해진 규칙으로 거르지만 틀릴 수 있어요. 아프거나 어지러우면 앱의 말과 관계없이 멈추세요.
 
 ## English
 
-Juchu turns on a camera in a room where somebody is alone. The first goal is that **camera pictures, body measurements and notes stay on that person's own devices**.
+Correchu turns on a camera in a room where somebody is alone. The first goal is that **camera pictures, body measurements and notes stay on that person's own devices**.
 
 ### Protected, from whom, and how
 
@@ -52,7 +52,7 @@ Juchu turns on a camera in a room where somebody is alone. The first goal is tha
 
 ### The phone page shares its web origin
 
-The page is at `hanbeenmoon.github.io/juchu/phone/`. To a browser every page on `hanbeenmoon.github.io` is one origin: any other page published there by the same GitHub account could read the pairing the phone keeps, or replace the cached copy of this page. The paths in the storage and cache names only avoid accidents; they are not a wall. What protects you: only that account can publish there; the key works only on the same network as your Mac, and only until you forget the phone; the page refuses to be framed; and it allows scripts and connections from its own origin only.
+The page is at `hanbeenmoon.github.io/correchu/phone/`. To a browser every page on `hanbeenmoon.github.io` is one origin: any other page published there by the same GitHub account could read the pairing the phone keeps, or replace the cached copy of this page. The paths in the storage and cache names only avoid accidents; they are not a wall. What protects you: only that account can publish there; the key works only on the same network as your Mac, and only until you forget the phone; the page refuses to be framed; and it allows scripts and connections from its own origin only.
 
 ### What "delete everything" removes
 
@@ -71,15 +71,15 @@ A tag `v*` starts [the release workflow](../.github/workflows/release.yml). Test
 - **GitHub and this project's GitHub account.** The app, `install.sh` and the phone page come from there. Whoever controls the account controls future versions. The app is not notarised by Apple.
 - **The development server** (`npm run dev`) has no sign-in: every program and user on that computer can read it.
 - **Files you export.** They hold your records and settings in plain text.
-- **A wrong answer.** Fixed rules, not the model, decide when to stop, and answers are filtered, but no filter is complete. Juchu is not a medical device. If something hurts or you feel dizzy, stop, whatever the app says.
+- **A wrong answer.** Fixed rules, not the model, decide when to stop, and answers are filtered, but no filter is complete. Correchu is not a medical device. If something hurts or you feel dizzy, stop, whatever the app says.
 
 ### Check it yourself
 
-- **No listening port:** `lsof -nP -a -c Juchu -iTCP -sTCP:LISTEN` prints nothing. `lsof -nP -a -c Juchu -iUDP:47820` shows something only while the phone link is on.
+- **No listening port:** `lsof -nP -a -c Correchu -iTCP -sTCP:LISTEN` prints nothing. `lsof -nP -a -c Correchu -iUDP:47820` shows something only while the phone link is on.
 - **No connection needed:** turn Wi-Fi off. Exercises, camera and records keep working.
 - **Camera:** the green dot in the macOS menu bar shows when any app uses it. Check that it goes out when you finish.
 - **Your files:** Settings > Privacy > Open folder shows everything that is kept.
-- **Your download:** `gh attestation verify juchu-mac-arm64.dmg --repo HanbeenMoon/juchu`
+- **Your download:** `gh attestation verify correchu-mac-arm64.dmg --repo HanbeenMoon/correchu`
 - **The attacks we try on ourselves:** `node --test tests/security.test.mjs`.
 
 Found a hole? Please report it privately; see [SECURITY.md](../SECURITY.md).

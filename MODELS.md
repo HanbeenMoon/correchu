@@ -62,7 +62,7 @@ The server is started on your Mac, listens on a private local socket protected b
 
 ## Removing a pack
 
-Settings > Models > choose the pack > delete. This removes the model files. The small llama.cpp download stays in `~/Library/Application Support/Juchu/models`; delete that folder while the app is closed to remove it too.
+Settings > Models > choose the pack > delete. This removes the model files. The small llama.cpp download stays in `~/Library/Application Support/Correchu/models`; delete that folder while the app is closed to remove it too.
 
 ## 한국어 요약
 

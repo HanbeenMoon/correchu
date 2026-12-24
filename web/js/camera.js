@@ -4,7 +4,7 @@ import { getLang, t } from '../../shared/i18n.mjs';
 import { el } from './lib.js';
 
 const CAMERA_ERRORS = {
-  NotAllowedError: { title: '카메라를 쓸 수 있게 해 주세요', steps: ['시스템 설정의 카메라 목록에서 주추를 켜 주세요.'], settings: true },
+  NotAllowedError: { title: '카메라를 쓸 수 있게 해 주세요', steps: ['시스템 설정의 카메라 목록에서 코렉추를 켜 주세요.'], settings: true },
   NotFoundError: { title: '카메라를 못 찾았어요', steps: ['맥북 덮개를 열어 주세요.'] },
   NotReadableError: { title: '다른 앱이 카메라를 쓰고 있어요', steps: ['화상 통화 앱을 닫아 주세요.'] },
   OverconstrainedError: { title: '고른 카메라가 지금 없어요', steps: ['설정에서 카메라를 다시 골라 주세요.'] },

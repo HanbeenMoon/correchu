@@ -35,7 +35,7 @@ export async function selfTest({ window, extended, answer }) {
         if (done) return false;
         initial += decoder.decode(value, { stream: true });
       }
-      return ['phone', 'models', 'talk', 'beat'].every(channel => initial.includes('"ch":"' + channel + '"'));
+      return ['phone', 'models', 'talk', 'book', 'beat'].every(channel => initial.includes('"ch":"' + channel + '"'));
     } finally { void reader.cancel(); }
   })()`), true);
   console.log('Events and session storage passed.');

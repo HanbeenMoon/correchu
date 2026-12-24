@@ -5,15 +5,17 @@ import { basename, dirname, join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { createGunzip, gzip } from 'node:zlib';
 import { promisify } from 'node:util';
+import { change, checkBook, emptyBook } from '../shared/book.mjs';
 import { checkHealth, mergeHealth } from '../shared/health.mjs';
 import { ApiError, defaults, deviceSettings, invalid, missing } from './config.mjs';
-
-import { streamFile } from './static.mjs';
+import { sendRange } from './static.mjs';
 
 const zip = promisify(gzip);
 const idPattern = /^[A-Za-z0-9_-]{1,64}$/;
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
-const folders = ['sessions', 'series', 'video', 'reactions'];
+const folders = ['sessions', 'series', 'video', 'reactions', 'moves'];
+/** Files that belong to a movement of the person's own: the video they gave the app, and one picture of it. */
+const movePattern = /^my_[a-z0-9]{6,20}$/, moveFiles = { video: '.video', picture: '.jpg' };
 export const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 export function checkId(value) {
   if (typeof value !== 'string' || !idPattern.test(value)) throw invalid();
@@ -165,6 +167,22 @@ export async function createStore(root) {
     }
   }
 
+  const bookPath = join(root, 'book.json');
+  async function book() {
+    let doc;
+    try { doc = await readJson(bookPath); } catch (error) {
+      if (error.code === 'ENOENT') return emptyBook();
+      if (!(error instanceof SyntaxError)) throw new ApiError(500, 'invalid_file', '루틴 파일을 읽을 수 없어요.');
+    }
+    if (checkBook(doc)) return doc;
+    await setAside(bookPath);
+    return emptyBook();
+  }
+  const movePath = (id, kind) => {
+    if (typeof id !== 'string' || !movePattern.test(id) || !Object.hasOwn(moveFiles, kind)) throw invalid();
+    return join(root, 'moves', id + moveFiles[kind]);
+  };
+
   async function sessionPaths(key) {
     const paths = [];
     for (const dir of await entries(join(root, 'sessions'))) {
@@ -287,6 +305,13 @@ export async function createStore(root) {
     return size;
   }
 
+  // A video whose movement was never saved. When the book was damaged nobody knows which movements there were, so nothing is removed.
+  const kept = await book().catch(() => null);
+  if (kept && !await lstat(bookPath + '.damaged').catch(() => null)) {
+    const known = new Set(kept.moves.map(move => move.id));
+    for (const { name } of await entries(join(root, 'moves'))) if (!known.has(name.split('.')[0])) await rm(join(root, 'moves', name), { force: true });
+  }
+
   const store = {
     config: () => serial(config),
     saveConfig: patch => serial(async () => {
@@ -295,6 +320,54 @@ export async function createStore(root) {
       await atomic(join(root, 'config.json'), JSON.stringify(doc));
       return doc;
     }),
+    book: () => serial(book),
+    /** Has everything been deleted since then? */
+    wipedSince: at => deleted.wipedAt !== null && at <= deleted.wipedAt,
+    /** Changes to the routines, movements or days (shared/book.mjs), all of them or none. A movement that is taken out loses its files too. */
+    changeBook: acts => serial(async () => {
+      let next = await book();
+      for (const act of acts) {
+        next = change(next, act);
+        if (!next) throw invalid();
+      }
+      await atomic(bookPath, JSON.stringify(next));
+      for (const act of acts) {
+        const stays = act.do === 'move' ? act.move : act.do === 'move-out' ? { id: act.id } : null;
+        if (stays && !next.moves.some(move => move.id === stays.id && move.source?.kind === 'file')) {
+          for (const kind of Object.keys(moveFiles)) await rm(movePath(stays.id, kind), { force: true });
+        }
+      }
+      return next;
+    }),
+    async moveFile(id, kind, type, request) {
+      const path = movePath(id, kind);
+      try {
+        return await sendRange(await serial(() => open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)), type, request);
+      } catch (error) {
+        if (['ENOENT', 'ENOTDIR', 'ELOOP'].includes(error.code)) throw missing();
+        throw error;
+      }
+    },
+    /** It comes before the movement itself is saved, so what is never saved is removed at the next start. */
+    async saveMoveFile(id, kind, data) {
+      const path = movePath(id, kind), temp = join(root, 'moves', '.' + randomUUID()), generation = videoGeneration;
+      const file = await open(temp, 'wx', 0o600);
+      try {
+        try {
+          await file.writeFile(data());
+          await file.sync();
+        } finally {
+          await file.close();
+        }
+        return await serial(async () => {
+          if (generation !== videoGeneration) throw new ApiError(410, 'deleted', '그사이에 모두 지웠어요.');
+          await rename(temp, path);
+          return { ok: true, bytes: (await lstat(path)).size };
+        });
+      } finally {
+        await rm(temp, { force: true });
+      }
+    },
     health: () => serial(health),
     /** begun: when the import began. Reading takes a while, and what was deleted meanwhile must not come back. */
     saveHealth: (doc, begun) => serial(async () => {
@@ -384,33 +457,11 @@ export async function createStore(root) {
           if (!(await lstat(dir)).isDirectory()) throw missing();
           return open(capturePath('video', id, capture, '.webm'), constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
         });
-        const stat = await file.stat();
-        if (!stat.isFile()) throw missing();
-        const headers = { 'Content-Type': 'video/webm', 'Accept-Ranges': 'bytes', 'Content-Length': stat.size };
-        const range = request.headers.get('range');
-        let start = 0, end = stat.size - 1;
-        if (range !== null) {
-          const match = /^bytes=(\d*)-(\d*)$/.exec(range);
-          if (match?.[1]) {
-            start = Number(match[1]);
-            if (match[2]) end = Math.min(end, Number(match[2]));
-          } else if (match?.[2]) start = Math.max(0, stat.size - Number(match[2]));
-          if (!match || (!match[1] && !match[2]) || !Number.isSafeInteger(start) || start > end) {
-            return new Response(null, { status: 416, headers: { ...headers, 'Content-Length': 0, 'Content-Range': 'bytes */' + stat.size } });
-          }
-          headers['Content-Range'] = `bytes ${start}-${end}/${stat.size}`;
-          headers['Content-Length'] = end - start + 1;
-        }
-        let data = null;
-        if (request.method !== 'HEAD' && stat.size && !request.signal.aborted) {
-          data = streamFile(file, { start, end }, request.signal);
-          file = undefined;
-        }
-        return new Response(data, { status: range === null ? 200 : 206, headers });
+        return await sendRange(file, 'video/webm', request);
       } catch (error) {
         if (['ENOENT', 'ENOTDIR', 'ELOOP'].includes(error.code)) throw missing();
         throw error;
-      } finally { await file?.close(); }
+      }
     },
     async saveVideo(id, capture, data) {
       const path = capturePath('video', id, capture, '.webm');
@@ -446,7 +497,7 @@ export async function createStore(root) {
     wipe: (only = folders) => serial(async () => {
       if (only === folders) {
         await saveDeleted({ wipedAt: Date.now(), ids: [] });
-        for (const path of [healthPath, join(root, 'config.json.damaged')]) await rm(path, { force: true });
+        for (const path of [healthPath, bookPath, bookPath + '.damaged', join(root, 'config.json.damaged')]) await rm(path, { force: true });
         await rm(join(root, 'experiments'), { recursive: true, force: true }); // left by an older version; "delete all" means all
         const settings = Object.entries(await config().catch(() => ({}))).filter(([key]) => deviceSettings.includes(key));
         await atomic(join(root, 'config.json'), JSON.stringify(Object.fromEntries(settings)));
@@ -463,7 +514,7 @@ export async function createStore(root) {
     bytes: () => serial(async () => {
       let size = 0;
       for (const folder of folders) size += await bytes(join(root, folder));
-      for (const path of [healthPath, deletedPath, join(root, 'config.json')]) size += (await lstat(path).catch(() => null))?.size ?? 0;
+      for (const path of [healthPath, bookPath, deletedPath, join(root, 'config.json')]) size += (await lstat(path).catch(() => null))?.size ?? 0;
       return size;
     }),
     videoBytes: () => serial(() => bytes(join(root, 'video'))),

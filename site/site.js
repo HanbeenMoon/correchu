@@ -7,8 +7,8 @@ root.classList.add('js');
 // ---- language
 const bar = $('.bar'), pull = $('.pull'), stage = $('#stage'), title = $('.stage-name'), tiles = $$('.move'), nameOf = (b) => $(`span[lang=${root.lang}]`, b).textContent;
 function speak(lang, keep) {
-  root.lang = lang; document.title = lang === 'ko' ? '주추, 보고 따라 하는 집 운동' : 'Juchu, home exercise you can follow';
-  if (keep) try { localStorage.setItem('juchu.lang', lang); } catch { /* private window: the choice lasts for this visit */ }
+  root.lang = lang; document.title = lang === 'ko' ? '코렉추, 보고 따라 하는 집 운동' : 'Correchu, home exercise you can follow';
+  if (keep) try { localStorage.setItem('correchu.lang', lang); } catch { /* private window: the choice lasts for this visit */ }
   for (const b of $$('.langs button')) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
   for (const i of $$('img[data-alt-en]')) { i.dataset.altKo ??= i.alt; i.alt = lang === 'ko' ? i.dataset.altKo : i.dataset.altEn; }
   pull.setAttribute('aria-label', lang === 'ko' ? '몸을 세우거나 숙이기' : 'Lift or lower the body');

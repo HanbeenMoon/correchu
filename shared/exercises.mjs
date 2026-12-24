@@ -345,7 +345,8 @@ export const EXERCISES = Object.freeze([
   },
 ]);
 
-export const EXERCISE = Object.freeze(Object.fromEntries(EXERCISES.map((e) => [e.id, e])));
+/** By id. The movements a person added are put in here too (book.mjs, useMoves): `own` tells them apart. */
+export const EXERCISE = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
 export const PATTERNS = Object.freeze({ stand: '서기 정렬', squat: '스쿼트와 골반', turn: '돌리기', balance: '한발 균형', core: '몸통 버티기', breath: '숨쉬기', jaw: '턱' });
 
 export const suits = (e, flags = []) => !e.avoid?.some((f) => flags.includes(f));

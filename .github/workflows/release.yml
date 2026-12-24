@@ -52,14 +52,14 @@ jobs:
       - name: The app carries our certificate, as install.sh expects
         run: |
           leaf=$(sed -n "s/^certificate='\([0-9A-F]*\)'$/\1/p" install.sh)
-          codesign --verify --deep --strict -R "=certificate leaf = H\"$leaf\"" dist/mac/arm64/Juchu-darwin-arm64/Juchu.app
-      - run: dist/mac/arm64/Juchu-darwin-arm64/Juchu.app/Contents/MacOS/Juchu --self-test
+          codesign --verify --deep --strict -R "=certificate leaf = H\"$leaf\"" dist/mac/arm64/Correchu-darwin-arm64/Correchu.app
+      - run: dist/mac/arm64/Correchu-darwin-arm64/Correchu.app/Contents/MacOS/Correchu --self-test
         timeout-minutes: 2
       - name: The disk image holds the same app
         run: |
-          hdiutil attach -nobrowse -readonly -mountpoint /tmp/juchu-image dist/mac/arm64/juchu-mac-arm64.dmg
-          diff -r /tmp/juchu-image/Juchu.app dist/mac/arm64/Juchu-darwin-arm64/Juchu.app
-          hdiutil detach /tmp/juchu-image
+          hdiutil attach -nobrowse -readonly -mountpoint /tmp/correchu-image dist/mac/arm64/correchu-mac-arm64.dmg
+          diff -r /tmp/correchu-image/Correchu.app dist/mac/arm64/Correchu-darwin-arm64/Correchu.app
+          hdiutil detach /tmp/correchu-image
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mac-arm64

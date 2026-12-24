@@ -14,15 +14,16 @@ export const scheme = {
   privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, codeCache: true },
 };
 
-export function attachProtocol(session, handler) {
+/** gate: what else may be reached, see player.mjs. */
+export function attachProtocol(session, handler, gate) {
   session.protocol.handle(BRAND.scheme, request => handler.fetch(request));
-  session.webRequest.onBeforeRequest((details, reply) => reply({ cancel: !isAppURL(details.url) }));
+  session.webRequest.onBeforeRequest((details, reply) => reply({ cancel: !isAppURL(details.url) && !gate?.request(details) }));
 }
 
-export function guardContents(contents) {
-  contents.setWindowOpenHandler(() => ({ action: 'deny' }));
+export function guardContents(contents, gate = () => null) {
+  contents.setWindowOpenHandler(({ url }) => { gate()?.window(url); return { action: 'deny' }; });
   const check = (event, url) => {
-    if (!isAppURL(event.url ?? url)) event.preventDefault();
+    if (!isAppURL(event.url ?? url) && !gate()?.navigation(event)) event.preventDefault();
   };
   contents.on('will-navigate', check);
   contents.on('will-frame-navigate', check);

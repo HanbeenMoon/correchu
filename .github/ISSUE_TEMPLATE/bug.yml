@@ -4,8 +4,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        이 글은 누구나 볼 수 있어요. 보안 문제는 [비공개 신고](https://github.com/HanbeenMoon/juchu/security/advisories/new)를 써 주세요.
-        This is public. For security problems, use [private reporting](https://github.com/HanbeenMoon/juchu/security/advisories/new).
+        이 글은 누구나 볼 수 있어요. 보안 문제는 [비공개 신고](https://github.com/HanbeenMoon/correchu/security/advisories/new)를 써 주세요.
+        This is public. For security problems, use [private reporting](https://github.com/HanbeenMoon/correchu/security/advisories/new).
   - type: checkboxes
     attributes:
       label: 개인정보 · Privacy

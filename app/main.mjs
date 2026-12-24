@@ -6,17 +6,19 @@ import { join } from 'node:path';
 import { BRAND } from '../shared/brand.mjs';
 import { pickLang, setLang, t } from '../shared/i18n.mjs';
 import { createApp } from '../server/app.mjs';
-import { defaultDataDir, shellFolder } from '../server/config.mjs';
+import { adoptDataDir } from '../server/adopt.mjs';
+import { shellFolder } from '../server/config.mjs';
 import { createServices } from '../server/services.mjs';
 import { getHardware } from '../server/models/hardware.mjs';
 import { attachPermissions, authorizedFrame, openPrivacySettings } from './permissions.mjs';
 import { attachProtocol, debuggingAllowed, guardContents, launchAllowed, origin, scheme } from './protocol.mjs';
 import { askBeforeLeaving, openWindow, outliveWindow, watchCover } from './window.mjs';
 import { installMenu } from './menu.mjs';
+import { createPlayerGate } from './player.mjs';
 import { createUpdates } from './updates.mjs';
 
 const hidden = process.argv.includes('--self-test');
-const extended = hidden && !app.isPackaged && process.env.JUCHU_SELF_TEST === '1';
+const extended = hidden && !app.isPackaged && process.env.CORRECHU_SELF_TEST === '1';
 
 if (!launchAllowed({ packaged: app.isPackaged, argv: process.argv }) ||
     !debuggingAllowed({ packaged: app.isPackaged, selfTest: extended, commandLine: app.commandLine })) {
@@ -27,7 +29,7 @@ if (!launchAllowed({ packaged: app.isPackaged, argv: process.argv }) ||
     if (hidden) console.error(error.stack ?? error.message);
     else {
       await speak(null);
-      dialog.showErrorBox(t`앱을 시작할 수 없어요.`, t(error.message) + '\n\n' + t`컴퓨터를 껐다 켠 뒤 다시 열어 보세요.`);
+      dialog.showErrorBox(t`앱을 시작할 수 없어요.`, t(error.message) + (error.code === 'already_running' ? '' : '\n\n' + t`컴퓨터를 껐다 켠 뒤 다시 열어 보세요.`));
     }
     app.exit(1);
   });
@@ -42,13 +44,17 @@ async function launch() {
   app.enableSandbox();
   app.setName(BRAND.nameEn);
   protocol.registerSchemesAsPrivileged([scheme]);
-  let temporary;
+  let temporary, dataDir;
   if (hidden) {
     temporary = mkdtempSync(join(tmpdir(), BRAND.id + '-self-test-'));
+    dataDir = join(temporary, 'data');
     app.setPath('userData', temporary);
     if (process.platform === 'darwin') app.setActivationPolicy('accessory');
     app.dock?.hide();
-  } else app.setPath('userData', join(defaultDataDir(), shellFolder)); // the browser's own files, apart from the person's
+  } else {
+    dataDir = await adoptDataDir();
+    app.setPath('userData', join(dataDir, shellFolder)); // the browser's own files, apart from the person's
+  }
   if (extended) {
     app.commandLine.appendSwitch('use-fake-device-for-media-stream');
     app.commandLine.appendSwitch('use-fake-ui-for-media-stream');
@@ -59,7 +65,7 @@ async function launch() {
     return;
   }
 
-  let handler, opened, blocker, show, cleaned = false, closing;
+  let handler, opened, blocker, show, gate, cleaned = false, closing;
   const keepAwake = on => {
     if (on === true && blocker === undefined) blocker = powerSaveBlocker.start('prevent-display-sleep');
     if (on === false && blocker !== undefined) {
@@ -85,26 +91,27 @@ async function launch() {
   });
   app.on('window-all-closed', () => app.quit());
   app.on('second-instance', () => show?.());
-  app.on('web-contents-created', (_event, contents) => guardContents(contents));
+  app.on('web-contents-created', (_event, contents) => guardContents(contents, () => gate));
 
   try {
     await app.whenReady();
     if (hidden) console.log('Electron ready.');
-    const dataDir = temporary ? join(temporary, 'data') : defaultDataDir();
     handler = await createApp({
       dataDir, createServices,
       os: hidden ? {} : { openPath: shell.openPath, openExternal: shell.openExternal, hardware: () => getHardware(dataDir) },
-      log: process.env.JUCHU_LOG === '1' ? console.log : undefined,
+      log: process.env.CORRECHU_LOG === '1' ? console.log : undefined,
     });
     if (hidden) console.log('Local services ready.');
-    attachProtocol(session.defaultSession, handler);
+    gate = createPlayerGate(session.defaultSession, hidden ? undefined : url => shell.openExternal(url));
+    attachProtocol(session.defaultSession, handler, gate);
     attachPermissions(session.defaultSession);
-    await session.defaultSession.setProxy({ mode: 'fixed_servers', proxyRules: 'http://127.0.0.1:9' }); // with the policy below: WebRTC does not pass onBeforeRequest
+    await gate.attach();
     opened = await openWindow({ BrowserWindow, nativeTheme, screen, packaged: app.isPackaged, version: app.getVersion(), dataDir, hidden });
     const { window } = opened;
     window.webContents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp');
     window.once('closed', () => keepAwake(false));
-    window.webContents.on('render-process-gone', () => keepAwake(false));
+    window.webContents.on('render-process-gone', () => { keepAwake(false); void gate.set(false); });
+    window.webContents.on('did-navigate', () => void gate.set(false)); // the page was loaded anew, and its player is gone
     const answer = { leave: false }; // of the self-test
     const ask = hidden ? async () => answer.leave : async () => (await dialog.showMessageBox(window, {
       type: 'question', message: t`여기서 끝낼까요?`, detail: t`지금까지 한 것은 저장돼 있어요.`, buttons: [t`끝내기`, t`계속하기`], defaultId: 1, cancelId: 1,
@@ -118,6 +125,7 @@ async function launch() {
     const menu = () => installMenu(Menu, () => { void window.webContents.executeJavaScript("location.hash = '#/settings'"); });
     const actions = {
       keepAwake: on => typeof on === 'boolean' && keepAwake(on),
+      player: gate.set,
       cameraStatus: () => process.platform === 'darwin' ? systemPreferences.getMediaAccessStatus('camera') : 'unknown',
       askCamera: () => process.platform !== 'darwin' || systemPreferences.askForMediaAccess('camera'),
       openPrivacySettings: kind => openPrivacySettings(shell, kind),

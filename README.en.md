@@ -1,4 +1,4 @@
-# Juchu (주추)
+# Correchu (코렉추)
 
 A home exercise and posture-habit companion: it shows each move, talks you through it, and lets you compare your own before and after.
 
@@ -6,7 +6,7 @@ A home exercise and posture-habit companion: it shows each move, talks you throu
 
 [한국어](README.md). The app speaks Korean and English: choose on its first page, or later under **Settings > About**.
 
-![The Today screen of Juchu, with today's exercises and the start button](docs/images/today.png)
+![The Today screen of Correchu, with today's exercises and the start button](docs/images/today.png)
 
 ## First use
 
@@ -25,7 +25,7 @@ While exercising, both hands over your head means next. On the keyboard, Space p
 
 For Apple silicon Macs with macOS 13 or later.
 
-1. Download `juchu-mac-arm64.dmg` from [Releases](https://github.com/HanbeenMoon/juchu/releases/latest), open it, and drag `Juchu` into Applications.
+1. Download `correchu-mac-arm64.dmg` from [Releases](https://github.com/HanbeenMoon/correchu/releases/latest), open it, and drag `Correchu` into Applications.
 2. macOS blocks the first start, because this app is not notarised by Apple. Open **System Settings > Privacy & Security** and choose **Open Anyway**.
 3. Allow the camera.
 
@@ -36,7 +36,7 @@ The full steps, and how to check your download, are in [Opening the app for the 
 A phone can be a second camera from the side, a tilt meter, or a remote control. There is nothing to install on it.
 
 1. Put the Mac and the phone on the same Wi-Fi.
-2. In Juchu on the Mac, press the phone button at the top right and point the phone's camera at the QR code.
+2. In Correchu on the Mac, press the phone button at the top right and point the phone's camera at the QR code.
 3. If the Mac asks for local network access, allow it.
 
 The phone page comes from GitHub Pages; after that, phone and Mac talk to each other directly. Even as a camera, the phone sends joint positions, not video.
@@ -63,7 +63,7 @@ A model runs only on your Mac. See [MODELS.md](MODELS.md).
 
 ## Your records
 
-The camera is read only on your own Mac and phone. Records are only in `~/Library/Application Support/Juchu`, and saving video is off at first. The internet is used only for model downloads and links you press, the check for a new version, and fetching the phone page.
+The camera is read only on your own Mac and phone. Records are only in `~/Library/Application Support/Correchu`, and saving video is off at first. The internet is used only for model downloads and links you press, the check for a new version, and fetching the phone page.
 
 - **Export**: Settings > Privacy gives you JSON or CSV.
 - **Delete records**: Settings > Privacy > All records > Delete. Records and your answers about yourself go, and the app starts over. Screen, sound and camera settings, phone pairings and downloaded models stay.

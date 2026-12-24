@@ -20,12 +20,12 @@ This makes a self-signed code-signing certificate (20 years) and never overwrite
 4. The workflow
    - runs `npm test` on Linux
    - waits for the reviewer of the `release` environment, then on macOS checks that the tag matches `package.json`, runs `npm run test:electron`, builds with `scripts/build-mac.mjs` through `scripts/sign-keychain.sh`, checks the certificate, runs the built app with `--self-test` and compares the app in the disk image with it
-   - in a job of its own, records build provenance for the files and creates a **draft** release with `juchu-mac-arm64.dmg`, `juchu-mac-arm64.zip` and `SHA256SUMS`
+   - in a job of its own, records build provenance for the files and creates a **draft** release with `correchu-mac-arm64.dmg`, `correchu-mac-arm64.zip` and `SHA256SUMS`
 5. Try the draft's dmg on a Mac, including the first start in [open-on-mac.md](open-on-mac.md). Then publish the draft. `install.sh` stays in the repository and downloads the latest **published** release.
 
 ## What is in the app
 
-[`scripts/bundle-files.mjs`](../scripts/bundle-files.mjs) says which files are packed, and copies the licence texts (with Electron's own two) to `Juchu.app/Contents/Resources/legal`, which the settings page opens. `tests/app-bundle.test.mjs` checks the list.
+[`scripts/bundle-files.mjs`](../scripts/bundle-files.mjs) says which files are packed, and copies the licence texts (with Electron's own two) to `Correchu.app/Contents/Resources/legal`, which the settings page opens. `tests/app-bundle.test.mjs` checks the list.
 
 ## Phone page
 

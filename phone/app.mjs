@@ -28,7 +28,7 @@ const guide = ['install-share', 'install-add', 'install-open'];
 // One likely cause at a time: what it is, and what to do about it.
 const causes = [
   () => [t`맥과 같은 와이파이에 연결하세요`, t`폰의 와이파이 이름이 맥과 같아야 해요.`],
-  () => [t`맥에서 주추를 열어 주세요`, t`맥이 잠들었으면 깨워 주세요.`],
+  () => [t`맥에서 코렉추를 열어 주세요`, t`맥이 잠들었으면 깨워 주세요.`],
   () => [t`이 와이파이가 막는 것 같아요`, t`폰의 핫스팟을 켜고 맥을 연결해 보세요.`],
 ];
 let screen = 'connecting', mode = 'remote', pairing, known, wire, retry, failure;

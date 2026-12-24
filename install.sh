@@ -13,22 +13,22 @@ die() { say "$1" "$2" >&2; exit 1; }
 version=$(sw_vers -productVersion)
 [ "${version%%.*}" -ge 13 ] || die 'macOS 13 이상이 필요해요.' 'macOS 13 or later is required.'
 
-name='Juchu'
+name='Correchu'
 bundle='io.github.hanbeenmoon.juchu'
 # The certificate every release is signed with. A file somebody else put into a release does not carry it.
 certificate='DD048C6583D2D89168A8D0102EB606B9104374FC'
-release='https://github.com/HanbeenMoon/juchu/releases/latest/download'
-zip='juchu-mac-arm64.zip'
+release='https://github.com/HanbeenMoon/correchu/releases/latest/download'
+zip='correchu-mac-arm64.zip'
 directory=/Applications
 if [ ! -w "$directory" ]; then
   directory=$HOME/Applications
   mkdir -p "$directory"
   [ ! -e "/Applications/$name.app" ] ||
-    die '/Applications에 이미 Juchu가 있어요. 관리자 계정으로 실행해 주세요.' 'Juchu is already in /Applications. Run this from an administrator account.'
+    die '/Applications에 이미 Correchu가 있어요. 관리자 계정으로 실행해 주세요.' 'Correchu is already in /Applications. Run this from an administrator account.'
 fi
-pgrep -x "$name" >/dev/null 2>&1 && die 'Juchu를 끄고 다시 실행해 주세요.' 'Quit Juchu, then run this again.'
+pgrep -x "$name" >/dev/null 2>&1 && die 'Correchu를 끄고 다시 실행해 주세요.' 'Quit Correchu, then run this again.'
 dest=$directory/$name.app
-work=$(mktemp -d "${TMPDIR:-/tmp}/juchu-install.XXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/correchu-install.XXXXXX")
 staged=''
 cleanup() {
   if [ -n "$staged" ]; then
@@ -46,7 +46,7 @@ curl -fsSL --proto '=https' --proto-redir '=https' "$release/SHA256SUMS" -o "$wo
 awk -v file="$zip" 'NF==2 && $2==file && length($1)==64 && $1 ~ /^[0-9a-f]+$/ { print; count++ } END { if(count!=1) exit 1 }' "$work/SHA256SUMS" > "$work/check" &&
   (cd "$work" && shasum -a 256 -c check >/dev/null) ||
   die '내려받은 파일을 확인하지 못했어요.' 'The downloaded archive failed verification.'
-staged=$(mktemp -d "$directory/.juchu-install.XXXXXX")
+staged=$(mktemp -d "$directory/.correchu-install.XXXXXX")
 ditto -x -k "$work/$zip" "$staged"
 incoming=$staged/$name.app
 [ "$(plutil -extract CFBundleIdentifier raw "$incoming/Contents/Info.plist")" = "$bundle" ] &&

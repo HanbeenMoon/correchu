@@ -5,8 +5,7 @@ import { atomic } from '../server/store.mjs';
 const day = 24 * 60 * 60_000;
 
 export async function checkForUpdate(fetcher = fetch) {
-  const repo = new URL(BRAND.repo);
-  const api = 'https://api.github.com/repos' + repo.pathname + '/releases/latest';
+  const api = 'https://api.github.com/repositories/' + BRAND.repoId + '/releases/latest';
   try {
     const response = await fetcher(api, {
       headers: { 'User-Agent': 'DesktopClient/1.0', Accept: 'application/vnd.github+json' },

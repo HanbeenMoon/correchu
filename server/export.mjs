@@ -59,6 +59,7 @@ export async function makeExport(store, params) {
     body: JSON.stringify({
       schema: 1, exportedAt: Date.now(), app: BRAND.id, sessions, reactions,
       config: await store.config().catch(() => null), // a damaged settings file must not keep the records in
+      book: await store.book().catch(() => null),
       health: days.length ? { ...health, from: days[0].date, to: days.at(-1).date, days } : null,
     }),
   };

@@ -1,7 +1,7 @@
 // The desktop shares one stream, including while views mount and unmount.
 const listeners = new Map();
 const snapshots = new Map();
-const knownChannels = new Set(['phone', 'models', 'talk']);
+const knownChannels = new Set(['phone', 'models', 'talk', 'book']);
 const lineLimit = 64 * 1024;
 let current, retry, backoff = 300;
 

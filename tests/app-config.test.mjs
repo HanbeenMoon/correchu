@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { outliveWindow, watchCover, webPreferences } from '../app/window.mjs';
 import { fuseSettings } from '../app/fuses.mjs';
+import { createPlayerGate } from '../app/player.mjs';
+import { appReferer } from '../shared/source.mjs';
 import { allowPermission, authorizedFrame } from '../app/permissions.mjs';
 import { debuggingAllowed, launchAllowed, origin, scheme } from '../app/protocol.mjs';
 import { headers } from '../server/static.mjs';
@@ -30,7 +32,7 @@ test('window preferences and fuses explicitly set Electron trust boundaries', ()
 });
 
 test('the installed app takes no switches: another program could borrow its camera permission with them', () => {
-  const run = (...args) => launchAllowed({ packaged: true, argv: ['/Applications/Juchu.app/Contents/MacOS/Juchu', ...args] });
+  const run = (...args) => launchAllowed({ packaged: true, argv: ['/Applications/Correchu.app/Contents/MacOS/Correchu', ...args] });
   assert.equal(run(), true);
   assert.equal(run('--self-test', '-psn_0_1234', '-NSQuitAlwaysKeepsWindows', 'NO'), true);
   for (const arg of ['--inspect', '--load-extension=/tmp/x', '--use-file-for-fake-video-capture=/tmp/x', '--remote-debugging-port=1', '-r']) assert.equal(run(arg), false, arg);
@@ -95,13 +97,36 @@ test('IPC and permissions are limited to the local main frame', () => {
   assert.equal(authorizedFrame({ sender: contents, senderFrame: { ...frame } }, { webContents: contents }), false);
 });
 
+test('the network opens for the frame of the player alone, and only while there is one', async () => {
+  const calls = [], heard = {}, opened = [];
+  const session = { setProxy: async ({ mode }) => { calls.push(mode); }, closeAllConnections: async () => { calls.push('closed'); }, clearCache: async () => { calls.push('forgotten'); },
+    webRequest: { onBeforeSendHeaders(filter, listener) { Object.assign(heard, { filter, listener }); } } };
+  const gate = createPlayerGate(session, url => opened.push(url));
+  const main = { url: origin + '/', parent: null }, player = 'https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ?enablejsapi=1', frame = { url: '', parent: main };
+  const inside = { url: player, parent: main }, deeper = { url: 'https://example.invalid/ad', parent: inside }, stranger = { url: 'https://example.invalid/', parent: main };
+  await gate.attach(); assert.deepEqual(calls, ['fixed_servers']);
+  const ask = (frame, url, resourceType = 'subFrame') => gate.request({ frame, url, resourceType });
+  assert.equal(ask(frame, player), false, 'nothing is shown yet');
+  assert.equal(await gate.set('yes'), false); assert.equal(await gate.set(true), true); assert.equal(calls.at(-1), 'system');
+  assert.equal(ask(frame, player), true); assert.equal(ask(inside, 'https://i.ytimg.com/vi/x/0.jpg', 'image'), true); assert.equal(ask(deeper, 'https://example.invalid/x.js', 'script'), true); assert.equal(ask(deeper, 'https://example.invalid/ad'), true);
+  assert.equal(ask(frame, 'https://www.youtube.com/'), false); assert.equal(ask(stranger, 'https://i.ytimg.com/vi/x/0.jpg', 'image'), false);
+  assert.equal(ask(main, 'https://i.ytimg.com/vi/x/0.jpg', 'image'), false, 'the page itself never'); assert.equal(ask(main, player, 'xhr'), false); assert.equal(ask(null, 'https://i.ytimg.com/', 'xhr'), false, 'nor a worker');
+  assert.equal(gate.navigation({ frame: main, url: player }), false, 'the window never leaves the app'); assert.equal(gate.navigation({ frame: inside, url: player }), true); assert.equal(gate.navigation({ frame: inside, url: 'https://www.youtube.com/' }), false);
+  let sent; heard.listener({ resourceType: 'subFrame', requestHeaders: { Accept: '*/*' } }, answer => { sent = answer.requestHeaders; });
+  assert.deepEqual(sent, { Accept: '*/*', Referer: appReferer() }); assert.deepEqual(heard.filter.urls, ['https://www.youtube-nocookie.com/embed/*']);
+  gate.window('https://www.youtube.com/watch?v=aqz-KE-bpKQ'); gate.window('https://example.invalid/'); gate.window('javascript:1'); assert.deepEqual(opened, ['https://www.youtube.com/watch?v=aqz-KE-bpKQ']);
+  await gate.set(false); assert.deepEqual(calls.slice(-3), ['fixed_servers', 'closed', 'forgotten']); assert.equal(ask(inside, 'https://i.ytimg.com/', 'image'), false);
+  gate.window('https://www.youtube.com/watch?v=aqz-KE-bpKQ'); assert.equal(opened.length, 1);
+});
+
 test('all responses isolate the renderer and disallow external connections', () => {
   const csp = headers['Content-Security-Policy'];
   assert.match(csp, /default-src 'none'/);
   assert.match(csp, /connect-src 'self';/);
   assert.match(csp, /font-src 'self';/);
   assert.match(csp, /worker-src 'self';/);
-  assert.doesNotMatch(csp, /unsafe-inline|https?:/);
+  assert.doesNotMatch(csp, /unsafe-inline/);
+  assert.deepEqual(csp.match(/[^;]*https?:[^;]*/g), [' frame-src https://www.youtube-nocookie.com'], 'one player, and only in a frame');
   assert.equal(headers['Cross-Origin-Opener-Policy'], 'same-origin');
   assert.equal(headers['Cross-Origin-Embedder-Policy'], 'require-corp');
   assert.match(headers['Permissions-Policy'], /camera=\(self\), microphone=\(\)/);

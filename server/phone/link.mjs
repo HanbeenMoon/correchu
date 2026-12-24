@@ -12,6 +12,7 @@ const samples = new Set(['pose', 'noperson', 'orient', 'acc']);
 const actions = new Set(['next', 'pause', 'stop', 'redo', 'skip', 'pain']);
 const pairLifetime = 5 * 60_000, helloLifetime = 5000;
 const maxSessions = 8, maxWaiting = 2, maxChecks = 64;
+const isId = value => typeof value === 'string' && /^[\w-]{1,64}$/.test(value);
 const safeText = (value, limit) => typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, limit) : '';
 const vector = (value, max, min = max) => Array.isArray(value) && value.length >= min && value.length <= max && value.every(Number.isFinite);
 
@@ -22,7 +23,7 @@ function applicationMessage(message) {
   switch (type) {
     case 'hello':
       if (!modes.has(message.mode)) return null;
-      return { ...base, device: safeText(message.device, 60), ua: safeText(message.ua, 240), mode: message.mode,
+      return { ...base, device: safeText(message.device, 60), ua: safeText(message.ua, 240), mode: message.mode, page: Number.isInteger(message.page) ? message.page : 2,
         caps: Object.fromEntries(['camera', 'motion', 'wakeLock'].map(key => [key, message.caps?.[key] === true])) };
     case 'mode':
       return modes.has(message.mode) ? { ...base, mode: message.mode } : null;
@@ -45,11 +46,20 @@ function applicationMessage(message) {
     case 'remote':
       return actions.has(message.action) && (message.action !== 'pain' || Number.isInteger(message.value) && message.value >= 0 && message.value <= 10)
         ? { ...base, action: message.action, value: message.action === 'pain' ? message.value : null, id: safeText(message.id, 64) || undefined } : null;
+    // What the phone keeps for itself, see sync.mjs. Its acts and visits are checked where they are written.
+    case 'want':
+      return { ...base, have: isId(message.have) ? message.have : '' };
+    case 'do':
+      return isId(message.id) && Number.isFinite(message.at) && Array.isArray(message.acts) && message.acts.length > 0 && message.acts.length <= 20
+        ? { ...base, id: message.id, at: message.at + ts - t, acts: message.acts } : null;
+    case 'visit':
+      return isId(message.id) ? { ...base, id: message.id, visit: message.visit } : null;
     default: return null;
   }
 }
 
-export async function createLink({ dir, port = 47820, computer, onState, onMessage, log } = {}) {
+/** name: what the computer is called on its own network. It stays the same on another Wi-Fi, where the addresses do not. */
+export async function createLink({ dir, port = 47820, computer, name = '', onState, onMessage, log } = {}) {
   const identity = await loadIdentity(dir);
   const key = Buffer.from(identity.pwd);
   const registry = devices(dir);
@@ -64,9 +74,14 @@ export async function createLink({ dir, port = 47820, computer, onState, onMessa
     expiresAt = now + pairLifetime;
   };
 
-  function info() {
+  function home() {
     const all = [...sockets.keys()].filter(address => address !== '127.0.0.1'), near = all.filter(isPrivate);
     const addresses = near.length ? near : all; // a public address makes the phone ask first, so it is only given when there is no other
+    return addresses.length && /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(name) ? [...addresses, name + '.local'] : addresses;
+  }
+
+  function info() {
+    const addresses = home();
     const url = enabled && addresses.length && secret
       ? BRAND.phoneUrl + '#' + ['v1', identity.ufrag, identity.pwd, identity.fp, port, secret, addresses.join(',')].join('~')
       : null;
@@ -305,7 +320,7 @@ export async function createLink({ dir, port = 47820, computer, onState, onMessa
   }
 
   return {
-    info,
+    info, home,
     /** Without pairing there is no code and no new phone gets in: only the ones already known find the computer again. */
     on({ pairing = true } = {}) {
       return serialize(async () => {

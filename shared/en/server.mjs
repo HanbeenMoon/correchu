@@ -103,7 +103,7 @@ export default {
   '폰은 어떻게 연결해요?': 'How do I connect my phone?',
   '맥과 폰을 같은 와이파이에 연결하고, 폰 연결 화면의 QR을 폰 카메라로 비추세요. 맥이 로컬 네트워크 접근을 물으면 허용하세요. 폰에 앱을 깔지 않아도 돼요.': 'Put your Mac and phone on the same Wi-Fi, then point your phone\'s camera at the QR code on the phone screen of this app. If your Mac asks about local network access, allow it. You don\'t need to install anything on your phone.',
   '폰이 연결되지 않으면 어떻게 해요?': 'What if my phone won\'t connect?',
-  '맥과 폰이 같은 와이파이에 있는지 보세요. 맥이 로컬 네트워크 접근을 물었을 때 허용했는지도 확인하세요. 그래도 안 되면 주추를 껐다 켜고 QR을 다시 비추세요.': 'Check that your Mac and phone are on the same Wi-Fi, and that you allowed local network access when your Mac asked. If it still won\'t connect, quit Juchu, open it again and scan the QR code once more.',
+  '맥과 폰이 같은 와이파이에 있는지 보세요. 맥이 로컬 네트워크 접근을 물었을 때 허용했는지도 확인하세요. 그래도 안 되면 코렉추를 껐다 켜고 QR을 다시 비추세요.': 'Check that your Mac and phone are on the same Wi-Fi, and that you allowed local network access when your Mac asked. If it still won\'t connect, quit Correchu, open it again and scan the QR code once more.',
   '폰으로 무엇을 할 수 있어요?': 'What can I do with my phone?',
   '폰은 옆에서 보는 카메라, 몸에 대고 재는 각도기, 리모컨으로 쓸 수 있어요. 카메라로 쓸 때도 영상이 아니라 관절 위치만 맥으로 가요.': 'Your phone can be a camera that watches from the side, an angle meter you hold to your body, or a remote. Even as a camera it sends only joint positions to your Mac, not video.',
   '맥은 어디에 두나요?': 'Where do I put my Mac?',
@@ -253,4 +253,11 @@ export default {
   '정해진 답은 없어요. 10분, 15분, 20분, 30분 가운데 고르면 그 시간에 맞춰 동작을 골라 드려요.': 'There is no set answer. Pick 10, 15, 20 or 30 minutes and the moves are chosen to fit.',
   '도구가 없으면 어떻게 해요?': 'What if I have no equipment?',
   '설정의 나에서 가진 것만 골라 두면 그것으로 할 수 있는 동작만 나와요. 도구 없이 하는 동작도 있어요.': 'Under Settings, Me, tick only what you have and you\'ll only get moves that work with it. Some moves need nothing at all.',
+  // The book, own movements and the old name
+  '예전 이름의 앱(주추)이 켜져 있어요. 그 앱을 끄고 다시 열어 주세요.': 'The app is still open under its old name, Juchu. Quit it, then open this one again.',
+  '영상 파일만 넣을 수 있어요.': 'Only video files can be added.',
+  'JPEG 사진만 저장할 수 있어요.': 'Only JPEG pictures can be saved.',
+  '루틴 파일을 읽을 수 없어요.': 'The file with your routines can\'t be read.',
+  '그사이에 모두 지웠어요.': 'Everything was deleted in the meantime.',
+  '유튜브': 'YouTube', '인스타그램': 'Instagram', '틱톡': 'TikTok', '스레드': 'Threads', '페이스북': 'Facebook', '네이버': 'Naver', '비메오': 'Vimeo',
 };

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 export const webPreferences = (packaged, version) => ({
   preload: fileURLToPath(new URL('./preload.cjs', import.meta.url)),
-  additionalArguments: ['--juchu-version=' + version],
+  additionalArguments: ['--correchu-version=' + version],
   contextIsolation: true,
   sandbox: true,
   nodeIntegration: false,

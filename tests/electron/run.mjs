@@ -7,7 +7,7 @@ const args = [fileURLToPath(new URL('../..', import.meta.url)), '--self-test'];
 if (process.platform === 'linux') args.push('--ozone-platform=headless');
 const child = spawn(electron, args, {
   stdio: ['ignore', 'pipe', 'pipe'],
-  env: { ...process.env, JUCHU_SELF_TEST: '1' },
+  env: { ...process.env, CORRECHU_SELF_TEST: '1' },
 });
 let out = '', err = '';
 child.stdout.setEncoding('utf8').on('data', chunk => { out += chunk; });

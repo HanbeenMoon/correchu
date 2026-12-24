@@ -9,10 +9,11 @@ import { makeExport, range } from './export.mjs';
 import { createEvents } from './events.mjs';
 import { externalLink } from './links.mjs';
 import { speakIn } from '../shared/i18n.mjs';
+import { pageOf } from '../shared/source.mjs';
 
 const mb = 1024 * 1024;
 const readMethods = new Set(['GET', 'HEAD']);
-const logGroups = new Set(['state', 'time', 'config', 'sessions', 'reactions', 'health', 'export',
+const logGroups = new Set(['state', 'time', 'config', 'sessions', 'reactions', 'health', 'export', 'book', 'moves',
   'wipe', 'open-data-dir', 'open', 'phone', 'models', 'talk', 'events']);
 export const appOrigin = BRAND.scheme + '://local';
 export const json = (value, status = 200) => Response.json(value, { status });
@@ -85,7 +86,7 @@ export async function createApp({
   const release = await acquireLock(root);
   const shutdown = new AbortController();
   const active = new Set();
-  let closing, store, events, routes, phoneSnapshot;
+  let closing, store, events, routes, phoneSnapshot, sync, rev = 0;
   try {
     try { await (await open(join(root, '.metadata_never_index'), 'wx', 0o600)).close(); }
     catch (error) { if (error.code !== 'EEXIST') throw error; }
@@ -94,10 +95,12 @@ export async function createApp({
       phone: () => phoneSnapshot?.() ?? link?.info?.() ?? { state: 'off' },
       models: () => models?.info?.() ?? null,
       talk: () => talk?.info?.() ?? null,
+      book: () => ({ rev }),
     }, beatMs);
+    ({ rev } = await store.book());
     if (createServices) {
-      ({ link, models, talk, phoneRoutes, modelRoutes, phoneSnapshot } =
-        await createServices({ dataDir: root, emit: events.emit, os, store }));
+      ({ link, models, talk, phoneRoutes, modelRoutes, phoneSnapshot, sync } =
+        await createServices({ dataDir: root, emit: events.emit, os, store, changeBook }));
     }
     routes = [phoneRoutes?.(link), modelRoutes?.(models, talk)].filter(Boolean);
   } catch (error) {
@@ -107,7 +110,17 @@ export async function createApp({
     throw error;
   }
 
+  /** Every way to change the book goes through here, so that each open window and the phone hear of it. */
+  async function changeBook(acts) {
+    const book = await store.changeBook(acts);
+    ({ rev } = book);
+    events.emit('book', { rev });
+    sync?.changed();
+    return book;
+  }
+
   function stopServices() {
+    sync?.close();
     return Promise.allSettled([link, models, talk].map(async service => service?.close?.()));
   }
 
@@ -128,6 +141,7 @@ export async function createApp({
         if (type === 'time') return json({ now: now() });
         if (type === 'config') return json(await store.config());
         if (type === 'health') return json({ health: await store.health() });
+        if (type === 'book') return json(await store.book());
         if (type === 'export') {
           const file = await makeExport(store, params);
           return new Response(file.body, { headers: { 'Content-Type': file.contentType, 'Content-Disposition': 'attachment; filename="' + file.name + '"' } });
@@ -135,14 +149,20 @@ export async function createApp({
         if (['sessions', 'reactions'].includes(type)) {
           const { documents, problems } = await store.list(type);
           const result = type === 'sessions' ? documents.filter(range(params))
-            .map(({ id, date, kind, startedAt, endedAt, env, summary }) => ({ id, date, kind, startedAt, endedAt, env: { place: env?.place ?? '' }, summary })) : documents;
+            .map(({ id, date, kind, startedAt, endedAt, env, plan, summary }) => ({ id, date, kind, startedAt, endedAt, env: { place: env?.place ?? '' }, ...(plan ? { plan } : {}), summary })) : documents;
           return json({ [type]: result, problems });
         }
       }
       if (type === 'config' && req.method === 'PUT') {
         const patch = await readJson(), config = await store.saveConfig(patch);
         if ('lang' in patch) await speakIn(config.lang);
+        sync?.changed();
         return json(config);
+      }
+      if (type === 'book' && req.method === 'POST') {
+        const { acts } = (await readJson()) ?? {};
+        if (!Array.isArray(acts) || !acts.length || acts.length > 100) throw invalid();
+        return json(await changeBook(acts));
       }
       if (type === 'health' && req.method === 'PUT') {
         const { health, begun } = (await readJson()) ?? {};
@@ -153,7 +173,11 @@ export async function createApp({
         const { confirm } = (await readJson()) ?? {};
         if (confirm === '영상 삭제') return json(await store.wipe(['video']));
         if (confirm !== '모두 삭제') throw invalid();
-        return json(await store.wipe());
+        const wiped = await store.wipe();
+        ({ rev } = await store.book());
+        events.emit('book', { rev });
+        sync?.wiped();
+        return json(wiped);
       }
       if (type === 'open-data-dir' && req.method === 'POST') {
         if (!os.openPath) throw new ApiError(501, 'unsupported', '이 기능은 맥에서 쓸 수 있어요.');
@@ -173,9 +197,31 @@ export async function createApp({
       if (req.method === 'PUT') {
         const doc = await readJson();
         if (type === 'sessions' && doc?.app && typeof doc.app === 'object' && !doc.app.version) doc.app.version = version; // which app wrote the record
-        return json(await store.put(type, key, doc));
+        const saved = await store.put(type, key, doc);
+        sync?.changed();
+        return json(saved);
       }
-      if (req.method === 'DELETE') return json(await store.delete(type, key));
+      if (req.method === 'DELETE') {
+        const gone = await store.delete(type, key);
+        sync?.changed();
+        return json(gone);
+      }
+    }
+    // The person's own video of a movement and one picture of it. The book says what kind of video it is.
+    if (segments.length === 4 && type === 'moves' && ['video', 'picture'].includes(captureType)) {
+      if (readMethods.has(req.method)) {
+        const source = captureType === 'video' ? (await store.book()).moves.find(move => move.id === key)?.source : null;
+        // Chrome plays what comes from an iPhone or a Mac, but only under the name of the other wrapper.
+        return store.moveFile(key, captureType, captureType === 'picture' ? 'image/jpeg' : (source?.type ?? 'video/mp4').replace('quicktime', 'mp4'), req);
+      }
+      if (req.method === 'PUT') {
+        const kind = req.headers.get('content-type')?.split(';')[0].trim().toLowerCase() ?? '';
+        if (captureType === 'video' ? !/^video\/[\w.+-]{2,40}$/.test(kind) : kind !== 'image/jpeg') {
+          throw new ApiError(415, 'invalid_type', captureType === 'video' ? '영상 파일만 넣을 수 있어요.' : 'JPEG 사진만 저장할 수 있어요.');
+        }
+        const picture = captureType === 'picture';
+        return json(await store.saveMoveFile(key, captureType, () => body(req, picture ? mb : 2048 * mb, picture ? bodyTimeoutMs : videoTimeoutMs, signal)));
+      }
     }
     if (segments.length === 5 && type === 'sessions') {
       checkId(key);
@@ -219,7 +265,8 @@ export async function createApp({
         if (url.pathname === '/api/events' && req.method === 'GET') response = events.open(signal);
         else if (url.pathname === '/api/open' && req.method === 'POST') {
           const value = await readObject(req, 8192, bodyTimeoutMs, signal);
-          const target = externalLink(value?.url);
+          const own = (await store.book()).moves.map(move => pageOf(move.source));
+          const target = externalLink(value?.url, own);
           if (!os.openExternal) throw new ApiError(501, 'unsupported', '이 기능은 맥에서 쓸 수 있어요.');
           await os.openExternal(target);
           response = json({ ok: true });

@@ -18,7 +18,7 @@ This adds `Signed-off-by: Your Name <you@example.com>`. A GitHub no-reply addres
 
 ## Words
 
-Juchu is a home exercise and posture-habit companion, not a medical device. What a product says it is for decides how the law treats it, and every screen, README line and code comment counts. So never write, as something the app does or is for:
+Correchu is a home exercise and posture-habit companion, not a medical device. What a product says it is for decides how the law treats it, and every screen, README line and code comment counts. So never write, as something the app does or is for:
 
 - Korean: 교정, 치료, 재활, 진단, 검진, 측만, 통증 완화, 처방, 환자, 정상, 비정상, 척추 각도, 질환 예방
 - English: correct or treat (the body), therapy, rehab, diagnose, scoliosis, patient, pain relief, normal, and also screen (as in health screening), spinal angle, Cobb, injury prevention, prescribe, medical grade, clinically validated

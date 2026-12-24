@@ -95,7 +95,7 @@ try {
     await p.eval(`(async () => { document.documentElement.dataset.theme = 'light'; document.body.replaceChildren();
       const add = (tag, css, more) => { const n = Object.assign(document.createElement(tag), more); n.style.cssText = 'position:absolute;' + css; document.body.append(n); return n; };
       add('div', 'inset:0;background:var(--ground)', {}); await add('img', 'left:64px;top:-8px;height:646px', { src: 'data:image/webp;base64,${body}' }).decode();
-      add('div', 'left:556px;top:154px;font-weight:760;font-size:172px;letter-spacing:-.06em;line-height:1', { textContent: '주추' });
+      add('div', 'left:556px;top:154px;font-weight:760;font-size:172px;letter-spacing:-.06em;line-height:1', { textContent: '코렉추' });
       add('div', 'left:568px;top:354px;font-weight:640;font-size:41px;letter-spacing:-.03em;line-height:1.42;white-space:pre', { textContent: '보고 따라 하는 집 운동\\nHome exercise you can follow' }); await document.fonts.ready; return 1; })()`);
     await wait(900); await p.screenshot(join(site, 'og.png')); console.log('stills', p.errors.join(' ')); await p.close();
   }

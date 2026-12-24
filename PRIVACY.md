@@ -4,11 +4,11 @@
 
 ## 한국어
 
-주추에는 계정, 광고, 사용 통계 수집, 업로드 기능이 없어요. 만든 사람은 내 기록을 받지 않아요.
+코렉추에는 계정, 광고, 사용 통계 수집, 업로드 기능이 없어요. 만든 사람은 내 기록을 받지 않아요.
 
 ### 어디에 무엇이 남나요
 
-맥의 `~/Library/Application Support/Juchu` 폴더에 남아요. 폴더와 기록 파일은 내 계정만 읽을 수 있게 만들지만, 따로 암호화하지는 않아요. 백업(예: Time Machine)에는 함께 담길 수 있어요.
+맥의 `~/Library/Application Support/Correchu` 폴더에 남아요. 폴더와 기록 파일은 내 계정만 읽을 수 있게 만들지만, 따로 암호화하지는 않아요. 백업(예: Time Machine)에는 함께 담길 수 있어요.
 
 | 이름 | 내용 |
 | --- | --- |
@@ -54,11 +54,11 @@
 
 ## English
 
-Juchu has no account, ads, analytics or upload. The maker does not receive your records.
+Correchu has no account, ads, analytics or upload. The maker does not receive your records.
 
 ### What is kept, and where
 
-In `~/Library/Application Support/Juchu` on your Mac. The folder and record files are readable only by your user account, but they are not encrypted by the app. Backups such as Time Machine may include them.
+In `~/Library/Application Support/Correchu` on your Mac. The folder and record files are readable only by your user account, but they are not encrypted by the app. Backups such as Time Machine may include them.
 
 | Name | Contents |
 | --- | --- |

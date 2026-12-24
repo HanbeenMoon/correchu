@@ -14,7 +14,7 @@ const CAUSES = [
   ['주소를 눌러야 열려요.', '폰 카메라로 비추고, 뜨는 주소를 누르세요.'],
   ['기기끼리 막아 둔 와이파이일 수 있어요.', '폰의 핫스팟을 켜고 맥을 연결하세요.'],
   ['VPN이 막을 수 있어요.', '맥과 폰의 VPN을 잠깐 끄세요.'],
-  ...(window.shell ? [['맥이 로컬 네트워크를 막았을 수 있어요.', '맥 설정에서 주추를 켜 주세요.', 'localNetwork']] : []),
+  ...(window.shell ? [['맥이 로컬 네트워크를 막았을 수 있어요.', '맥 설정에서 코렉추를 켜 주세요.', 'localNetwork']] : []),
 ];
 
 /** Black on white with its quiet zone, whatever the theme. */
@@ -45,7 +45,7 @@ export function mount(root, ctx) {
   function paintWaiting() {
     const help = el('p.phone-help'), allow = quietButton([t`맥 설정 열기`, () => act(() => window.shell.openPrivacySettings(CAUSES[cause][2]))]), more = el('button.btn.bare', { type: 'button', onclick: () => { cause = (cause + 1) % CAUSES.length; say(); } });
     const say = () => {
-      if (cause < 0) help.textContent = link.known.length ? t`쓰던 폰이면 폰에서 주추를 열기만 하세요.` : t`같은 와이파이면 돼요.`;
+      if (cause < 0) help.textContent = link.known.length ? t`쓰던 폰이면 폰에서 코렉추를 열기만 하세요.` : t`같은 와이파이면 돼요.`;
       else help.replaceChildren(el('strong', { text: t(CAUSES[cause][0]) }), t(CAUSES[cause][1]));
       allow.hidden = !CAUSES[cause]?.[2]; more.textContent = cause < 0 ? t`연결이 안 돼요` : t`그래도 안 돼요`;
     };
@@ -80,7 +80,7 @@ export function mount(root, ctx) {
       if (connected) paintConnected();
       else if (next.url) paintWaiting();
       else if (next.error === 'no_address') paintTrouble(t`와이파이를 켜 주세요`, t`맥이 와이파이에 연결되면 QR이 나와요.`);
-      else if (next.error === 'bind') paintTrouble(t`주추를 껐다 켜 주세요`, t`다른 앱이 연결 자리를 쓰고 있어요.`, t`다시 연결`, start);
+      else if (next.error === 'bind') paintTrouble(t`코렉추를 껐다 켜 주세요`, t`다른 앱이 연결 자리를 쓰고 있어요.`, t`다시 연결`, start);
       else if (next.error) paintTrouble(t`맥 앱에서 열어 주세요`, t(next.error));
       else paintTrouble(t`연결을 껐어요`, t`폰은 이제 이 맥에 닿지 않아요.`, t`다시 연결`, start);
       if (came) words.querySelector('.btn')?.focus({ preventScroll: true });

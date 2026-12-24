@@ -48,6 +48,7 @@ test('events compose subsystem snapshots, live updates, heartbeat and shutdown',
   assert.deepEqual(await next(), { ch: 'phone', state: 'waiting' });
   assert.deepEqual(await next(), { ch: 'models', state: 'paused' });
   assert.deepEqual(await next(), { ch: 'talk', state: 'idle' });
+  assert.deepEqual(await next(), { ch: 'book', rev: 0 });
   assert.equal((await next()).ch, 'beat');
   app.emit('phone', { type: 'hello', ch: 'spoof' });
   assert.deepEqual(await next(), { ch: 'phone', type: 'hello' });
@@ -63,7 +64,7 @@ test('the ninth event reader displaces the first and the remaining readers stay 
   const viewers = [];
   for (let i = 0; i < 9; i++) {
     const next = await lines(app);
-    for (const ch of ['phone', 'models', 'talk', 'beat']) assert.equal((await next()).ch, ch);
+    for (const ch of ['phone', 'models', 'talk', 'book', 'beat']) assert.equal((await next()).ch, ch);
     viewers.push(next);
   }
   assert.equal(await viewers[0](), null);

@@ -1,6 +1,6 @@
 .DS_Store
 # Exports are body data. They belong in no repository.
-/juchu-*.json
-/juchu-*.csv
+/correchu-*.json
+/correchu-*.csv
 /node_modules/
 /dist/

@@ -5,7 +5,7 @@ import { Readable } from 'node:stream';
 import { appDir, inside, missing } from './config.mjs';
 
 export const headers = Object.freeze({
-  'Content-Security-Policy': "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; manifest-src 'self'; frame-src https://www.youtube-nocookie.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'Cross-Origin-Opener-Policy': 'same-origin',
@@ -47,6 +47,35 @@ export function streamFile(file, options, signal) {
   else signal.addEventListener('abort', cancel, { once: true });
   stream.once('close', () => signal.removeEventListener('abort', cancel));
   return Readable.toWeb(stream, { strategy: { highWaterMark: 64 * 1024, size: chunk => chunk.byteLength } });
+}
+
+/** An open file, whole or the part that was asked for. Takes over the file: it is closed here or when the stream ends. */
+export async function sendRange(file, type, request) {
+  try {
+    const stat = await file.stat();
+    if (!stat.isFile()) throw missing();
+    const headers = { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Content-Length': stat.size };
+    const range = request.headers.get('range');
+    let start = 0, end = stat.size - 1;
+    if (range !== null) {
+      const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+      if (match?.[1]) {
+        start = Number(match[1]);
+        if (match[2]) end = Math.min(end, Number(match[2]));
+      } else if (match?.[2]) start = Math.max(0, stat.size - Number(match[2]));
+      if (!match || (!match[1] && !match[2]) || !Number.isSafeInteger(start) || start > end) {
+        return new Response(null, { status: 416, headers: { ...headers, 'Content-Length': 0, 'Content-Range': 'bytes */' + stat.size } });
+      }
+      headers['Content-Range'] = `bytes ${start}-${end}/${stat.size}`;
+      headers['Content-Length'] = end - start + 1;
+    }
+    let data = null;
+    if (request.method !== 'HEAD' && stat.size && !request.signal.aborted) {
+      data = streamFile(file, { start, end }, request.signal);
+      file = undefined;
+    }
+    return new Response(data, { status: range === null ? 200 : 206, headers });
+  } finally { await file?.close(); }
 }
 
 export async function serveStatic(req, segments) {

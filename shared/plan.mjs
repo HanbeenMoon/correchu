@@ -1,12 +1,11 @@
 // What to do today. Rules are simple on purpose and every choice carries its reason, so the owner can overrule it.
 import { EXERCISE, EXERCISES, GEAR, exerciseSeconds, suits } from './exercises.mjs';
+import { addDays, dayNumber } from './days.mjs';
 import { t } from './i18n.mjs';
 import { HAND_KEYS } from './metric-defs.mjs';
 import { protocolSeconds } from './protocols.mjs';
 
-const DAY = 86400000;
-export const dayNumber = (date) => Math.round(Date.parse(date + 'T00:00:00Z') / DAY);
-export const addDays = (date, n) => new Date(Date.parse(date + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10);
+export { addDays, dayNumber };
 
 /** What the main part of a day is drawn from. today: the sentence for the person when this group is the day's. */
 export const FOCUS = Object.freeze([

@@ -11,6 +11,12 @@ test('only a higher version is news', () => {
   assert.equal(isNewer('1.9.0', '2.0.0'), false);
 });
 
+test('the question goes to the number of the repository, which another name does not change', async () => {
+  let asked = '';
+  assert.deepEqual(await checkForUpdate(async url => { asked = String(url); return Response.json({ tag_name: 'v3.1.0' }); }), { version: '3.1.0' });
+  assert.match(asked, /^https:\/\/api\.github\.com\/repositories\/\d+\/releases\/latest$/);
+});
+
 test('no release yet is an answer, a broken connection is not', async () => {
   assert.deepEqual(await checkForUpdate(async () => new Response('', { status: 404 })), { version: null });
   assert.deepEqual(await checkForUpdate(async () => new Response('', { status: 500 })), { version: null, failed: true });

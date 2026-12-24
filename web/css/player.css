@@ -1,0 +1,9 @@
+/* The video of a movement, and what stands in its place when there is none to show here. Nothing is ever drawn over it. */
+.pl{position:relative;display:grid;min-width:240px;min-height:200px;border-radius:var(--r);overflow:hidden;background:#000}
+.pl-video{display:block;width:100%;height:100%;border:0;object-fit:contain;background:#000}
+.pl-ask{display:grid;justify-items:center;align-content:center;gap:10px;min-height:200px;padding:28px 24px;border-radius:var(--r);background:var(--paper);color:var(--ink);text-align:center}
+.pl-ask .icon{color:var(--accent)}
+.pl-ask strong{font-size:20px;font-weight:680;letter-spacing:-.015em;text-wrap:balance}
+.pl-ask p{max-width:38ch;color:var(--ink-2);font-size:14.5px;text-wrap:pretty}
+.pl-ask .row{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 8px}
+.pl-ask .bare{min-height:36px;padding:0 12px;color:var(--ink-2);font-size:14px}

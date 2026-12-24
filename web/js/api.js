@@ -51,6 +51,14 @@ export const api = {
   /** begun: when the import began. Returns what is kept now, which may be more than this file. */
   saveHealth: (health, begun) => request('PUT', '/api/health', { begun, health }),
   deleteHealth: () => request('DELETE', '/api/health'),
+  book: () => request('GET', '/api/book'),
+  changeBook: (acts) => request('POST', '/api/book', { acts }),
+  /** The person's own video of a movement and a picture of it. Both are sent before the movement itself is saved. */
+  async saveMoveFile(mid, kind, blob) {
+    const res = await fetch(`/api/moves/${id(mid)}/${kind}`, { method: 'PUT', headers: { 'X-App': '1', 'Content-Type': kind === 'picture' ? 'image/jpeg' : blob.type || 'video/mp4' }, body: blob });
+    if (!res.ok) throw Object.assign(new Error(t((await res.json().catch(() => ({}))).error?.message ?? '영상을 저장하지 못했어요.')), { status: res.status });
+  },
+  moveFile: (mid, kind) => `/api/moves/${id(mid)}/${kind}`,
   exportUrl: (params) => '/api/export' + query(params),
   wipe: () => request('POST', '/api/wipe', { confirm: '모두 삭제' }),
   wipeVideo: () => request('POST', '/api/wipe', { confirm: '영상 삭제' }),
