@@ -8,7 +8,7 @@ const tabletop = {
   leg_R: { hip: 90, knee: 90 },
 };
 const handOnRibs = (side) => ({
-  on: `ribs_${side}`, off: [side === 'L' ? -.035 : .035, -.007, .080],
+  on: `ribs_${side}`, off: [side === 'L' ? -.018 : .018, -.007, .078],
   palm: [side === 'L' ? .05 : -.05, .19, -.98], fingers: [side === 'L' ? -1 : 1, .13, .02], pole: [side === 'L' ? 1 : -1, .35, -.35],
 });
 const supportedHead = (side) => ({
