@@ -55,7 +55,7 @@ export async function byTravel(moves) {
 const linear = (hex) => [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; });
 const shade = (rgb, k) => rgb.map((c) => c * k);
 /** The clothes of a trace are nearly the colour of its skin, so that many of them read as one body in motion and not as a pile of shorts. */
-const traceLook = (base, rgb) => ({ ...base, clay: rgb, top: shade(rgb, .74), shorts: shade(rgb, .5), wood: shade(rgb, .6), ink: shade(rgb, .4), hot: rgb });
+export const traceLook = (base, rgb) => ({ ...base, clay: rgb, top: shade(rgb, .74), shorts: shade(rgb, .5), wood: shade(rgb, .6), ink: shade(rgb, .4), hot: rgb });
 
 /** Mats and towels go: the figure stands or lies in the colour itself. What it sits on stays; what stands beside or behind somebody on their feet does not. */
 function dataOf(move) {
@@ -105,7 +105,7 @@ async function wayOf(move) {
  * Draws the trace into the box [x, y, w, h]. Time runs across the body's long side: whoever lies or kneels comes down the card, whoever
  * stands comes from the left. The last figure is whole and full; the first ones may run over `over` = [left, top] pixels beyond the box.
  */
-async function drawTrace(ctx, move, [x, y, w, h], { over, ghost, full }) {
+export async function drawTrace(ctx, move, [x, y, w, h], { over, ghost, full }) {
   const { all, last, time } = await wayOf(move), aw = all[2] - all[0], ah = all[3] - all[1], lw = last[2] - last[0], lh = last[3] - last[1];
   const down = Math.min(w / aw, h * .72 / lh), right = Math.min(h / ah, w * .68 / lw), falls = ah < aw * 1.4 && down > right, side = Math.round(falls ? down : right);
   const run = falls ? h + over[1] - lh * side : Math.min(w + over[0] - lw * side, side * ah * .95), n = Math.max(7, Math.min(14, Math.round(run / 62) + 1));

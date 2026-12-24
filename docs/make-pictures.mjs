@@ -1,14 +1,17 @@
 // Makes the pictures of the README and of the landing page out of the real app, with example records and the app's 3D figure in front of the camera:
 // node docs/make-pictures.mjs [today session move body plan follow app|plan|follow-[en-]light|dark moves stills]   `session` and the films need a graphics card.
+// The screens for posts are made only when they are named, or by docs/make-press.mjs: screen-mac-today|calendar|video|body screen-phone-today|calendar|moves
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { phoneNews } from '../server/phone/sync.mjs';
 import { sampleConfig, samplePerson } from '../server/sample.mjs';
 import { startServer } from '../server/server.mjs';
 import { STORY } from '../site/story.js';
 import { launch } from '../tests/browser/cdp.mjs';
+import { serve, speak } from './film.mjs';
 
-const out = new URL('./images/', import.meta.url).pathname, site = new URL('../site/', import.meta.url).pathname, wanted = process.argv.slice(2), args = process.env.APP_CHROME_ARGS?.split(' ') ?? [];
+const out = new URL('./images/', import.meta.url).pathname, site = new URL('../site/', import.meta.url).pathname, press = join(site, 'press'), wanted = process.argv.slice(2), args = process.env.APP_CHROME_ARGS?.split(' ') ?? [];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), day = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const config = sampleConfig(day);
 /** A film of nobody: the app's own figure in a room of another colour, eight seconds long. */
@@ -23,7 +26,7 @@ const makeFilm = (p) => p.eval(`(async () => {
   return { film: await code(new Blob(parts)), still: await code(await new Promise((r) => still.toBlob(r, 'image/jpeg', .86))) }; })()`, { timeout: 60000 }).then((x) => ({ film: Buffer.from(x.film, 'base64'), still: Buffer.from(x.still, 'base64') }));
 
 const dataDir = await mkdtemp(join(tmpdir(), 'pictures-')), server = await startServer({ port: 0, dataDir }), base = server.urls.main.replace(/\/$/, '');
-const chrome = await launch({ args, width: 1280, height: 820 });
+const chrome = await launch({ args, width: 1280, height: 820 }); let pages = null; // the address of the phone page, once it is needed
 try {
   const put = async (path, body) => { const r = await fetch(base + path, { method: 'PUT', headers: { 'X-App': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) throw new Error(`${path}: ${r.status} ${await r.text()}`); };
   await put('/api/config', config); await samplePerson({ day, film: OWN }).records(put); await mkdir(out, { recursive: true });
@@ -36,6 +39,14 @@ try {
   /** Some seconds into the person's own film. */
   const along = async (scheme) => { const p = await page('#/run?only=my_example1', { scheme, actor: true }); await until(p, `[...document.querySelectorAll('.stage button.main')].some((b) => b.offsetParent)`); await wait(700); await p.eval(`[...document.querySelectorAll('.stage button.main')].find((b) => b.offsetParent).click()`); await wait(12000); return p; };
   const today = async (scheme) => { const p = await page('#/', { scheme }); await drawn(p); return p; };
+  const body = async (scheme) => { const p = await page('#/body', { scheme }); await drawn(p); await wait(2500); return p; };
+  /** The phone page of the same person, with what the Mac hands over to it. tab: which one it stands on. */
+  const phone = async (tab, ready) => {
+    const { url } = pages ??= await serve(), ask = async (what) => (await fetch(`${base}/api/${what}`)).json(), store = { config: () => ask('config'), book: () => ask('book'), list: async (name) => ({ documents: (await ask(name))[name] }) }, news = await phoneNews(store);
+    const p = await chrome.newPage(null, { mobile: true }); await speak(p, 'ko'); await p.media({ 'prefers-color-scheme': 'light' }); await p.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true });
+    await p.goto(`${url}phone/`); await p.waitFor(`document.querySelector('#page h1')`); await p.eval(`import('/phone/storage.mjs').then((s) => s.save('notebook', ${JSON.stringify({ news, id: 'example', at: Date.now(), out: [] })}))`);
+    await p.goto('about:blank'); await p.goto(`${url}phone/`); await p.waitFor(`document.querySelector('#page h1')`); await p.eval(`document.querySelectorAll('nav button')[${tab}].click()`); await p.waitFor(ready); await drawn(p); return p;
+  };
   const SHOTS = {
     today: () => today(),
     async session() { // the figure leans on one leg, and the stage has just said so
@@ -45,25 +56,30 @@ try {
       await wait(160); return p; // before it has come back
     },
     async move() { const p = await page('#/moves/box_squat'); await drawn(p); return p; },
-    async body() { const p = await page('#/body'); await drawn(p); await wait(2500); return p; },
-    plan: () => month(), follow: () => along(),
+    body: () => body(), plan: () => month(), follow: () => along(),
+    'screen-mac-today': () => today('light'), 'screen-mac-calendar': () => month('light'), 'screen-mac-video': () => along('light'), 'screen-mac-body': () => body('light'),
+    'screen-phone-today': () => phone(0, `document.querySelector('.strip')`), 'screen-phone-moves': () => phone(2, `document.querySelector('.tile')`),
+    async 'screen-phone-calendar'() { const p = await phone(1, `document.querySelector('.days-more')`); await p.eval(`document.querySelector('.days-more').click()`); await wait(900); return p; },
     'app-light': () => today('light'), 'app-dark': () => today('dark'), 'plan-light': () => month('light'), 'plan-dark': () => month('dark'), 'follow-light': () => along('light'), 'follow-dark': () => along('dark'),
   };
   for (const n of Object.keys(SHOTS).filter((n) => /-(light|dark)$/.test(n))) SHOTS[n.replace('-', '-en-')] = SHOTS[n];
-  const asked = (n) => !wanted.length || wanted.includes(n), save = async (n) => {
+  const asked = (n) => (!wanted.length && !n.startsWith('screen-')) || wanted.includes(n), save = async (n) => {
     const p = await SHOTS[n]();
     if (/-(light|dark)$/.test(n)) { // the landing page: smaller, and as WebP
       await p.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 820, deviceScaleFactor: 1.5, mobile: false }); await wait(1200);
       const { data } = await p.send('Page.captureScreenshot', { format: 'webp', quality: 88 }); await writeFile(join(site, `${n}.webp`), Buffer.from(data, 'base64'));
+    } else if (n.startsWith('screen-')) {
+      if (n.startsWith('screen-mac')) { await p.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 820, deviceScaleFactor: 1.5, mobile: false }); await p.send('Emulation.setScrollbarsHidden', { hidden: true }); await wait(1200); }
+      await mkdir(press, { recursive: true }); const { data } = await p.send('Page.captureScreenshot', { format: 'jpeg', quality: 90 }); await writeFile(join(press, `${n}.jpg`), Buffer.from(data, 'base64'));
     } else await p.screenshot(join(out, `${n}.png`));
     console.log(n, p.errors.join(' ')); await p.close();
   };
   // The settings belong to the server, so pictures with other settings come one group after the other.
-  if (Object.keys(SHOTS).some((n) => /^(today|app|plan|follow)/.test(n) && asked(n))) {
+  if (Object.keys(SHOTS).some((n) => /^(today|app|plan|follow|screen)/.test(n) && asked(n))) {
     const p = await page('#/moves'); await drawn(p); const made = await makeFilm(p); film = made.film; await p.close();
     for (const [kind, type, body] of [['video', 'video/webm', film], ['picture', 'image/jpeg', made.still]]) { const r = await fetch(`${base}/api/moves/my_example1/${kind}`, { method: 'PUT', headers: { 'X-App': '1', 'Content-Type': type }, body }); if (!r.ok) throw new Error(`${kind}: ${r.status} ${await r.text()}`); }
   }
-  for (const [lang, look, names] of [['ko', 'light', ['today', 'session', 'move', 'body', 'plan', 'follow']], ['ko', null, ['app-light', 'app-dark', 'plan-light', 'plan-dark', 'follow-light', 'follow-dark']], ['en', null, ['app-en-light', 'app-en-dark', 'plan-en-light', 'plan-en-dark', 'follow-en-light', 'follow-en-dark']]]) {
+  for (const [lang, look, names] of [['ko', 'light', ['today', 'session', 'move', 'body', 'plan', 'follow', ...Object.keys(SHOTS).filter((n) => n.startsWith('screen-'))]], ['ko', null, ['app-light', 'app-dark', 'plan-light', 'plan-dark', 'follow-light', 'follow-dark']], ['en', null, ['app-en-light', 'app-en-dark', 'plan-en-light', 'plan-en-dark', 'follow-en-light', 'follow-en-dark']]]) {
     const now = names.filter(asked); if (!now.length) continue;
     await put('/api/config', { ...config, lang, look }); if (film) await samplePerson({ day, film: { ...OWN, bytes: film.length } }).calendar(post); for (const n of now) await save(n); // one at a time: a page that is not in front stands still
   }
@@ -104,4 +120,4 @@ try {
       add('div', 'left:568px;top:354px;font-weight:640;font-size:41px;letter-spacing:-.03em;line-height:1.42;white-space:pre', { textContent: '보고 따라 하는 집 운동\\nHome exercise you can follow' }); await document.fonts.ready; return 1; })()`);
     await wait(900); await p.screenshot(join(site, 'og.png')); console.log('stills', p.errors.join(' ')); await p.close();
   }
-} finally { await chrome.close(); await server.close(); await rm(dataDir, { recursive: true, force: true }); }
+} finally { await chrome.close(); pages?.close(); await server.close(); await rm(dataDir, { recursive: true, force: true }); }

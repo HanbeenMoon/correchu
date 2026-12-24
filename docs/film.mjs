@@ -33,7 +33,7 @@ export async function serve(more = {}) {
 /** Runs in the page before any of its own scripts. start: the time of day at the beginning, in milliseconds. */
 function clock(start) {
   if (window.top !== window) return;
-  const Real = Date, frame = requestAnimationFrame.bind(window), port = new MessageChannel(), turns = [], waiting = new Set(), timers = new Map(), frames = new Map();
+  const Real = Date, frame = requestAnimationFrame.bind(window), port = new MessageChannel(), turns = [], waiting = new Set(), timers = new Map(), frames = new Map(), called = new Map(); // called: what still has its turn in this picture; it can be cancelled like the rest
   let now = 0, last = 0, id = 0;
   port.port1.onmessage = () => turns.shift()?.();
   const turn = () => new Promise((done) => { turns.push(done); port.port2.postMessage(0); }), put = (o, name, value) => Object.defineProperty(o, name, { value, configurable: true, writable: true });
@@ -47,7 +47,7 @@ function clock(start) {
   let seed = 7; Math.random = () => { seed = seed * 48271 % 2147483647; return seed / 2147483647; };
   const later = (every) => (fn, ms = 0, ...args) => { ms = Math.max(1, Number(ms) || 0); timers.set(++id, { at: now + ms, every: every ? ms : 0, run: () => fn(...args) }); return id; };
   put(window, 'setTimeout', later(false)); put(window, 'setInterval', later(true)); for (const name of ['clearTimeout', 'clearInterval']) put(window, name, (n) => { timers.delete(n); });
-  put(window, 'requestAnimationFrame', (fn) => { frames.set(++id, fn); return id; }); put(window, 'cancelAnimationFrame', (n) => { frames.delete(n); });
+  put(window, 'requestAnimationFrame', (fn) => { frames.set(++id, fn); return id; }); put(window, 'cancelAnimationFrame', (n) => { frames.delete(n); called.delete(n); });
 
   // What takes real time and tells the page itself when it is done.
   for (const [o, ...names] of [[window, 'fetch', 'createImageBitmap'], [Response.prototype, 'json', 'text', 'arrayBuffer', 'blob'], [Blob.prototype, 'text', 'arrayBuffer'], [HTMLImageElement.prototype, 'decode'], [globalThis.SubtleCrypto?.prototype ?? {}, 'digest']]) {
@@ -102,9 +102,15 @@ function clock(start) {
       const to = now + ms;
       for (;;) { let next = null; for (const [n, t] of timers) if (t.at <= to && (!next || t.at < next[1].at)) next = [n, t]; if (!next) break; const [n, t] = next; now = Math.max(now, t.at); if (t.every) t.at += t.every; else timers.delete(n); call(t.run); await turn(); }
       now = to; setAnimations(); await turn(); showFilms(now - last); last = now;
-      const run = [...frames.values()]; frames.clear(); for (const fn of run) call(fn, now); setAnimations();
+      for (const [n, fn] of frames) called.set(n, fn); frames.clear(); for (const [n, fn] of called) { called.delete(n); call(fn, now); } setAnimations();
     },
   });
+}
+
+/** The language a page takes its visitor to speak. */
+export async function speak(page, lang) {
+  await page.send('Emulation.setLocaleOverride', { locale: lang === 'ko' ? 'ko_KR' : 'en_US' });
+  await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `Object.defineProperty(navigator, 'language', { value: '${lang === 'ko' ? 'ko-KR' : 'en-US'}' });` });
 }
 
 /** Counts what a page is still fetching. A stream that never ends and the bytes of a film do not count. */
@@ -116,11 +122,11 @@ function watchNetwork(page) {
   return { open, get seen() { return seen; } };
 }
 
-/** Films as the networks take them: H.264 High, 4:2:0, closed groups of two seconds at most, bt709, the index in front, a silent track, no edit list. */
+/** Films as the networks take them: H.264 High, 4:2:0, closed groups of two seconds at most, bt709, the index in front, a silent track, no edit list; the track begins later by what an AAC encoder puts before it. */
 function encoder({ out, fps, seconds, crf }) {
-  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(fps), '-i', '-', '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-map', '0:v', '-map', '1:a', '-t', String(seconds),
+  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(fps), '-i', '-', '-itsoffset', '0.0213334', '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-map', '0:v', '-map', '1:a', '-t', String(seconds),
     '-vf', 'scale=in_range=pc:in_color_matrix=bt601:out_range=tv:out_color_matrix=bt709:flags=accurate_rnd+full_chroma_int,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
-    '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-tune', 'animation', '-crf', String(crf), '-g', String(fps * 2), '-flags', '+cgop', '-bf', '0', '-r', String(fps), '-c:a', 'aac', '-b:a', '128k', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:v', '+bitexact+cgop', '-flags:a', '+bitexact', '-movflags', '+faststart', '-use_editlist', '0', out], { stdio: ['pipe', 'inherit', 'inherit'] });
+    '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-tune', 'animation', '-refs', '4', '-level:v', '4.2', '-crf', String(crf), '-g', String(fps * 2), '-flags', '+cgop', '-bf', '0', '-r', String(fps), '-c:a', 'aac', '-b:a', '128k', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:v', '+bitexact+cgop', '-flags:a', '+bitexact', '-movflags', '+faststart', '-use_editlist', '0', out], { stdio: ['pipe', 'inherit', 'inherit'] });
   const done = new Promise((ok, no) => { ff.once('error', no); ff.once('close', (code) => (code ? no(new Error(`ffmpeg ended with ${code}`)) : ok())); }); done.catch(() => {}); ff.stdin.on('error', () => {});
   return { write: (data) => (ff.stdin.write(data) ? null : Promise.race([new Promise((ok) => { ff.stdin.once('drain', ok); }), done])), end: () => { ff.stdin.end(); return done; } };
 }
