@@ -4,11 +4,11 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { phoneNews } from '../server/phone/sync.mjs';
 import { sampleConfig, samplePerson } from '../server/sample.mjs';
 import { startServer } from '../server/server.mjs';
 import { STORY } from '../site/story.js';
 import { launch } from '../tests/browser/cdp.mjs';
+import { phoneNews } from '../server/phone/sync.mjs';
 import { serve, speak } from './film.mjs';
 
 const out = new URL('./images/', import.meta.url).pathname, site = new URL('../site/', import.meta.url).pathname, press = join(site, 'press'), wanted = process.argv.slice(2), args = process.env.APP_CHROME_ARGS?.split(' ') ?? [];

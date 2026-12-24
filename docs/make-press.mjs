@@ -18,9 +18,9 @@ import { FLAGS, film, serve, speak } from './film.mjs';
 
 const press = new URL('../site/press/', import.meta.url), MOST = 12 * 1024 * 1024, wanted = process.argv.slice(2);
 const SCREENS = ['mac-today', 'mac-calendar', 'mac-video', 'mac-body', 'phone-today', 'phone-calendar', 'phone-moves'].map((n) => `screen-${n}`);
-/** Films of the demos. The phone's is 1080 wide, as tall as a story and as a post; the page is laid out for the height it gets. */
+/** Films of the demos. The phone's is 1080 wide, as tall as a story and as a post; the page is laid out for the height it gets. top: over a story the networks write the name of the account, so the words begin under it. */
 const FILMS = {
-  'demo-phone-story': { path: 'phone/#demo=film', lang: 'ko', w: 360, h: 640, scale: 3, mobile: true }, 'demo-phone-story-en': { path: 'phone/#demo=film', lang: 'en', w: 360, h: 640, scale: 3, mobile: true },
+  'demo-phone-story': { path: 'phone/#demo=film', lang: 'ko', w: 360, h: 640, scale: 3, top: 56, mobile: true }, 'demo-phone-story-en': { path: 'phone/#demo=film', lang: 'en', w: 360, h: 640, scale: 3, top: 56, mobile: true },
   'demo-phone-post': { path: 'phone/#demo=film', lang: 'ko', w: 432, h: 540, scale: 2.5, mobile: true },
   'demo-mac-wide': { lang: 'ko', w: 1280, h: 720, scale: 1.5 },
 };

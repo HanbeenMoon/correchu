@@ -33,14 +33,14 @@ export async function serve(more = {}) {
 /** Runs in the page before any of its own scripts. start: the time of day at the beginning, in milliseconds. */
 function clock(start) {
   if (window.top !== window) return;
-  const Real = Date, frame = requestAnimationFrame.bind(window), port = new MessageChannel(), turns = [], waiting = new Set(), timers = new Map(), frames = new Map(), called = new Map(); // called: what still has its turn in this picture; it can be cancelled like the rest
+  const Real = Date, frame = requestAnimationFrame.bind(window), port = new MessageChannel(), turns = [], waiting = new Map(), timers = new Map(), frames = new Map(), called = new Map(); // called: what still has its turn in this picture; it can be cancelled like the rest
   let now = 0, last = 0, id = 0;
   port.port1.onmessage = () => turns.shift()?.();
   const turn = () => new Promise((done) => { turns.push(done); port.port2.postMessage(0); }), put = (o, name, value) => Object.defineProperty(o, name, { value, configurable: true, writable: true });
   const call = (fn, ...args) => { try { fn(...args); } catch (e) { console.error(e); reportError(e); } };
   /** The clock stands still until this is over, whether it goes well or not. */
-  const wait = (promise) => { waiting.add(promise); promise.then(() => {}, () => {}).finally(() => waiting.delete(promise)); return promise; };
-  const heard = (o, ...names) => wait(new Promise((done) => { for (const n of names) o.addEventListener(n, done, { once: true }); }));
+  const wait = (promise, what = 'a film') => { waiting.set(promise, what); promise.then(() => {}, () => {}).finally(() => waiting.delete(promise)); return promise; };
+  const heard = (o, ...names) => wait(new Promise((done) => { for (const n of names) o.addEventListener(n, done, { once: true }); }), `${o.constructor.name} ${names[0]}`);
 
   put(performance, 'now', () => now); Object.defineProperty(performance, 'timeOrigin', { get: () => start });
   globalThis.Date = new Proxy(Real, { construct: (t, x, n) => Reflect.construct(t, x.length ? x : [start + now], n), apply: () => new Real(start + now).toString(), get: (t, k) => (k === 'now' ? () => Math.floor(start + now) : t[k]) });
@@ -51,7 +51,7 @@ function clock(start) {
 
   // What takes real time and tells the page itself when it is done.
   for (const [o, ...names] of [[window, 'fetch', 'createImageBitmap'], [Response.prototype, 'json', 'text', 'arrayBuffer', 'blob'], [Blob.prototype, 'text', 'arrayBuffer'], [HTMLImageElement.prototype, 'decode'], [globalThis.SubtleCrypto?.prototype ?? {}, 'digest']]) {
-    for (const name of names) if (o[name]) { const real = o[name]; put(o, name, function (...args) { return wait(real.apply(this, args)); }); }
+    for (const name of names) if (o[name]) { const real = o[name]; put(o, name, function (...args) { return wait(real.apply(this, args), name); }); }
   }
   const { open } = IDBFactory.prototype, { transaction } = IDBDatabase.prototype;
   IDBFactory.prototype.open = function (...x) { const r = open.apply(this, x); heard(r, 'success', 'error', 'blocked'); return r; };
@@ -69,15 +69,20 @@ function clock(start) {
   };
   Media.pause = function () { const f = films.get(this); if (!f) { own.pause.call(this); return; } if (f.on) { f.on = false; void turn().then(() => tell(this, 'pause')); } };
   Object.defineProperty(Media, 'paused', { configurable: true, get() { return films.has(this) ? !films.get(this).on : own.paused.call(this); } });
+  /** One that begins by itself does so at zero, however long it took to arrive. */
+  function holdFilms() { for (const v of document.querySelectorAll('video')) if (!v.srcObject && !films.has(v) && !own.paused.call(v)) { own.pause.call(v); const f = { on: true, at: 0, set: 0 }; films.set(v, f); show(v, f); } }
+  const comes = (v) => v.autoplay && !v.srcObject && !films.has(v) && !v.error && v.networkState !== 3 && v.readyState < 4;
+  function show(v, f) {
+    f.set = Math.min(v.duration, f.at + .004); // well inside the picture, not on the edge between two
+    const there = heard(v, 'seeked', 'emptied', 'error'), shown = wait(v.requestVideoFrameCallback ? Promise.race([new Promise((done) => { v.requestVideoFrameCallback(done); }), there.then(() => new Promise(frame))]) : there); v.currentTime = f.set; return shown;
+  }
   function showFilms(ms) {
-    for (const v of document.querySelectorAll('video')) if (!v.srcObject && !films.has(v) && !own.paused.call(v)) { own.pause.call(v); filmOf(v).on = true; } // it began by itself
+    holdFilms();
     for (const [v, f] of films) {
       if (!f.on || v.readyState < 1 || !(v.duration > 0)) continue;
       if (Math.abs(v.currentTime - f.set) > .02) f.at = v.currentTime; // the page has gone somewhere else in it
       f.at += ms / 1000 * v.playbackRate; const over = f.at >= v.duration; if (over) f.at = v.loop ? f.at % v.duration : v.duration;
-      f.set = Math.min(v.duration, f.at + .004); // well inside the picture, not on the edge between two
-      const shown = v.requestVideoFrameCallback ? Promise.race([new Promise((done) => { v.requestVideoFrameCallback(done); }), heard(v, 'seeked').then(turn).then(() => new Promise(frame))]) : heard(v, 'seeked');
-      void wait(shown); v.currentTime = f.set; if (over && !v.loop) { f.on = false; void wait(shown.then(() => tell(v, 'pause', 'ended'))); }
+      const shown = show(v, f); if (over && !v.loop) { f.on = false; void wait(shown.then(() => tell(v, 'pause', 'ended'))); }
     }
   }
 
@@ -93,11 +98,12 @@ function clock(start) {
     }
   }
 
-  const loading = () => waiting.size > 0 || document.readyState === 'loading' || document.fonts.status === 'loading' || [...document.images].some((i) => !i.complete && i.loading !== 'lazy');
+  /** What is still on its way, or ''. */
+  const loading = () => [...waiting.values()][0] ?? (document.readyState === 'loading' ? 'the document' : document.fonts.status === 'loading' ? 'the fonts' : [...document.images].some((i) => !i.complete && i.loading !== 'lazy') ? 'a picture' : [...document.querySelectorAll('video')].some(comes) ? 'a film that begins by itself' : '');
   put(globalThis, '__film', {
     get now() { return now; },
-    /** Resolves when nothing is on its way for some turns. */
-    async quiet(calm) { for (let n = 0; n < calm;) { await turn(); if (loading()) { await new Promise(frame); n = 0; } else n++; } await new Promise(frame); setAnimations(); },
+    /** The mark in a field would blink in real time, so it is not shown. Resolves when nothing is on its way for some turns, or with what it is after `patience` milliseconds. */
+    async quiet(calm, patience) { document.documentElement?.style.setProperty('caret-color', 'transparent'); const end = Real.now() + patience; for (let n = 0; n < calm;) { await turn(); holdFilms(); const what = loading(); if (what && Real.now() > end) return what; if (what) { await new Promise(frame); n = 0; } else n++; } await new Promise(frame); setAnimations(); return ''; },
     async step(ms) {
       const to = now + ms;
       for (;;) { let next = null; for (const [n, t] of timers) if (t.at <= to && (!next || t.at < next[1].at)) next = [n, t]; if (!next) break; const [n, t] = next; now = Math.max(now, t.at); if (t.every) t.at += t.every; else timers.delete(n); call(t.run); await turn(); }
@@ -113,11 +119,11 @@ export async function speak(page, lang) {
   await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `Object.defineProperty(navigator, 'language', { value: '${lang === 'ko' ? 'ko-KR' : 'en-US'}' });` });
 }
 
-/** Counts what a page is still fetching. A stream that never ends and the bytes of a film do not count. */
+/** Counts what a page is still fetching. A stream that never ends does not count, nor do the bytes of a film. */
 function watchNetwork(page) {
   const open = new Map(); let seen = 0;
   page.onEvent('Network.requestWillBeSent', ({ requestId, request, type }) => { if (/^https?:/.test(request.url) && !/Media|WebSocket|EventSource|Ping/.test(type)) { open.set(requestId, request.url); seen++; } });
-  page.onEvent('Network.responseReceived', ({ requestId, response }) => { if (/event-stream/.test(response.mimeType)) open.delete(requestId); });
+  page.onEvent('Network.responseReceived', ({ requestId, type }) => { if (/Fetch|XHR/.test(type)) open.delete(requestId); }); // the clock in the page knows whether the rest is awaited
   for (const name of ['Network.loadingFinished', 'Network.loadingFailed']) page.onEvent(name, ({ requestId }) => { open.delete(requestId); });
   return { open, get seen() { return seen; } };
 }
@@ -136,20 +142,22 @@ export const morning = () => new Date().setHours(8, 20, 0, 0);
 
 /**
  * page: a tab of tests/browser/cdp.mjs that is still empty; it belongs to the film from then on. w, h: the window in CSS pixels; the film is `scale` times as large.
+ * top: how much of the page the phone covers at the top, as a notch does. at: the time of day at the first moment of the page.
  * before({ page, run, until }): what happens before the first picture. run(ms) lets time pass, until(expression) lets it pass until the page says so.
  * Returns { pictures, bytes, ms, same }: `same` is equal for two films only when every picture is.
  */
-export async function film({ page, url, w, h, scale, seconds, fps = 30, out, before, at = morning(), mobile = false, crf = 20 }) {
+export async function film({ page, url, w, h, scale, seconds, fps = 30, out, before, at = morning(), mobile = false, top = 0, crf = 20 }) {
   const began = Date.now(), net = watchNetwork(page), tick = 1000 / fps, count = Math.round(seconds * fps), hash = createHash('sha256');
   if (w * scale % 2 || h * scale % 2) throw new Error(`a film needs even sizes, not ${w * scale}x${h * scale}`);
   await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `(${clock})(${at})` });
   await page.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: scale, mobile });
+  if (top) await page.send('Emulation.setSafeAreaInsetsOverride', { insets: { top } });
   await page.send('Animation.enable'); await page.send('Animation.setPlaybackRate', { playbackRate: 0 });
   await page.goto(url); await page.waitFor('globalThis.__film');
   /** Until nothing is on its way. After something was fetched, what it holds may ask for more. */
   async function settle(seen) {
     for (const end = Date.now() + PATIENCE; ;) {
-      const before = net.seen; await page.eval(`__film.quiet(${before === seen ? 3 : 12})`);
+      const before = net.seen, what = await page.eval(`__film.quiet(${before === seen ? 3 : 12}, ${PATIENCE})`); if (what) throw new Error(`still waiting for ${what}`);
       if (!net.open.size && net.seen === before) { if (before === seen) return; seen = before; }
       if (Date.now() > end) throw new Error(`still waiting for ${[...net.open.values()].join(', ') || 'the page'}`);
       if (net.open.size) await new Promise((r) => setTimeout(r, 15));
