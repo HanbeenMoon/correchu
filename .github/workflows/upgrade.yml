@@ -1,0 +1,41 @@
+name: Upgrade
+# On a clean Mac: version 2.1.0 with records, then the new version through install.sh. By hand before a release is published
+# (run: the number of its "macOS release" run), and by itself afterwards.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Run of "macOS release" whose files are not published yet
+permissions:
+  actions: read
+  contents: read
+jobs:
+  upgrade:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - run: npm ci --omit=dev
+      - name: Files that are not published yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run }}
+        run: |
+          [ -z "$RUN" ] && exit 0
+          gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name mac-arm64 --dir "$RUNNER_TEMP/files"
+          echo "FILES=$RUNNER_TEMP/files" >> "$GITHUB_ENV"
+      - run: bash tests/upgrade.sh ${FILES:+"$FILES"}
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: look
+          path: ${{ runner.temp }}/look
+          if-no-files-found: ignore
