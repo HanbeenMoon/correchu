@@ -8,7 +8,7 @@ import { shellFolder } from '../server/config.mjs';
 import { createSample } from '../server/sample.mjs';
 import { createServices } from '../server/services.mjs';
 import { getHardware } from '../server/models/hardware.mjs';
-import { demoLang, openDemo, passingFolder } from './demo.mjs';
+import { demoLang, goesWith, openDemo, passingFolder } from './demo.mjs';
 import { allowOnSamples, allowPermission, attachPermissions, authorizedFrame, openPrivacySettings } from './permissions.mjs';
 import { attachProtocol, debuggingAllowed, guardContents, launchAllowed, origin, scheme } from './protocol.mjs';
 import { askBeforeLeaving, closeBeforeEnd, openWindow, outliveWindow, watchCover } from './window.mjs';
@@ -81,6 +81,7 @@ async function launch() {
     await cards?.close();
   }
   closeBeforeEnd(app, close);
+  if (demo) goesWith(() => app.quit());
   app.on('window-all-closed', () => app.quit());
   app.on('second-instance', () => show?.());
   app.on('web-contents-created', (_event, contents) => guardContents(contents, () => gate));
@@ -103,7 +104,7 @@ async function launch() {
     window.webContents.on('render-process-gone', () => { keepAwake(false); void gate.set(false); });
     window.webContents.on('did-navigate', () => void gate.set(false)); // the page was loaded anew, and its player is gone
     const answer = { leave: false }; // of the self-test
-    const ask = hidden ? async () => answer.leave : async () => (await dialog.showMessageBox(window, {
+    const ask = hidden ? async () => answer.leave : demo ? async () => true : async () => (await dialog.showMessageBox(window, {
       type: 'question', message: t`여기서 끝낼까요?`, detail: t`하던 것은 여기서 멈춰요. 이미 저장한 기록은 그대로 있어요.`, buttons: [t`끝내기`, t`계속하기`], defaultId: 1, cancelId: 1,
     })).response === 0;
     askBeforeLeaving({ window, ask, leave: () => opened.save().then(() => window.destroy()) });

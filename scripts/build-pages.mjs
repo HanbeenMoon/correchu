@@ -2,15 +2,15 @@ import { createHash } from 'node:crypto';
 import { chmod, cp, lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile, realpath } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import files from '../phone/files.mjs';
+import files, { demo } from '../phone/files.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
-/** Copies the phone page and everything it needs, and stamps the worker's list with a hash of the contents: a phone fetches a new copy when any file changed. */
+/** Copies the phone page, its demo and everything they need, and stamps the worker's list with a hash of the contents: a phone fetches a new copy when any file it keeps changed. */
 export async function copyPhone(stage) {
   const hash = createHash('sha256');
-  for (const file of files) {
-    if (!/^(phone|shared|vendor|web)\//.test(file) || file.split('/').some(part => !part || part.startsWith('.'))) {
+  for (const file of [...files, ...demo]) {
+    if (!/^(phone|shared|vendor|web|demo)\//.test(file) || file.split('/').some(part => !part || part.startsWith('.'))) {
       throw new Error('Invalid Pages asset: ' + file);
     }
     const source = join(root, file);
@@ -18,7 +18,7 @@ export async function copyPhone(stage) {
     const target = join(stage, file);
     await mkdir(dirname(target), { recursive: true });
     await cp(source, target);
-    hash.update(file).update(await readFile(target));
+    if (!demo.includes(file)) hash.update(file).update(await readFile(target));
   }
   const list = join(stage, 'phone/files.mjs'), text = await readFile(list, 'utf8');
   const stamped = text.replace("version = 'local'", `version = '${hash.digest('hex').slice(0, 16)}'`);

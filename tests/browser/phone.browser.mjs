@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { extname, join, resolve } from 'node:path';
 import { once } from 'node:events';
 import { setTimeout as wait } from 'node:timers/promises';
-import files from '../../phone/files.mjs';
+import files, { demo } from '../../phone/files.mjs';
 import qrcode from '../../vendor/qrcode/qrcode.mjs';
 import { createLink } from '../../server/phone/link.mjs';
 import { createSync } from '../../server/phone/sync.mjs';
@@ -35,7 +35,7 @@ exec "$PHONE_CHROME_EXECUTABLE" "${'${arguments[@]}'}"
 }
 const { launch } = await import('./cdp.mjs');
 const root = new URL('../../', import.meta.url);
-const paths = new Set(files);
+const paths = new Set([...files, ...demo]);
 const mime = {
   '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.css': 'text/css', '.woff2': 'font/woff2', '.wasm': 'application/wasm',
@@ -62,7 +62,7 @@ const server = createServer(async (request, response) => {
     const path = new URL(request.url, 'http://localhost').pathname;
     requests.push(request.url);
     // Each prefix is a phone of its own: the page keeps its key under its own path.
-    const file = path.replace(/^\/\w+\/(?=(?:phone|web|shared|vendor)\/)/, '').replace(/^phone\/$/, 'phone/index.html');
+    const file = path.replace(/^\/\w+\/(?=(?:phone|web|shared|vendor|demo)\/)/, '').replace(/^(phone|demo)\/$/, '$1/index.html');
     if (!realModel && (file === 'vendor/mediapipe/vision_bundle.mjs' || path === '/__phone-test/body.mjs')) {
       response.writeHead(200, { 'Content-Type': 'text/javascript' }).end(file === 'vendor/mediapipe/vision_bundle.mjs' ? simulatedVision : fixture);
       return;

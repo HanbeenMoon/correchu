@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { BRAND } from '../shared/brand.mjs';
-import files from '../phone/files.mjs';
+import files, { demo } from '../phone/files.mjs';
 import { copyPhone } from '../scripts/build-pages.mjs';
 import { answerSdp, computerOf, connect, durablePairing, needsConsent, parsePairing, scannedPairing, stamped } from '../phone/connection.mjs';
 
@@ -102,14 +102,14 @@ test('static entry uses relative resources and locks down external HTTP connecti
   await Promise.all(files.map(path => readFile(new URL(path, root))));
 });
 
-test('the list for Pages and the worker holds every file the page can load', async () => {
-  const root = new URL('../', import.meta.url), listed = new Set(files), seen = new Set();
-  const html = await readFile(new URL('phone/index.html', root), 'utf8');
-  const open = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(([, path]) => new URL(path, new URL('phone/index.html', root)));
-  open.push(new URL('phone/sw.js', root));
+/** Follows every import, style and file from a page on, and returns what was met. Each has to be in the list. */
+async function follow(page, listed, more = [], but = []) {
+  const root = new URL('../', import.meta.url), seen = new Set();
+  const html = await readFile(new URL(page, root), 'utf8');
+  const open = [page, ...more].map(path => new URL(path, root)).concat([...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(([, path]) => new URL(path, new URL(page, root))));
   while (open.length) {
     const url = open.pop(), path = url.href.slice(root.href.length);
-    if (seen.has(path)) continue;
+    if (seen.has(path) || but.includes(path)) continue;
     seen.add(path);
     assert.ok(listed.has(path), path + ' is missing in phone/files.mjs');
     if (path.startsWith('vendor/') || !/\.(m?js|css)$/.test(path)) continue;
@@ -118,7 +118,24 @@ test('the list for Pages and the worker holds every file the page can load', asy
       : text.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*|new URL\()'(\.[^']*\.[a-z0-9]+)'/g);
     for (const [, link] of links) open.push(new URL(link, url));
   }
+  return seen;
+}
+
+test('the lists for Pages and the worker hold every file the page and its demo can load', async () => {
+  const seen = await follow('phone/index.html', new Set(files), ['phone/sw.js'], ['phone/demo.mjs']); // the page itself never asks for the demo
   assert.ok(seen.has('web/figure/body.bin') && seen.has('web/figure/moves/floor.mjs') && seen.has('shared/en.mjs'));
+  const more = await follow('demo/index.html', new Set([...files, ...demo]));
+  assert.deepEqual(demo.filter(path => !more.has(path)), [], 'nothing is published for nobody');
+  assert.deepEqual(demo.filter(path => files.includes(path)), [], 'no phone keeps what only the demo needs');
+});
+
+test('the demo is the same page with samples in it, outside the folder that a kept copy answers for', async () => {
+  const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8'), [page, own] = await Promise.all(['phone/index.html', 'demo/index.html'].map(read));
+  const part = (html, from) => html.slice(html.indexOf(from)), rule = html => html.match(/Content-Security-Policy" content="([^"]+)"/)[1];
+  assert.equal(part(own, '<body>'), part(page, '<body>')); assert.equal(rule(own), rule(page));
+  const loads = html => [...html.matchAll(/<(?:script|link rel="stylesheet")[^>]*(?:src|href)="([^"]+)"/g)].map(([, path]) => path);
+  assert.deepEqual(loads(own), loads(page).map(path => path.replace(/^\.\//, '../phone/')));
+  assert.match(own, /<html lang="ko" data-demo>/); assert.doesNotMatch(page, /data-demo/); assert.doesNotMatch(own, /rel="manifest"|web-app-capable/, 'it is nothing to put on a home screen');
 });
 
 test('the built page carries a version made from its contents', async () => {
@@ -126,5 +143,6 @@ test('the built page carries a version made from its contents', async () => {
   try {
     await copyPhone(stage);
     assert.match(await readFile(join(stage, 'phone/files.mjs'), 'utf8'), /version = '[0-9a-f]{16}'/);
+    await Promise.all(demo.map(path => readFile(join(stage, path))));
   } finally { await rm(stage, { recursive: true, force: true }); }
 });

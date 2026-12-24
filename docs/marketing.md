@@ -10,7 +10,7 @@ For people who write or post about Correchu: which files are ready, which screen
 
 | 화면 | 보여 주는 것 | 여는 곳 | 준비된 파일 |
 | --- | --- | --- | --- |
-| 10초 데모 | 저장해 둔 영상 하나가 오늘 루틴이 되고 달력에 들어가요 | 폰: [데모 주소](https://hanbeenmoon.github.io/correchu/phone/#demo) · 맥: 메뉴 막대 **코렉추 > 샘플로 둘러보기** | `demo-phone-story.mp4` `demo-phone-post.mp4` `demo-mac-wide.mp4` |
+| 10초 데모 | 저장해 둔 영상 하나가 오늘 루틴이 되고 달력에 들어가요 | 폰: [데모 주소](https://hanbeenmoon.github.io/correchu/demo/) · 맥: 메뉴 막대 **코렉추 > 샘플로 둘러보기** | `demo-phone-story.mp4` `demo-phone-post.mp4` `demo-mac-wide.mp4` |
 | 공유 카드 | 오늘 한 운동, 잰 값, 이번 달에 한 날 | 맥: 운동을 마친 화면, 내 몸, 달력에 있는 **카드** · 폰: 운동을 마친 화면과 한 달을 편 달력에 있는 **카드 만들기** | `card-done-…` `card-measure-…` `card-month-…` |
 | 오늘 | 3D 몸이 오늘 할 동작을 보여 줘요 | 앱을 열면 나오는 화면 | `screen-phone-today.jpg` `screen-mac-today.jpg` |
 | 달력 | 루틴마다 색이 다르고, 한 날에는 표시가 남아요 | 달력 | `screen-phone-calendar.jpg` `screen-mac-calendar.jpg` |
@@ -26,7 +26,7 @@ For people who write or post about Correchu: which files are ready, which screen
 
 1. 제어 센터에서 방해금지를 켜요. 알림이 함께 찍히지 않아요.
 2. 제어 센터의 화면 기록을 눌러요. 3초 뒤에 시작해요.
-3. 사파리로 [데모 주소](https://hanbeenmoon.github.io/correchu/phone/#demo)를 열고 **데모 보기**를 눌러요. 10초 뒤에 끝나요.
+3. 사파리로 [데모 주소](https://hanbeenmoon.github.io/correchu/demo/)를 열고 **데모 보기**를 눌러요. 10초 뒤에 끝나요.
 4. 화면 기록을 멈추고, 사진 앱에서 앞뒤와 주소창을 잘라요. 주소창 없이 매끈한 영상이 필요하면 준비된 파일을 쓰세요.
 
 맥에서 찍기:

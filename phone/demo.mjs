@@ -1,6 +1,6 @@
-// The demo behind #demo: the same app with invented records, playing itself in ten seconds. app.mjs takes everything the app shares with the world outside
+// The demo at demo/: the same app with invented records, playing itself in ten seconds. app.mjs takes everything the app shares with the world outside
 // from here instead: what is kept stays in this page, there is no Mac, nothing is asked for and no link leads anywhere.
-// #demo opens with a cover, #demo=play begins at once, #demo=film too and has no buttons at the end.
+// It opens with a cover. #play begins at once, #film too and has no buttons at the end.
 import { autoplay, Stopped } from '../web/js/autoplay.js';
 import { change, emptyBook, routinesOf } from '../shared/book.mjs';
 import { weekday } from '../shared/calendar.mjs';
@@ -8,6 +8,7 @@ import { addDays } from '../shared/days.mjs';
 import { t } from '../shared/i18n.mjs';
 import { el, localDate } from '../web/js/lib.js';
 import { picture } from './art.mjs';
+import { standalone } from './device.mjs';
 import { button, toast } from './screen.mjs';
 
 const LINK = 'https://video.invalid/shorts/sample'; // an address that can never exist
@@ -38,8 +39,9 @@ const noMac = (start) => () => ({
 
 /** Everything the app does otherwise in the demo. The names are the ones of `world` in app.mjs. */
 export async function createDemo() {
-  const kept = new Map([['notebook', sampleNotebook(localDate())]]), mode = location.hash.slice('#demo='.length), root = document.documentElement, start = () => location.assign(location.pathname);
-  const again = () => { history.replaceState(null, '', '#demo=play'); location.reload(); };
+  const kept = new Map([['notebook', sampleNotebook(localDate())]]), mode = location.hash.slice(1), root = document.documentElement, real = new URL('./', import.meta.url).href, start = () => location.assign(real);
+  if (standalone()) { location.replace(real); await new Promise(() => {}); } // an icon that was put on the home screen from here opens the app itself
+  const again = () => { history.replaceState(null, '', '#play'); location.reload(); };
   const captions = [t`저장만 해둔 영상도`, t`내 몸에 맞는 오늘 루틴이 되고`, t`달력에 바로 들어가요`];
   const say = el('div.demo-say'), steps = captions.map(() => el('i')), strip = el('header.demo-strip', {}, el('div', {}, say, el('div.demo-steps', {}, ...steps, el('span', { text: t`샘플` }))));
   const style = el('link', { rel: 'stylesheet', href: new URL('./demo.css', import.meta.url).href }); await new Promise((done) => { style.onload = style.onerror = done; document.head.append(style); });
@@ -47,7 +49,7 @@ export async function createDemo() {
   for (const [i, meta] of document.querySelectorAll('meta[name=theme-color]').entries()) meta.content = ['#111416', '#24292d'][i];
   const caption = (n) => { say.replaceChildren(el('p', { role: 'status', text: captions[n] })); for (const [i, x] of steps.entries()) x.toggleAttribute('data-on', i <= n); };
   caption(0);
-  // As a whole and from memory: a worker of the real app cannot answer the questions for parts of a film that Safari asks.
+  // As a whole and from memory: nothing waits for the network in the middle of the ten seconds.
   const file = fetch(new URL('../web/media/sample.mp4', import.meta.url)).then((r) => r.arrayBuffer()).then((bytes) => URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }))).catch(() => ''); let src = '', color = 0;
 
   /** The app is in the hands of the person: it was touched, or the film is over. */

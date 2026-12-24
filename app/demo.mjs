@@ -16,6 +16,20 @@ export function openDemo({ packaged, appPath, lang, run = spawn }) {
 }
 
 /**
+ * The samples end when the app that opened them has ended. Left alone in the Dock under the same icon they would come to the front the next time
+ * somebody wants the app itself. The system hands a process whose opener is gone to another one, and that is all there is to see of it.
+ */
+export function goesWith(quit, every = 1000) {
+  const opener = process.ppid;
+  if (opener <= 1) return; // started by the system
+  const looking = setInterval(() => {
+    if (process.ppid === opener) return;
+    clearInterval(looking);
+    quit();
+  }, every);
+}
+
+/**
  * A folder for one run of the app. The browser still writes into it after the last line of this program has run, and a crash runs no last line at
  * all. So a small process waits until the pipe to this one breaks, for whatever reason, and takes the folder away.
  */

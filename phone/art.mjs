@@ -73,7 +73,7 @@ const scenes = {
 };
 
 const bar = width => el('i.bar', { style: { width } });
-const icon = () => el('img.app-icon', { src: './icon-180.png', alt: '' });
+const icon = () => el('img.app-icon', { src: new URL('./icon-180.png', import.meta.url).href, alt: '' });
 const row = (sign, text, target) => el('div.row', target ? { 'data-target': true } : {}, el('span', { text }), signs[sign]());
 const blank = width => el('div.row', {}, bar(width), el('i.blank'));
 const phone = (...inside) => el('div.frame', {}, el('div.page', {}, bar('58%'), bar('84%'), bar('70%'), bar('34%')), ...inside);

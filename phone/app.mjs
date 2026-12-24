@@ -25,15 +25,14 @@ setLang(lang, lang === 'ko' ? null : (await import('../shared/en.mjs')).default)
 document.documentElement.lang = lang;
 document.title = lang === 'en' ? BRAND.nameEn : BRAND.name;
 document.querySelector('meta[name=apple-mobile-web-app-title]').content = document.title;
-if (android) document.querySelector('link[rel=manifest]').href = './manifest-android.webmanifest';
 
-// With #demo in the address this is the same app with nothing real in it. Whatever differs is in this one object, chosen before anything is read; below, nobody asks which of the two it is.
-const isDemo = () => /^#demo(=|$)/.test(location.hash), demo = isDemo();
+// The page demo/ is the same app with nothing real in it. Whatever differs is in this one object, chosen before anything is read; below, nobody asks which of the two it is.
+const demo = document.documentElement.hasAttribute('data-demo');
+if (android && !demo) document.querySelector('link[rel=manifest]').href = './manifest-android.webmanifest';
 const world = demo ? await (await import('./demo.mjs')).createDemo() : {
   load, save, drop, asked: location.search, createMac, paste: () => navigator.clipboard.readText(), film: () => null, opened,
   openLink: url => location.assign(url), // never into a new window: on an iPhone the camera is refused after one was closed
 };
-addEventListener('hashchange', () => { if (demo || isDemo()) location.reload(); });
 
 // What another app shared comes as a question in the address. It is taken out at once.
 const asked = new URLSearchParams(world.asked), shared = ['url', 'text', 'title'].map(key => asked.get(key)).find(text => text && readLink(text)) ?? null;

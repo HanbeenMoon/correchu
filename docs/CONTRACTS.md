@@ -10,7 +10,7 @@ Names, shapes and ownership between the parts of the app, as the code is. If cod
 | [`server/`](../server) | Request handler, record store, export, phone link, model downloads and runner |
 | [`app/`](../app) | Electron: window, `app://` protocol, permissions, menu, update check |
 | [`web/`](../web) | Screens (`js/views/*` export `mount(root, ctx)` and return a clean-up), [`figure/`](../web/figure) |
-| [`phone/`](../phone) | Static phone page; its file list is [`phone/files.mjs`](../phone/files.mjs) |
+| [`phone/`](../phone), [`demo/`](../demo) | Static phone page and the same page on samples; their file lists are in [`phone/files.mjs`](../phone/files.mjs) |
 | [`models/manifest.json`](../models/manifest.json) | Model packs |
 
 ## Conventions
@@ -23,7 +23,7 @@ Names, shapes and ownership between the parts of the app, as the code is. If cod
 
 The Mac app serves `app://local` through the same handler as the development server, `npm run dev` (`http://127.0.0.1:8420`, up to ten ports higher if taken; `--port`, `--data`, `--no-phone`, `--sample ko|en`). The development server listens on 127.0.0.1 only and checks the `Host` header.
 
-**Look around with samples** in the app menu starts the app once more with `--demo --lang=ko|en`: an invented person (`server/sample.mjs`) in a new temporary folder that goes when that process ends, however it ends. There is no camera, phone, model or update check, and a strip under the app says that these are samples; its button lets the app play itself (`web/js/demo.js`). `--sample` gives the development server the same, for films and tests. The page plays only when `GET /api/state` answers `sample: true`, which no address and no setting can bring about.
+**Look around with samples** in the app menu starts the app once more with `--demo --lang=ko|en`: an invented person (`server/sample.mjs`) in a new temporary folder that goes when that process ends, however it ends; and it ends when the app that opened it does. There is no camera, phone, model or update check, and a strip under the app says that these are samples; its button lets the app play itself (`web/js/demo.js`). `--sample` gives the development server the same, for films and tests. The page plays only when `GET /api/state` answers `sample: true`, which no address and no setting can bring about.
 
 - A request with a foreign `Origin` or `Sec-Fetch-Site: cross-site` is refused. Every method other than GET and HEAD needs `X-App: 1`.
 - JSON bodies up to 8 MB. Errors: `{ "error": { "code", "message" } }` with a 4xx or 5xx status.

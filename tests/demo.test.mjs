@@ -22,12 +22,26 @@ test('the installed app starts on samples with two switches, and takes nothing b
   assert.deepEqual([['app'], ['app', '--lang=en'], ['app', '--demo'], ['app', '--demo', '--lang=en']].map(demoLang), [null, null, 'ko', 'en']);
 });
 
-test('the menu opens a second process that outlives the first', () => {
+test('the menu opens a second process, which the first does not wait for', () => {
   const calls = [], run = (...call) => { calls.push(call); return Object.assign(new EventEmitter(), { unref() { calls.push('unref'); } }); };
   openDemo({ packaged: true, appPath: '/x', lang: 'en', run });
   openDemo({ packaged: false, appPath: '/x', lang: 'ko', run });
   assert.deepEqual(calls.filter(call => call !== 'unref').map(([program, args, options]) => [program, args, options.detached]), [[process.execPath, ['--demo', '--lang=en'], true], [process.execPath, ['/x', '--demo', '--lang=ko'], true]]);
   assert.equal(calls.filter(call => call === 'unref').length, 2);
+});
+
+test('the samples stay as long as the app that opened them, and no longer', async () => {
+  const module = JSON.stringify(new URL('../app/demo.mjs', import.meta.url).href);
+  const samples = `const { goesWith } = await import(${module}); goesWith(() => process.exit(0), 50); process.stdout.write('open');`;
+  const opener = `const { spawn } = await import('node:child_process'); spawn(process.execPath, ['--input-type=module', '-e', ${JSON.stringify(samples)}], { detached: true, stdio: ['ignore', 'inherit', 'ignore'] }).unref(); process.stdin.resume();`;
+  const child = spawn(process.execPath, ['--input-type=module', '-e', opener], { stdio: ['pipe', 'pipe', 'ignore'] });
+  let closed = false;
+  const both = new Promise(done => { child.once('close', () => { closed = true; done(); }); }); // the pipe closes when neither holds it any more
+  await new Promise(done => { child.stdout.once('data', done); });
+  await delay(400);
+  assert.equal(closed, false);
+  child.stdin.end();
+  await Promise.race([both, delay(8000, null, { ref: false }).then(() => assert.fail('the samples are still open'))]);
 });
 
 test('its folder goes with the process, also when that is killed', async () => {

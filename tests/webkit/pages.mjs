@@ -82,7 +82,7 @@ const front = async ({ page, look }) => {
 /** The demo plays itself to its end, and a card is drawn that can be kept. */
 const demo = async ({ page, look }) => {
   const at = name => page.waitForFunction(name => document.documentElement.dataset.demo === name, name, { timeout: 90_000 });
-  await page.goto(home + 'phone/#demo');
+  await page.goto(home + 'demo/');
   await at('cover');
   await look('cover');
   await page.locator('.demo-go .main').tap();

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko" data-demo>
+<!-- phone/index.html with samples in it. It lies outside the folder phone/, so that the copy a phone keeps of the app, which may be an older one, never answers for it. -->
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self' blob:; frame-src https://www.youtube-nocookie.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="코렉추">
+  <title>코렉추 10초 데모</title>
+  <meta property="og:title" content="코렉추 10초 데모">
+  <meta property="og:description" content="저장만 해둔 운동 영상이 오늘 루틴이 되고 달력에 들어가요. 모두 샘플이에요.">
+  <meta property="og:image" content="https://hanbeenmoon.github.io/correchu/og.png">
+  <meta name="theme-color" content="#e9ecea" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121517" media="(prefers-color-scheme: dark)">
+  <link rel="apple-touch-icon" href="../phone/icon-180.png">
+  <link rel="icon" href="../phone/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../web/css/tokens.css">
+  <link rel="stylesheet" href="../web/css/player.css">
+  <link rel="stylesheet" href="../web/css/mark.css">
+  <link rel="stylesheet" href="../phone/app.css">
+  <link rel="stylesheet" href="../phone/pages.css">
+  <script src="../vendor/jsqr/jsQR.js" defer></script>
+  <script type="module" src="../phone/app.mjs"></script>
+</head>
+<body>
+  <main id="page" tabindex="-1"></main>
+  <main id="app" data-screen="scan" hidden>
+    <button id="menu" type="button" hidden></button>
+    <canvas id="figure" aria-hidden="true" hidden></canvas>
+    <div id="picture" aria-hidden="true"></div>
+    <div id="scan-frame" class="viewport" hidden><video id="scan-video" muted playsinline></video><span aria-hidden="true"></span></div>
+    <div id="preview" class="viewport" hidden><video id="video" muted playsinline></video><canvas id="skeleton" aria-hidden="true"></canvas></div>
+    <section id="words">
+      <p id="big" class="number" hidden></p>
+      <output id="angle" class="number" hidden>–</output>
+      <h1 id="title" tabindex="-1"></h1>
+      <p id="detail" role="status"></p>
+    </section>
+    <div id="pain" class="pain" hidden></div>
+    <div id="choices" hidden></div>
+    <div id="actions">
+      <div id="camera-actions" class="buttons" hidden><button id="camera-start" class="main" type="button"></button><button id="camera-flip" type="button" hidden></button></div>
+      <div id="sensor-actions" class="buttons" hidden><button id="sensor-start" class="main" type="button"></button></div>
+      <div id="remote-actions" class="remote" hidden></div>
+      <div id="dynamic" class="buttons"></div>
+    </div>
+  </main>
+  <nav id="tabs"></nav>
+</body>
+</html>
