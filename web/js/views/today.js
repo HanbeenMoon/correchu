@@ -1,18 +1,20 @@
 // First screen: what is today, shown by the figure that does it, and one button to start.
+import { dayOf, firstDay, nextPlanned, weekOf, weekday } from '../../../shared/calendar.mjs';
 import { EXERCISE } from '../../../shared/exercises.mjs';
 import { t } from '../../../shared/i18n.mjs';
 import { DEFAULT_LENGTH, FOCUS, LENGTHS, askFirst, mayBeOld } from '../../../shared/plan.mjs';
-import { feltToday, todaysPlan } from '../../../shared/today.mjs';
+import { feltToday, routinePlan, todaysPlan } from '../../../shared/today.mjs';
 import { icon } from '../icons.js';
 import { el, josa } from '../lib.js';
-import { choices, dial, failed, showFigureWhenSized, thumb } from '../parts.js';
+import { choices, dial, failed, figureOf, moveThumb, showFigureWhenSized } from '../parts.js';
+import { colourOf, dayName, mark, nextText, routineName, timeText, weekText } from './plan.js';
 
 const PLACE = { stand: '서서', sit: '앉아서', mat: '매트에서' };
 
 export function mount(root, ctx) {
-  const { api, config } = ctx; let alive = true, stage = null, thumbs = [], day = null, chosen = 0, held = false, data = null, asking = null; // asking: the movement a question is about
-  const canvas = el('canvas.today-stage', { 'aria-hidden': 'true' }), words = el('div.today-words'), strip = el('div.strip', { role: 'group', 'aria-label': t`오늘 할 동작` });
-  root.replaceChildren(el('section.today', {}, canvas, words, strip));
+  const { api, config } = ctx; let alive = true, stage = null, thumbs = [], day = null, chosen = 0, held = false, data = null, asking = null, wish = null; // asking: the movement a question is about. wish: the plan picked by hand, 'auto' for the app's own
+  const book = ctx.book, line = el('a.today-week', { href: '#/plan' }), canvas = el('canvas.today-stage', { 'aria-hidden': 'true' }), words = el('div.today-words'), strip = el('div.strip', { role: 'group', 'aria-label': t`오늘 할 동작` });
+  root.replaceChildren(el('section.today', {}, canvas, line, words, strip));
   const onKey = (e) => { if (e.key === ' ' && !e.repeat && !/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(e.target.tagName)) { e.preventDefault(); words.querySelector('[data-start]')?.click(); } };
   document.addEventListener('keydown', onKey);
 
@@ -21,16 +23,16 @@ export function mount(root, ctx) {
     const list = day.plan.exercises.length ? day.plan.exercises : [{ id: 'breath_lying' }]; chosen = (i + list.length) % list.length;
     for (const [k, b] of [...strip.children].entries()) { b.toggleAttribute('data-on', k === chosen && !asking); b.firstChild.setAttribute('aria-pressed', String(k === chosen && !asking)); b.style.setProperty('--done', '0'); }
     if (!stage) return;
-    stage.set({ move: asking ?? list[chosen].id }); stage.seek(0); stage.play(); if (poke) stage.poke(chosen % 2 ? 24 : -24);
+    stage.set({ move: figureOf(EXERCISE[asking ?? list[chosen].id]) }); stage.seek(0); stage.play(); if (poke) stage.poke(chosen % 2 ? 24 : -24);
   }
 
   function paintStrip() {
     for (const x of thumbs) x.free();
     let before = null; thumbs = [];
     strip.replaceChildren(...day.plan.exercises.map((x, i) => {
-      const e = EXERCISE[x.id], name = t(e.name), pic = thumb(e.id); thumbs.push(pic);
-      const cell = el('div.strip-item', {}, el('button.strip-show', { type: 'button', title: name, onclick: () => { held = true; asking = null; show(i); }, ondblclick: () => ctx.navigate(`#/moves/${e.id}`) }, pic.canvas, el('span', { text: name })),
-        el('button.strip-out', { type: 'button', 'aria-label': t`${name} 빼기`, title: t`빼기`, onclick: () => void out(e) }, icon('wrong', 16)));
+      const e = EXERCISE[x.id], name = t(e.name), pic = moveThumb(e); thumbs.push(pic);
+      const cell = el('div.strip-item', {}, el('button.strip-show', { type: 'button', title: name, onclick: () => { held = true; asking = null; show(i); }, ondblclick: () => ctx.navigate(`#/moves/${e.id}`) }, pic.node, el('span', { text: name })),
+        day.routine ? null : el('button.strip-out', { type: 'button', 'aria-label': t`${name} 빼기`, title: t`빼기`, onclick: () => void out(e) }, icon('wrong', 16)));
       if (e.place && e.place !== before) { cell.dataset.place = e.place; cell.append(el('i.strip-place', { text: t(PLACE[e.place]) })); before = e.place; }
       return cell;
     }));
@@ -57,22 +59,40 @@ export function mount(root, ctx) {
     words.replaceChildren(el('h1', { text: t`먼저 의사에게 물어보세요` }), el('p.sub', { text: t`동작을 구경하는 건 언제든 괜찮아요.` }), choices([[true, t`병원에 물어봤어요`], ...(mayBeOld(config) ? [['same', t`오래전부터 그대로예요`]] : []), ['look', t`운동 보기`]], (v) => { if (v === 'look') ctx.navigate('#/moves'); else void on(v); }));
   }
 
+  /** This week in one line: seven days, each with the shape of how it went. */
+  function paintWeek() {
+    const first = firstDay(navigator.language), w = weekOf({ book: book.now, sessions: data.sessions, date: day.date, today: day.date, first });
+    line.setAttribute('aria-label', [weekText(w), t`달력 보기`].filter(Boolean).join(', '));
+    line.replaceChildren(...w.days.map((d) => { const p = d.plans.find((x) => x.state === d.state) ?? d.plans[0]; return el('span', { 'aria-hidden': 'true', 'data-today': d.date === day.date }, dayName(weekday(d.date)), mark(d.state, colourOf(book.now, p?.routine))); }));
+  }
+  /** The plans still to do today, when there is a choice. The app's own is always one of them. */
+  function plansToday() {
+    if (!day.plans.some((p) => p.routine !== 'auto')) return null; const auto = day.plans.find((p) => p.routine === 'auto'), list = [...day.plans.filter((p) => p.routine !== 'auto').slice(0, 3), auto ?? { key: 'auto', routine: 'auto' }];
+    return el('div.chips.today-plans', { role: 'group', 'aria-label': t`오늘 할 운동` }, list.map((p) => { const on = p === day.picked || (!day.picked && p.key === 'auto'); return el('button.chip', { type: 'button', 'aria-pressed': String(on), onclick: () => { wish = p.key; held = false; plan_(); words.querySelector('.today-plans [aria-pressed=true]')?.focus({ preventScroll: true }); } }, mark('done', colourOf(book.now, p.routine)), routineName(book.now, p.routine)); }));
+  }
+
   function paintWords() {
     if (askFirst(config)) return doctorFirst();
-    const { plan } = day, count = plan.exercises.length, done = data.sessions.some((s) => s.date === day.date && s.summary?.exercises?.length);
-    if (day.open && !done) return ask(day.open);
-    if (day.asks.length && !done) return drop(day.asks[0]);
-    if (plan.readyFor && !done) return harder(plan.readyFor);
+    const { plan, picked, routine, done, trained } = day, count = plan.exercises.length;
+    if (day.open && !trained) return ask(day.open);
+    if (!routine && !day.off && !trained) { if (day.asks.length) return drop(day.asks[0]); if (plan.readyFor) return harder(plan.readyFor); }
+    const run = picked && picked.key !== 'auto' ? `#/run?plan=${encodeURIComponent(picked.key)}` : '#/run', go = (text, main = true) => el(`button.btn.big${main ? '.main' : ''}`, { type: 'button', 'data-start': true, onclick: () => { void ctx.audio.unlock(); ctx.navigate(run); } }, text), hello = config.nick ? t`${config.nick} 님, ` : '';
+    if (day.off) { words.replaceChildren(el('h1', { text: t`오늘은 쉬는 날` }), el('p.sub', { text: hello + nextText(book.now, day.date) }), el('button.btn.big', { type: 'button', onclick: () => { wish = 'auto'; plan_(); words.querySelector('[data-start]')?.focus({ preventScroll: true }); } }, t`그래도 하기`)); return; }
     if (plan.kind === 'rest') {
       words.replaceChildren(el('h1', { text: t`오늘은 쉬어요` }), el('p.sub', { text: t(plan.why[0] ?? '') }), el('a.btn.big', { href: '#/moves/breath_lying' }, t`숨만 고르기`));
       return;
+    }
+    const light = plan.load.level === 'light' ? plan.why[0] : '';
+    if (routine && !done) {
+      words.replaceChildren(...[el('h1', { text: routine.name }), el('p.sub', { text: [light, hello + (count ? [picked.time ? timeText(picked.time) : '', picked.cue, t`동작 ${count}가지`, t`${plan.minutes}분`].filter(Boolean).join(', ') : t`아직 넣은 동작이 없어요`)].filter(Boolean).join(' ') }),
+        count ? go(t`시작`) : el('a.btn.big.main', { href: `#/plan?routine=${routine.id}` }, t`동작 넣기`), plansToday()].filter(Boolean)); return;
     }
     const off = config.exercisesOff ?? [], none = !count && off.length > 0, length = Number(config.length ?? DEFAULT_LENGTH);
     const whole = plan.minutes + plan.measureMinutes, about = Math.abs(whole - length) <= 2 ? t`동작 ${count}가지` : t`${count}가지 동작, ${t`${whole}분`}`; // the slider says the time, unless today really takes another
     words.replaceChildren(...[
       el('h1', { text: done ? t`오늘 운동했어요` : t(FOCUS.find((f) => f.id === plan.focus)?.name ?? plan.title) }),
-      el('p.sub', { text: done && plan.load.level !== 'light' ? t`한 번 더 해도 되고, 쉬어도 돼요.` : [plan.load.level === 'light' ? plan.why[0] : '', count ? about : t`할 동작을 모두 빼 두어서, 오늘은 재기만 해요.`].filter(Boolean).join(' ') }),
-      el(`button.btn.big${done ? '' : '.main'}`, { type: 'button', 'data-start': true, onclick: () => { void ctx.audio.unlock(); ctx.navigate('#/run'); } }, done ? t`한 번 더` : t`시작`),
+      el('p.sub', { text: done && !light ? hello + (nextText(book.now, day.date) || t`한 번 더 해도 되고, 쉬어도 돼요.`) : [light, count ? hello + about : t`할 동작을 모두 빼 두어서, 오늘은 재기만 해요.`].filter(Boolean).join(' ') }),
+      go(done ? t`한 번 더` : t`시작`, !done), done ? null : plansToday(),
       none ? el('button.btn.today-back', { type: 'button', onclick: () => void back(off) }, t`뺀 동작 다시 넣기`) : dial({ label: t`오늘 쓸 시간`, value: length, values: Object.keys(LENGTHS).map((m) => [Number(m), t`${m}분`]), onpick: (v) => { const here = words.contains(document.activeElement); void ctx.setConfig({ length: v }); plan_(); if (here) words.querySelector('.dial input')?.focus({ preventScroll: true }); } }),
     ].filter(Boolean));
   }
@@ -109,8 +129,12 @@ export function mount(root, ctx) {
   }
 
   function plan_() {
-    const date = ctx.today(), x = todaysPlan({ date, ...data, config, pre: feltToday(data.sessions, date) }); // once more today: with the pain already told today
-    day = { ...x, date }; paintWords(); paintStrip(); show(0, { poke: false });
+    const date = ctx.today(), pre = feltToday(data.sessions, date), x = todaysPlan({ date, ...data, config, pre }), b = book.now; // once more today: with the pain already told today
+    const all = dayOf({ book: b, sessions: data.sessions, date, today: date }).plans, plans = all.filter((p) => p.state === 'open'), trained = data.sessions.some((s) => s.date === date && s.summary?.exercises?.length), done = !plans.length && (trained || all.some((p) => p.state === 'done'));
+    const picked = wish === 'auto' ? plans.find((p) => p.routine === 'auto') ?? null : plans.find((p) => p.key === wish) ?? plans[0] ?? null, routine = picked && picked.routine !== 'auto' ? b.routines.find((r) => r.id === picked.routine) ?? null : null;
+    const off = !plans.length && !done && !wish && Boolean(all.length || nextPlanned(b, date)); // days are chosen, and this is none of them
+    day = { ...x, date, plans, picked, routine, trained, done, off, plan: off ? { ...x.plan, exercises: [] } : routine ? routinePlan({ date, ...data, pre, routine }) : x.plan };
+    paintWeek(); paintWords(); paintStrip(); show(0, { poke: false });
   }
 
   async function read() {
@@ -122,14 +146,15 @@ export function mount(root, ctx) {
   let looking = false;
   async function wake() {
     if (!alive || !day || looking || document.hidden || day.date === ctx.today()) return;
-    looking = true; try { if (await read()) { held = false; asking = null; plan_(); } } catch { /* the next look tries again */ } finally { looking = false; }
+    looking = true; try { if (await read()) { held = false; asking = wish = null; plan_(); } } catch { /* the next look tries again */ } finally { looking = false; }
   }
+  const again = () => void read().then((ok) => { if (ok && day) { held = false; asking = null; plan_(); } }, () => {}), offBook = book.onChange(() => { if (alive && day) plan_(); }); addEventListener('correchu:visit', again);
   const clock = setInterval(() => void wake(), 30000); document.addEventListener('visibilitychange', wake); addEventListener('focus', wake);
 
   async function load() {
     if (!(await read())) return;
     plan_();
-    stage = await showFigureWhenSized(canvas, { move: day.plan.exercises[0]?.id ?? 'breath_lying', pad: [.41, .165, .05, .1], line: true, lineFrom: 56 });
+    stage = await showFigureWhenSized(canvas, { move: day.plan.exercises.length ? figureOf(EXERCISE[day.plan.exercises[0].id]) : 'breath_lying', pad: [.41, .165, .05, .1], line: true, lineFrom: 56 });
     if (!alive) { stage?.free(); return; }
     stage.on('frame', ({ time }) => { strip.children[chosen]?.style.setProperty('--done', String(time / stage.duration)); });
     let loops = 0, last = 0;
@@ -137,5 +162,5 @@ export function mount(root, ctx) {
     show(0); stage.poke(34);
   }
   load().catch((e) => { if (alive) root.replaceChildren(failed(ctx, e)); });
-  return () => { alive = false; clearInterval(clock); document.removeEventListener('visibilitychange', wake); removeEventListener('focus', wake); document.removeEventListener('keydown', onKey); stage?.free(); for (const x of thumbs) x.free(); };
+  return () => { alive = false; clearInterval(clock); offBook(); removeEventListener('correchu:visit', again); document.removeEventListener('visibilitychange', wake); removeEventListener('focus', wake); document.removeEventListener('keydown', onKey); stage?.free(); for (const x of thumbs) x.free(); };
 }

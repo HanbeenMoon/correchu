@@ -1,5 +1,7 @@
 // Pieces that more than one screen uses.
 import { t } from '../../shared/i18n.mjs';
+import { api } from './api.js';
+import { icon } from './icons.js';
 import { keyTime, showFigure } from '../figure/index.mjs';
 import { el } from './lib.js';
 
@@ -22,6 +24,16 @@ export function thumb(move, { host = null, trace = true, pad = [.05, .06, .05, .
   const play = () => { if (!figure) return; figure.set({ trace: false }); figure.seek(0); figure.play(); }, rest = () => { if (!figure) return; figure.pause(); figure.set({ trace }); figure.seek(keyTime(figure.move)); };
   if (host) { host.addEventListener('pointerenter', play); host.addEventListener('pointerleave', rest); host.addEventListener('focus', () => host.matches(':focus-visible') && play()); host.addEventListener('blur', rest); }
   return { canvas, ready, free() { gone = true; figure?.free(); }, get figure() { return figure; } };
+}
+
+const WHERE = { stand: 'tall_stand', sit: 'breath_seated', mat: 'breath_lying' };
+/** The figure that stands for a movement: its own, or for one of the person's own a quiet one in the same place. */
+export const figureOf = (e) => (e?.own ? WHERE[e.place] : e?.id) ?? 'tall_stand';
+/** The small picture of any movement: the figure that does it, or for one of the person's own the still of its video, else a quiet figure in its place. Returns { node, ready, free }. */
+export function moveThumb(e, options = {}) {
+  if (!e?.own) { const pic = thumb(e?.id ?? 'tall_stand', options); return { node: pic.canvas, ready: pic.ready, free: pic.free }; }
+  if (e.source?.kind === 'file') { const img = el('img.own-still', { src: api.moveFile(e.id, 'picture'), alt: '', loading: 'lazy' }); return { node: img, ready: Promise.resolve(), free() {} }; }
+  const pic = thumb(figureOf(e), { ...options, trace: false }); return { node: el('span.own-pic', {}, pic.canvas, icon('play', 16)), ready: pic.ready, free: pic.free };
 }
 
 /** showFigure measures its canvas, so it waits until the canvas is on the page and has a size. */

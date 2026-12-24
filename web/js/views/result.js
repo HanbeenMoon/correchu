@@ -12,8 +12,9 @@ import { FRONT, LARGER } from '../../figure/measured.mjs';
 import { ask } from '../dialog.js';
 import { dayLabel, el, josa } from '../lib.js';
 import { ownBody } from '../ownbody.js';
-import { failed, showFigureWhenSized, thumb } from '../parts.js';
+import { failed, moveThumb, showFigureWhenSized } from '../parts.js';
 import { adviceFor, flagAdvice } from '../scores.js';
+import { nextText } from './plan.js';
 
 /** What a part's distance from the plumb line is made of, from the feet up. */
 const PARTS = {
@@ -91,7 +92,8 @@ function done(doc) {
   for (const e of doc.exercises) all.set(e.exerciseId, [...(all.get(e.exerciseId) ?? []), e]);
   const list = [...all].map(([id, es]) => { const seen = es.map((e) => e.inBandPct).filter(isNumber); return { id, at: es[0].startedAt, quiet: es.every((e) => e.stopped), pct: seen.length ? Math.round(mean(seen)) : null }; });
   for (const e of doc.events) if (e.type === 'skip' && !all.has(e.detail)) { all.set(e.detail, []); list.push({ id: e.detail, at: e.t, quiet: true, skipped: true, pct: null }); }
-  return list.filter((x) => EXERCISE[x.id]).sort((a, b) => a.at - b.at);
+  const names = Object.fromEntries((doc.summary.exercises ?? []).map((e) => [e.exerciseId, e.name])); // a movement of the person's own may be gone by now; what it was called is still in the record
+  return list.map((x) => ({ ...x, name: EXERCISE[x.id] ? t(EXERCISE[x.id].name) : names[x.id] })).filter((x) => x.name).sort((a, b) => a.at - b.at);
 }
 function ring(pct) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('aria-hidden', 'true');
@@ -174,6 +176,8 @@ export function mount(root, ctx) {
     if (two && change.judged) return [today ? t`오늘은 자세가 그대로예요` : t`자세가 그대로였어요`, t`조금 다른 건 잴 때마다 생기는 차이예요.`];
     if (two) return [t`이번에는 자세를 또렷이 못 봤어요`];
     if (now && !list.length) return [whereText(marked[0])];
+    const routine = !now && ctx.book.now.routines.find((r) => r.id === doc.plan?.routine); // a routine without a look at the posture: the routine is the news
+    if (routine) return [routine.items.every((x) => list.some((y) => y.id === x.id && !y.quiet)) ? t`${routine.name}, 다 했어요` : t`${routine.name}, 여기까지 했어요`, today ? nextText(ctx.book.now, doc.date) : ''];
     const missed = doc.captures.some((c) => VIEW[c.stepId]) && !now ? t`자세는 잘 안 보였어요.` : now ? t`운동 전 모습만 봤어요.` : '';
     return felt && !now ? [felt.text, missed] : [today ? t`오늘 운동했어요` : t`이날 운동했어요`, missed];
   }
@@ -185,7 +189,7 @@ export function mount(root, ctx) {
       el('div', { role: alarm.length ? 'alert' : null }, el('h1', { text: tie(title) }), sub ? el('p.sub', { text: sub }) : null, alarm.length > 1 ? flagAdvice(flags, 1) : null),
       felt && !flags.length ? el('div.result-felt', {}, hero ? null : el('h2', { text: felt.text }), felt.line) : null,
       felt?.worse && today && !flags.length ? el('p.result-calm', { text: t`오늘보다 내일 몸이 더 중요해요. 내일도 더 불편하면 운동을 줄일게요.` }) : null,
-      el('div.result-go', {}, el('a.btn.big.main', { href: body ? '#/body' : '#/' }, body ? t`내 몸 보기` : t`끝`), body ? el('a.btn.bare', { href: '#/' }, t`끝`) : null, el('a.btn.bare', { href: '#/numbers' }, t`모든 숫자`), more),
+      el('div.result-go', {}, el('a.btn.big.main', { href: body ? '#/body' : today ? '#/' : `#/plan?day=${doc.date}` }, body ? t`내 몸 보기` : today ? t`끝` : t`달력으로`), body ? el('a.btn.bare', { href: '#/' }, t`끝`) : null, doc.captures.length ? el('a.btn.bare', { href: '#/numbers' }, t`모든 숫자`) : null, more),
       flags.length ? null : oftenTold(all), today ? null : el('p.result-day', { text: dayLabel(doc.date) }),
     ].filter(Boolean));
     return more;
@@ -222,10 +226,10 @@ export function mount(root, ctx) {
 
   function paintStrip(list) {
     strip.hidden = !list.length; if (!list.length) return;
-    strip.replaceChildren(...[list.some((x) => x.pct !== null) ? el('p.result-key', { text: t`원은 자세를 지킨 시간` }) : null, el('div.result-moves', { role: 'group', 'aria-label': t`오늘 한 동작` }, list.map(({ id: move, quiet, skipped, pct }) => {
-      const name = t(EXERCISE[move].name), label = skipped ? t`${name}, 건너뛰었어요` : quiet ? t`${name}, 중간에 멈췄어요` : pct === null ? name : t`${name}, 자세를 지킨 시간 ${pct}%`;
-      const a = el('a.result-move', { href: `#/moves/${move}`, title: label, 'aria-label': label, 'data-quiet': quiet }), pic = thumb(move, { host: a }); thumbs.push(pic);
-      a.append(el('div.pic', {}, pic.canvas, quiet || pct === null ? null : ring(pct)), el('span', { text: name })); return a;
+    strip.replaceChildren(...[list.some((x) => x.pct !== null) ? el('p.result-key', { text: t`원은 자세를 지킨 시간` }) : null, el('div.result-moves', { role: 'group', 'aria-label': t`오늘 한 동작` }, list.map(({ id: move, name, quiet, skipped, pct }) => {
+      const e = EXERCISE[move], label = skipped ? t`${name}, 건너뛰었어요` : quiet ? t`${name}, 중간에 멈췄어요` : pct === null ? name : t`${name}, 자세를 지킨 시간 ${pct}%`;
+      const a = el('a.result-move', { href: e ? `#/moves/${move}` : null, title: label, 'aria-label': label, 'data-quiet': quiet }), pic = moveThumb(e ?? { own: true }, { host: a }); thumbs.push(pic);
+      a.append(el('div.pic', {}, pic.node, quiet || pct === null ? null : ring(pct)), el('span', { text: name })); return a;
     }))].filter(Boolean));
   }
 

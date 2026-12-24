@@ -94,7 +94,7 @@ async function press(p, want, { timeout = 8000 } = {}) {
   }
   throw new Error(at ? `"${want}" cannot be pressed, over it lies: ${at.over}` : `no button "${want}"; there are: ${(await names(p)).join(' | ')}; the page says: ${await words(p)}`);
 }
-const KEY = { ' ': ['Space', 32], Enter: ['Enter', 13], Escape: ['Escape', 27], Tab: ['Tab', 9], ArrowRight: ['ArrowRight', 39], ArrowLeft: ['ArrowLeft', 37], r: ['KeyR', 82], p: ['KeyP', 80], m: ['KeyM', 77] };
+const KEY = { ' ': ['Space', 32], Enter: ['Enter', 13], Escape: ['Escape', 27], Tab: ['Tab', 9], ArrowRight: ['ArrowRight', 39], ArrowLeft: ['ArrowLeft', 37], ArrowUp: ['ArrowUp', 38], ArrowDown: ['ArrowDown', 40], PageUp: ['PageUp', 33], PageDown: ['PageDown', 34], Home: ['Home', 36], End: ['End', 35], r: ['KeyR', 82], p: ['KeyP', 80], m: ['KeyM', 77] };
 const key = (p, k) => p.key(k, ...KEY[k]);
 const words = (p) => p.eval(`([...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body).innerText.replace(/\\s+/g, ' ').slice(0, 600)`);
 const title = (p, text, timeout = 15000) => p.waitFor(`[...document.querySelectorAll('h1')].some((h) => !h.closest('[inert]') && h.textContent.trim().startsWith(${JSON.stringify(text)}))`, { timeout, label: `the title "${text}"` });
@@ -564,7 +564,7 @@ const SCENARIOS = {
   }),
 };
 /** Scenarios of one part each, in files of their own: they get the same tools. */
-const tools = { KNOWN, SHORT_DAY, SHELL, SOUNDS, CAMERA, Skip, assert, wait, today, addDays, scene, press, key, names, words, title, asks, slide, body, look, sees, hurry, point, visit, result, seed, everySize, nothing, dark, answerNothing, plan, working, person, playVideos };
+const tools = { FITS, KNOWN, SHORT_DAY, SHELL, SOUNDS, CAMERA, Skip, assert, wait, today, addDays, scene, press, key, names, words, title, asks, slide, body, look, sees, hurry, point, visit, result, seed, everySize, nothing, dark, answerNothing, plan, working, person, playVideos };
 for (const part of ['own', 'calendar', 'follow', 'setup']) Object.assign(SCENARIOS, (await import(`./${part}.scenes.mjs`)).default(tools));
 const drawn = new Set(), seenNew = (step) => !drawn.has(step) && Boolean(drawn.add(step));
 

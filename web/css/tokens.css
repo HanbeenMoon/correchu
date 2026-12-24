@@ -7,6 +7,8 @@
   --line:rgba(17,20,22,.12); --line-2:rgba(17,20,22,.22); --press:rgba(17,20,22,.06);
   --accent:#c62f12; --accent-ink:#ffffff; --accent-soft:rgba(198,47,18,.12);
   --clay:#c9cdc9;
+  /* The six colours of routines. Found by search: the closest two stay 9.6 apart (OKLab x 100) in both looks, for red-green blindness too. A name always stands beside them. */
+  --c0:#184da3; --c1:#a18222; --c2:#1f6d02; --c3:#8a235e; --c4:#647ee0; --c5:#bf6291;
   --r:14px; --r-s:10px; --pill:999px;
   --gap:8px;
   --ease:cubic-bezier(.22,.8,.24,1);
@@ -18,6 +20,7 @@
   --line:rgba(241,244,242,.14); --line-2:rgba(241,244,242,.26); --press:rgba(241,244,242,.08);
   --accent:#ff6a47; --accent-ink:#170603; --accent-soft:rgba(255,106,71,.16);
   --clay:#6d7578;
+  --c0:#68a0fe; --c1:#ae8a0d; --c2:#357426; --c3:#dd7ead; --c4:#4b63c1; --c5:#a84078;
 }}
 :root[data-theme=dark]{
   color-scheme:dark;
@@ -26,5 +29,6 @@
   --line:rgba(241,244,242,.14); --line-2:rgba(241,244,242,.26); --press:rgba(241,244,242,.08);
   --accent:#ff6a47; --accent-ink:#170603; --accent-soft:rgba(255,106,71,.16);
   --clay:#6d7578;
+  --c0:#68a0fe; --c1:#ae8a0d; --c2:#357426; --c3:#dd7ead; --c4:#4b63c1; --c5:#a84078;
 }
 :root[data-theme=light]{color-scheme:light}
