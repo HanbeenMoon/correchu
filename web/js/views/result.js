@@ -140,7 +140,7 @@ export function mount(root, ctx) {
     const two = moments.length > 1, phases = two ? ['pre', 'post'] : ['pre', 'post', 'single'], usable = kept(doc).filter((c) => phases.includes(c.phase) && c.quality.level !== 'bad');
     const views = Object.keys(VIEW).filter((s) => (two ? phases.every((p) => usable.some((c) => c.phase === p && c.stepId === s)) : usable.some((c) => c.stepId === s)));
     own = await ownBody(canvas, { moments, at: 0, view: VIEW[views[0] ?? 'static_front'][0], larger: config.larger ? LARGER : 1, pad, lineFrom: 56 });
-    if (!alive) { own?.free(); return; }
+    if (!alive || !own) { own?.free(); return; } // a computer that cannot draw the figure still has the words
     if (flags.length) { own.figure.set({ zoom: .82 }); own.go(moments.length - 1); return; }
     own.mark(marked.map((m) => ({ part: m.part, tilt: m.tilt, get text() { return `${size(m.pre + (m.post - m.pre) * own.at)}${m.tilt ? '°' : 'cm'}`; } }))); // read at every picture, so the number goes with the figure
     paintAside(views);

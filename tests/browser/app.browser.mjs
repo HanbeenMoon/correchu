@@ -165,7 +165,7 @@ const FITS = `(() => { const out = [], W = innerWidth, H = innerHeight, view = d
   }
   const h1 = [...document.querySelectorAll('#view h1')].filter((x) => !x.closest('[inert]')).length; if (h1 !== 1 && !document.querySelector('.stage')) out.push(h1 + ' titles');
   return [...new Set(out)]; })()`;
-const dark = (p, on) => p.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: on ? 'dark' : 'light' }] });
+const dark = (p, on) => p.media({ 'prefers-color-scheme': on ? 'dark' : 'light' });
 const brightness = (p) => p.eval(`(() => { const x = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d'); x.fillStyle = getComputedStyle(document.documentElement).backgroundColor; x.fillRect(0, 0, 1, 1); return x.getImageData(0, 0, 1, 1).data[1]; })()`);
 /** One screen in both themes and at the default and the smallest size. Collects instead of stopping at the first. */
 async function everySize(app, p, name, found, more = '[]') {
@@ -564,7 +564,7 @@ const SCENARIOS = {
   }),
 };
 /** Scenarios of one part each, in files of their own: they get the same tools. */
-const tools = { FITS, KNOWN, SHORT_DAY, SHELL, SOUNDS, CAMERA, Skip, assert, wait, today, addDays, scene, press, key, names, words, title, asks, slide, body, look, sees, hurry, point, visit, result, seed, everySize, nothing, dark, answerNothing, plan, working, person, playVideos };
+const tools = { FITS, KNOWN, ROUTES, SHORT_DAY, SHELL, SOUNDS, CAMERA, Skip, assert, wait, today, addDays, scene, press, key, names, words, title, asks, slide, body, look, sees, hurry, point, visit, result, seed, everySize, nothing, dark, answerNothing, plan, working, person, playVideos };
 for (const part of ['own', 'calendar', 'follow', 'setup']) Object.assign(SCENARIOS, (await import(`./${part}.scenes.mjs`)).default(tools));
 const drawn = new Set(), seenNew = (step) => !drawn.has(step) && Boolean(drawn.add(step));
 

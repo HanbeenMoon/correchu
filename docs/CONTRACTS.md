@@ -71,21 +71,20 @@ Fields of the commands: `mode {mode}`; `record {on, captureId, view, fps}`; `sen
 
 ### The phone's notebook
 
-<!-- check: compare with phone/ and server/phone/ when the phone app is finished -->
 `server/phone/sync.mjs` and `phone/notebook.mjs`, over the `ctl` channel. `hello` carries `page` (the phone page's version, 2 when missing).
 
 | Message | From | Fields |
 | --- | --- | --- |
 | `want` | phone | `{have}`: the id of the news it has |
 | `home` | Mac | `{addrs}`: the Mac's present addresses |
-| `news` | Mac | `{id, part, of, data}`: gzip and base64 of `{v:1, today, nick, book, visits, auto}` in parts of 7000 characters |
+| `news` | Mac | `{id, part, of, data}`: gzip and base64 of `{v:1, today, nick, book, visits, auto, can, length}` in parts of 7000 characters |
 | `fresh` | Mac | `{id}`: what the phone has is still so |
 | `do` | phone | `{id, at, acts}`: up to 20 changes to the book |
 | `visit` | phone | `{id, visit}`: a visit done on the phone, checked by `checkPhoneVisit` in `shared/summary.mjs` |
 | `did` | Mac | `{id, ok}`: it has it, or it makes no sense; the phone stops sending it |
 | `clear` | Mac | everything was deleted on the Mac |
 
-`visits`: the last 100 days, `{id, date, kind, startedAt, endedAt, plan?, summary:{ended?, exercises:[{exerciseId, name?, durationMs, stopped?}]}}`. `auto`: today and two more days, `{date, level, why, items:[{id, sets}]}` (`level`: the load of `shared/plan.mjs`, or `'ask'` while the doctor question is open). No measurements, pain or answers. A visit from the phone is `{id, date, startedAt, endedAt, tz, plan:{key, routine}|null, before, after, ended, moves:[{id, name?, side, ms, sets, reps, stopped, reason, pain}]}` and is saved as a session of kind `free` with `app.on:'phone'`.
+`visits`: the last 100 days, `{id, date, kind, startedAt, endedAt, plan?, summary:{ended?, exercises:[{exerciseId, name?, durationMs, stopped?}]}}`. `auto`: today and two more days, `{date, level, why, items:[{id, sets}]}` (`level`: the load of `shared/plan.mjs`, or `'ask'` while the doctor question is open). `can`: the ids of the movements the app may choose from; `length`: the minutes the person set; both for a phone that is away longer than `auto` reaches. No measurements, pain or answers. A visit from the phone is `{id, date, startedAt, endedAt, tz, plan:{key, routine}|null, before, after, ended, moves:[{id, name?, side, ms, sets, reps, stopped, reason, pain}]}` and is saved as a session of kind `free` with `app.on:'phone'`.
 
 ### Models and talk
 

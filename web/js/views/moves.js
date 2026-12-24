@@ -197,7 +197,7 @@ function mine(root, ctx, e) {
     if (alive) location.replace(back);
     ctx.toast(t`${e.name}${josa(e.name, '을', '를')} 지웠어요`, '', 9000, file ? null : [t`되돌리기`, () => void book.change({ do: 'move', move: m }, ...routines.map((routine) => ({ do: 'routine', routine })))]);
   }
-  const forget = () => book.change({ do: 'move', move: { ...m, learned: null } }).then((ok) => { if (ok) ctx.toast(t`다음에 할 때 다시 보여 주세요.`, '', 7000, [t`되돌리기`, () => void book.change({ do: 'move', move: m })]); });
+  const forget = () => book.change({ do: 'move', move: { ...m, learned: null } }).then((ok) => { if (ok) ctx.toast(t`다음에 할 때 ‘카메라로 세기’를 누르고 다시 보여 주세요.`, '', 7000, [t`되돌리기`, () => void book.change({ do: 'move', move: m })]); });
 
   const act = (text, onclick, more = {}) => el('button.btn.bare', { type: 'button', onclick, ...more }, text), note = sidesOf(e);
   const show = el('div.move-show', {}, source ? el('div.mine-frame', {}, host) : host);

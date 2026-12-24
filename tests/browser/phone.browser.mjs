@@ -172,7 +172,7 @@ try {
     async function shot(name, { sizes = [[390, 844], [360, 640]] } = {}) {
       for (const [w, h] of sizes) for (const color of ['light', 'dark']) {
         await page.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: Number(process.env.SCALE ?? 1), mobile: true });
-        await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: color }] });
+        await page.media({ 'prefers-color-scheme': color });
         await page.eval('document.fonts.ready.then(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))))');
         await page.eval(`Promise.all(document.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))).then(() => true)`);
         await wait(180); // the figures are drawn again in the new size

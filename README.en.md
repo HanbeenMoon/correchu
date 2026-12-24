@@ -25,10 +25,9 @@ While exercising, both hands over your head means next. On the keyboard, Space p
 
 ## Exercise with your own videos
 
-<!-- check: compare the add screen, following along and learning to count with the finished code -->
-- **Add**: paste a YouTube, Shorts or Reels address, or choose a video file. Say whether it goes by time or by count, and whether you stand, sit or use a mat, and it joins your moves.
+- **Add**: paste a YouTube, Shorts or Reels address, or choose a video file. Give it a name and an amount, by time or by count, and it joins your moves. You can also choose the part of the video to use and its speed.
 - **Follow along**: the video is shown large with the time or count beside it. YouTube plays in YouTube's own player. Sites without a player, such as Instagram and TikTok, open the original. A file is copied into the app's records folder.
-- **Counting**: show the first three repetitions to the camera and it counts from then on. If it cannot learn them, each press counts one. It does not say how well you did.
+- **Counting**: each press of a button counts one. Or press **Let the camera count** and show it three repetitions; from then on the camera counts. It does not say how well you did.
 - A move you added has not been checked by the app. Stop if it hurts, and if you are unsure, ask a professional first.
 
 ## Routines and calendar
@@ -53,7 +52,6 @@ Quit Juchu and install Correchu. At its first start the app renames the records 
 
 ## Phone (optional)
 
-<!-- check: compare the four tabs of the phone app and what works without a Mac with the finished code -->
 Add the phone page to your home screen and it opens like an app, with four tabs: **Today, Calendar, Moves, Mac**. Without the Mac you can still follow today's moves, use the calendar and add a move from a link; the two catch up when they meet. Linked to the Mac, the phone is also a second camera from the side, a tilt meter and a remote control. There is nothing to get from an app store.
 
 1. Put the Mac and the phone on the same Wi-Fi.

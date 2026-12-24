@@ -39,7 +39,9 @@ async function keep(key, value) {
 }
 const store = { load, save: keep, drop };
 let mac = null, tabs = null;
-const notebook = createNotebook({ send: message => mac?.send(message) ?? false, store, changed() { useMoves(notebook.book.moves); changed(); } });
+const notebook = createNotebook({ send: message => mac?.send(message) ?? false, store,
+  cleared() { if (tabs?.awake()) return; ctx.run.clear(); ctx.draft(null); }, // what was left half done goes too; a visit that runs right now goes on
+  changed() { useMoves(notebook.book.moves); changed(); } });
 function changed() { if (!tabs) return; tabs.dot('mac', Boolean(mac?.online)); tabs.paint(); }
 
 const [seen, cameraSaid, pairing, keptRun, keptDraft, youtube, told] = await Promise.all(['install-seen', 'camera-said', 'pairing', 'visit', 'draft', 'youtube', 'told'].map(load));

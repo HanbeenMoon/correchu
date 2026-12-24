@@ -190,10 +190,9 @@ MediaPipe pose and face landmarks on this machine. `shared/features.mjs` turns a
 
 ## 8. Own movements
 
-<!-- check: compare with web/js/views/mine.js, moves.js, player.js, coach.js, stage.js, run.js and shared/count.mjs -->
-A movement somebody adds has a name, goes by time or by count, is done standing, sitting or on a mat, and may have a video: a YouTube address (also Shorts), another address, or a file. Only the name is asked for. A file is played first, refused when Chrome cannot play it or it is larger than 2 GB, and copied into the data folder with one still picture. A linked video is never downloaded: YouTube plays in its own player after the person has allowed it, other sites open the original. Parts of a video and a speed can be chosen.
+A movement somebody adds has a name, goes by time or by count, is done standing, sitting or on a mat, and may have a video: a YouTube address (also Shorts), another address, or a file. Only the name and the amount are asked for. A file is played first, refused when Chrome cannot play it or it is larger than 2 GB, and copied into the data folder with one still picture. A linked video is never downloaded: YouTube plays in its own player after the person has allowed it, other sites open the original. Parts of a video and a speed can be chosen.
 
-Following along shows the video large, with time or count beside it and never over it. The camera counts after it has been shown the first three repetitions (`shared/count.mjs`); otherwise each press counts one. It may say count, tempo and range against the person's own demonstration, never whether a movement was done well. A visit that needs no camera keeps it off. The app has not checked these movements; it says so once, and the pain rules hold for them as for its own.
+Following along shows the video large, with time or count beside it and never over it. Each press counts one. A button beside the start, and again on the pause screen, lets the camera count instead: it is shown three repetitions and learns from them (`shared/count.mjs`); when that fails twice, pressing goes on. It may say count, tempo and range against the person's own demonstration, never whether a movement was done well. A visit that needs no camera keeps it off. The app has not checked these movements; it says so once, and the pain rules hold for them as for its own.
 
 ## 9. Routines and calendar
 
@@ -201,8 +200,7 @@ A routine is a named list of movements, the app's and own ones, with a colour, a
 
 ## 10. Phone app and link
 
-<!-- check: compare with phone/ and server/phone/ -->
-The phone page is static, served from GitHub Pages, cached for offline use and put on the home screen. It has four tabs: today, calendar, moves and Mac. It keeps a notebook (`phone/notebook.mjs`), so that it opens at once and is of use without the Mac, and hands its changes and visits over when it is near the Mac again. A person with only a phone can plan and follow. Own video files stay on the Mac.
+The phone page is static, served from GitHub Pages, cached for offline use and put on the home screen. It has four tabs: today, calendar, moves and Mac. It keeps a notebook (`phone/notebook.mjs`), so that it opens at once and is of use without the Mac, and hands its changes and visits over when it is near the Mac again. A person with only a phone can plan and follow: a ring for the time, or a ring to tap for each repetition, and the same question about pain before and after. A visit that a call or another app interrupts can be resumed. Own video files stay on the Mac, and YouTube is asked about on the phone separately.
 
 The Mac shows a QR code whose part after `#` holds the Mac's addresses, port, certificate fingerprint and a one-time secret, so it never reaches the page's host. Phone and Mac then talk directly over the local network: WebRTC data channels over UDP, no relay, no STUN server. The secret works once, for five minutes; after that the phone uses its own token, of which the Mac keeps only a hash. Linked, the phone is also a second camera from the side, a motion sensor and a remote control. It sends joint positions, sensor rows, button presses, changes to the book and visits, never pictures.
 

@@ -18,9 +18,9 @@ async function unpack(base64) {
 
 /**
  * send(message): false when the Mac did not get it. changed(): something on the screen may be different now. store: { load(key), save(key, value), drop(key) }, promises.
- * What was changed here counts at once and waits in `out` until the Mac has said that it has it.
+ * What was changed here counts at once and waits in `out` until the Mac has said that it has it. cleared(): everything was deleted on the Mac.
  */
-export function createNotebook({ send, changed = () => {}, store, now = Date.now }) {
+export function createNotebook({ send, changed = () => {}, cleared = () => {}, store, now = Date.now }) {
   let state = blank(), online = false, parts = null, ids = 0, saving = Promise.resolve(), book = emptyBook(), visits = [];
   const keep = () => { const copy = structuredClone(state); saving = saving.then(() => store.save('notebook', copy)).catch(() => {}); };
   function reckon() {
@@ -43,7 +43,7 @@ export function createNotebook({ send, changed = () => {}, store, now = Date.now
     fresh({ id }) { if (id === state.id) { state.at = now(); keep(); changed(); } },
     did({ id }) { const x = state.out.find((o) => o.id === id); if (!x) return; state.out = state.out.filter((o) => o !== x); if (state.news) { // until the next news it counts as told
       if (x.visit) state.news.visits = [...state.news.visits.filter((s) => s.id !== x.visit.id), slim(x.visit)]; else for (const act of x.acts) state.news.book = change(state.news.book, act) ?? state.news.book; } keep(); reckon(); },
-    clear() { state = blank(); parts = null; keep(); reckon(); },
+    clear() { state = blank(); parts = null; keep(); cleared(); reckon(); },
   };
 
   return {

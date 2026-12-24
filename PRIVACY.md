@@ -27,8 +27,7 @@
 
 폰에는 연결 정보가 브라우저 저장소와 홈 화면 주소에 남아요. 폰 화면의 파일도 오프라인에서 쓰려고 저장해요.
 
-<!-- check: 폰 앱이 저장하는 것(phone/ 코드)과 맞춰 보기 -->
-폰에는 **수첩**도 남아요. 루틴과 운동 목록, 최근 100일의 운동한 날과 한 동작, 오늘부터 사흘의 추천 운동, 별명이에요. 맥이 보내는 수첩에는 잰 값, 아픈 곳, 몸에 대한 답이 없어요. 폰에서 직접 한 운동은 그때 답한 아픈 정도(0에서 10)도 폰에 남고, 맥을 만나면 건너가요. 맥 없이 쓰면 폰에만 있어요.
+폰에는 **수첩**도 남아요. 루틴과 운동 목록, 최근 100일의 운동한 날과 한 동작, 오늘부터 사흘의 추천 운동, 앱이 고를 수 있는 동작 목록, 별명이에요. 맥이 보내는 수첩에는 잰 값, 아픈 곳, 몸에 대한 답이 없어요. 폰에서 직접 한 운동은 그때 답한 아픈 정도(0에서 10)도 폰에 남고, 맥을 만나면 건너가요. 맥 없이 쓰면 폰에만 있어요. 하다 만 운동과 고치다 만 루틴은 끝낼 때까지 폰에 남아요.
 
 ### 컴퓨터 밖으로 나가는 것
 
@@ -58,8 +57,7 @@
 - 운동 영상(내 모습)만: 설정 > 개인정보 > 저장한 영상 > 영상 지우기.
 - 내가 넣은 영상만: 설정 > 개인정보 > 내가 넣은 영상 > 영상 지우기. 운동은 남고, 원래 파일은 건드리지 않아요.
 - 모두: 앱을 끄고 앱과 위 폴더를 지우세요. 백업과 내보낸 파일은 따로 지워야 해요.
-<!-- check: 모두 삭제하면 폰의 수첩도 지워지는지 (server/phone/sync.mjs의 clear) -->
-- 폰: 맥에서 모든 기록을 지우면 연결된 폰의 수첩도 지워요. 연결을 끊으려면 맥의 폰 화면 > **연결했던 폰**(지금 연결돼 있으면 **내 폰이 아니에요**)에서 지우고, 폰에서 홈 화면 아이콘과 이 사이트의 데이터를 지우세요.
+- 폰: 맥에서 모든 기록을 지우면 연결한 폰의 수첩도 지워요. 폰이 떨어져 있으면 다음에 이어질 때 지워져요. 연결을 끊으려면 맥의 폰 화면 > **연결했던 폰**(지금 연결돼 있으면 **내 폰이 아니에요**)에서 지우고, 폰에서 홈 화면 아이콘과 이 사이트의 데이터를 지우세요.
 
 ## English
 
@@ -86,8 +84,7 @@ In `~/Library/Application Support/Correchu` on your Mac. The folder and record f
 
 The phone keeps the pairing in browser storage and in its home-screen address, and caches the phone page for offline use.
 
-<!-- check: compare with what the phone app stores (phone/) -->
-The phone also keeps a **notebook**: your routines and list of moves, the days of the last 100 with the moves done, the suggested moves for today and the next two days, and your nickname. What the Mac sends holds no measurements, no sore places and no answers about your body. A visit done on the phone also keeps the pain number you gave (0 to 10) on the phone and hands it to the Mac when they meet. Used without a Mac, it stays on the phone only.
+The phone also keeps a **notebook**: your routines and list of moves, the days of the last 100 with the moves done, the suggested moves for today and the next two days, the moves the app may choose from, and your nickname. What the Mac sends holds no measurements, no sore places and no answers about your body. A visit done on the phone also keeps the pain number you gave (0 to 10) on the phone and hands it to the Mac when they meet. Used without a Mac, it stays on the phone only. A visit you broke off and a routine you were still editing stay on the phone until you finish them.
 
 ### What leaves the computer
 
@@ -117,5 +114,4 @@ For these connections the other server (GitHub, Hugging Face, YouTube) can see y
 - Videos of yourself only: Settings > Privacy > Saved video > Delete videos.
 - Videos you added only: Settings > Privacy > Videos you added > Delete videos. The moves stay, and your original files are not touched.
 - Everything: quit the app, then delete the app and the folder above. Delete backups and exported files separately.
-<!-- check: that deleting all on the Mac clears the phone's notebook too (server/phone/sync.mjs, clear) -->
-- Phone: deleting all records on the Mac also clears the notebook of a linked phone. To unlink it, on the Mac's phone screen open **Phones you've linked** (if it is connected now: **Not my phone**) and delete it, and remove the home-screen icon and site data on the phone.
+- Phone: deleting all records on the Mac also clears the notebook of a linked phone, at the latest when the two meet again. To unlink it, on the Mac's phone screen open **Phones you've linked** (if it is connected now: **Not my phone**) and delete it, and remove the home-screen icon and site data on the phone.

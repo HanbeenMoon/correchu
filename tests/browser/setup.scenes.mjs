@@ -1,7 +1,7 @@
 // Names, places and what a new person finds. Tools: app.browser.mjs.
 const BOOK = { do: 'move', move: { id: 'my_aaaaaaaaaa', name: '내 영상 동작', source: { kind: 'file', type: 'video/mp4', bytes: 5_000_000 }, does: 'time', sec: 30, reps: 10, repSec: 4, sets: 1, restSec: 20, sides: 'none', place: 'stand', areas: [], gear: [], note: '', learned: null } };
 
-export default ({ KNOWN, scene, press, title, asks, dark, plan, assert }) => {
+export default ({ KNOWN, ROUTES, scene, press, title, asks, dark, plan, words, look, visit, result, seed, today, addDays, assert }) => {
   const type = (p, selector, value, enter = false) => p.eval(`(() => { const x = document.querySelector('${selector}'); x.focus(); x.value = '${value}'; x.dispatchEvent(new Event('${enter ? 'input' : 'change'}', { bubbles: true })); ${enter ? "x.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));" : ''} })()`);
   const flip = (p, label) => p.eval(`document.querySelector('[role=switch][aria-label="${label}"]').click()`);
   const names = (p) => p.eval(`[...document.querySelectorAll('.set-place:not(.set-add) input')].map((x) => x.value)`);
@@ -32,6 +32,17 @@ export default ({ KNOWN, scene, press, title, asks, dark, plan, assert }) => {
       assert.equal((await fetch(`${app.base}/api/moves/${BOOK.move.id}/video`)).status, 404);
       await p.open('#/settings/me'); await p.waitFor(`document.querySelector('.set-nick')`); await p.eval(`document.querySelector('.set-more').open = true`); await press(p, '턱'); await p.open('#/settings/me'); await p.waitFor(`document.querySelector('.set-nick')`);
       assert.deepEqual((await app.get('/api/config')).stepsOff, ['jaw_closed', 'jaw_open']); app.clean(/\/api\/moves\/.*video|status of 404/);
+    }),
+    /** A computer whose graphics cannot draw the body: every page opens without it, and a visit goes to its end. */
+    setup_no_figure: scene({ config: { ...KNOWN, stepsOff: ['static_right', 'static_back'] } }, async (app) => {
+      await seed(app); const add = await fetch(`${app.base}/api/book`, { method: 'POST', headers: { 'X-App': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ acts: [{ do: 'move', move: { ...BOOK.move, source: null } }, { do: 'routine', routine: { id: 'r_aaaaaaaaaa', name: '아침', color: 1, items: [{ id: BOOK.move.id }, { id: 'tall_stand' }] } }] }) }); assert.ok(add.ok, String(add.status));
+      const script = `for (const C of [HTMLCanvasElement, globalThis.OffscreenCanvas]) { const real = C.prototype.getContext; C.prototype.getContext = function (type, ...a) { return type.startsWith('webgl') ? null : real.call(this, type, ...a); }; }`;
+      const p = await app.page({ speed: 6, script }), id = (await app.records()).at(-1).id;
+      for (const route of [...ROUTES.filter((r) => r !== '#/run'), '#/plan', `#/plan?day=${addDays(today(), 1)}`, '#/plan?routine=r_aaaaaaaaaa', '#/mine/new', `#/moves/${BOOK.move.id}`, `#/mine/${BOOK.move.id}`, '#/start']) {
+        await p.open(route.replace('{id}', id)); await p.waitFor(`document.querySelector('#view h1')?.textContent.trim() || document.querySelector('#view input')?.value`, { label: `a title on ${route}` }); await new Promise((r) => setTimeout(r, 300)); assert.equal(await p.eval(`Boolean(document.querySelector('.trouble'))`), false, `${route}: ${await words(p)}`);
+      }
+      await p.open('#/'); assert.ok((await plan(p)).length > 2, 'the plan of the day is there'); await app.shot(p, 'no-figure-today');
+      await p.open('#/run?only=tall_stand'); let shot = false; await visit(p, { react: async (s) => { if (s.step === 'tall_stand' && s.live && !shot) { shot = true; await app.shot(p, 'no-figure-visit'); } } }); assert.ok(shot, 'the movement ran'); await result(p); assert.equal((await look(p)).trouble, ''); await app.shot(p, 'no-figure-result'); app.clean();
     }),
     /** Pictures of what this part changed, to be looked at. */
     setup_looks: scene({ config: { ...KNOWN, look: null, nick: '별이', safety: KNOWN.safety } }, async (app) => {

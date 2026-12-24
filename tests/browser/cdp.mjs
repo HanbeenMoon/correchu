@@ -124,6 +124,10 @@ export async function launch({ args = [], fakeVideo = null, fakeDevices = 1, den
       await s('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode: keyCode, text });
       await s('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: keyCode });
     };
+    // The same everywhere until a test asks for something else: GitHub's Macs, for one, are set to less motion.
+    const looks = { 'prefers-reduced-motion': 'no-preference' };
+    page.media = (more = {}) => s('Emulation.setEmulatedMedia', { features: Object.entries(Object.assign(looks, more)).map(([name, value]) => ({ name, value })) });
+    await page.media();
     page.size = (width, height) => s('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
     page.screenshot = async (path, { full = false } = {}) => {
       const { writeFile } = await import('node:fs/promises');

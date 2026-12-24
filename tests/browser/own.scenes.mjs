@@ -10,7 +10,7 @@ globalThis.__give = (...files) => { const d = new DataTransfer(); for (const f o
 globalThis.__drop = (what) => { const d = new DataTransfer(); if (typeof what === 'string') d.setData('text/uri-list', what); else d.items.add(what); for (const type of ['dragenter', 'dragover', 'drop']) { document.body.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: d })); if (type === 'dragover') globalThis.__sheet = Boolean(document.querySelector('.film-drop')); } };`;
 const YT = 'https://youtu.be/aaaaaaaaaaa?t=5&si=who', SHORT = 'https://www.youtube.com/shorts/bbbbbbbbbbb', REEL = 'https://www.instagram.com/reel/abc/?igsh=who';
 
-export default ({ KNOWN, scene, title, playVideos, assert, press, key, asks, wait, everySize, nothing, body, today, addDays, seed }) => {
+export default ({ KNOWN, scene, title, playVideos, assert, press, key, asks, wait, everySize, nothing, body, today, addDays, seed, sees }) => {
 const book = (app) => app.get('/api/book'), write = (p, text) => p.eval(`(() => { const x = document.activeElement; x.value = ${JSON.stringify(text)}; x.dispatchEvent(new Event('input', { bubbles: true })); })()`), paste = (p, text) => p.eval(`(() => { const x = document.querySelector('.mine-link input'); x.focus(); x.dispatchEvent(new ClipboardEvent('paste', { bubbles: true })); x.value = ${JSON.stringify(text)}; x.dispatchEvent(new Event('input', { bubbles: true })); })()`);
 const plays = (p) => p.waitFor(`document.querySelector('.film-tools[data-ready] .move-play')?.getAttribute('aria-label') === '영상 멈추기'`, { label: 'the video plays' }), toast = (p, text) => p.waitFor(`[...document.querySelectorAll('.toast')].some((x) => x.textContent.includes(${JSON.stringify(text)}))`, { label: `the message "${text}"` });
 const made = async (p) => { await p.waitFor(`/^#\\/moves\\/my_/.test(location.hash) && document.querySelector('.move-mine h1')`, { label: 'the page of the new movement' }); return p.eval(`location.hash.split('/').at(-1)`); };
@@ -125,6 +125,16 @@ return {
     if (day > 0) { const mark = await p.eval(`(() => { const m = document.querySelectorAll('.today-week .mark')[${day - 1}]; return [m.dataset.state, m.dataset.color]; })()`); await p.open('#/plan'); await p.waitFor(`document.querySelector('.cal-chip')`); const chips = await p.eval(`[...document.querySelectorAll('[data-date="${later(-1)}"] .cal-chip')].map((c) => { const m = c.querySelector('.mark'); return [c.dataset.state, m.dataset.color]; })`);
       assert.equal(mark[0], 'done'); assert.deepEqual(mark, chips.find((c) => c[0] === 'done'), JSON.stringify(chips)); }
     app.clean();
+  }),
+
+  /** A computer set to less motion: no video starts by itself, one press plays it, and in a visit it runs because the person pressed start. */
+  own_calm: scene({ config: KNOWN }, async (app) => {
+    const p = await page(app), playing = `(() => { const v = document.querySelector('video'); return Boolean(v) && !v.paused && v.currentTime > 0; })()`, waits = async (where) => { await p.waitFor(`document.querySelector('video')?.readyState >= 2`, { label: `the video of ${where} is there` }); await wait(700); assert.equal(await p.eval(playing), false, `${where} waits`); };
+    await p.media({ 'prefers-reduced-motion': 'reduce' }); await p.open('#/mine/new'); await title(p, '어떤 영상을'); await p.eval(`(async () => __give(await __film('arm_circles.webm')))()`); await title(p, '어떤 운동이에요?'); await waits('a new movement'); await press(p, '영상 틀기'); await plays(p); await press(p, '운동 만들기'); const id = await made(p);
+    await p.open(`#/moves/${id}`); await title(p, 'arm circles'); await waits('its own page'); await press(p, '영상 틀기'); await plays(p);
+    await change(app, { acts: [{ do: 'routine', routine: { id: 'r_aaaaaa', name: 'Morning', color: 3, items: [{ id }] } }, { do: 'rule', rule: { id: 'p_aaaaaa', routine: 'r_aaaaaa', start: today(), until: null, every: 1, time: null, cue: '' } }] });
+    await p.open('#/'); await title(p, 'Morning'); await waits('the first screen'); await app.shot(p, 'calm-today');
+    await p.open(`#/run?only=${id}`); await sees(p, 'the movement runs', (s) => s.step === id && s.live && s.num !== '', { step: async (s) => { if (s.next && !s.live) await key(p, ' '); }, timeout: 20000 }); await p.waitFor(playing, { label: 'the video of the visit' }); app.clean();
   }),
 
   /** Every screen of this part in every size, both themes, both languages. */

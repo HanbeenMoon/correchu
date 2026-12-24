@@ -78,7 +78,7 @@ export default {
   '원본 보기': 'See original',
   '고치기': 'Edit',
   '세는 법 다시 가르치기': 'Teach counting again',
-  '다음에 할 때 다시 보여 주세요.': 'Show it again the next time you do it.',
+  '다음에 할 때 ‘카메라로 세기’를 누르고 다시 보여 주세요.': 'Next time you do it, press “Let the camera count” and show it again.',
   '이 운동을 지울까요?': 'Delete this exercise?',
   '앱에 넣은 영상도 지워지고 되돌릴 수 없어요. 지난 기록은 남아요.': 'The video kept in the app goes too, and this can’t be undone. Past records stay.',
   '{0}{1} 지웠어요': '{0} deleted',

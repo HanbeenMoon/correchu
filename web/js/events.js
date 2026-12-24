@@ -3,7 +3,7 @@ const listeners = new Map();
 const snapshots = new Map();
 const knownChannels = new Set(['phone', 'models', 'talk', 'book']);
 const lineLimit = 64 * 1024;
-let current, retry, backoff = 300;
+let current, retry, backoff = 300, away = false;
 
 function emit(fn, event) {
   try { fn(event); } catch { /* One view must not interrupt the stream. */ }
@@ -31,7 +31,7 @@ function dispatch(event) {
 
 async function connect() {
   retry = undefined;
-  if (current || !listeners.size) return;
+  if (current || away || !listeners.size) return;
   const controller = new AbortController();
   current = controller;
   let inactivity;
@@ -87,7 +87,7 @@ export function on(ch, fn) {
   const callback = event => fn(event);
   set.add(callback);
   for (const event of snapshots.get(ch)?.values() ?? []) emit(callback, event);
-  if (!current && retry === undefined) void connect();
+  if (!current && !away && retry === undefined) void connect();
   return () => {
     if (!set.delete(callback)) return;
     if (!set.size) listeners.delete(ch);
@@ -100,3 +100,20 @@ export function on(ch, fn) {
     snapshots.clear();
   };
 }
+
+// A browser may keep a page that was left, for the way back. Its stream has to end all the same: a browser opens six connections to one
+// server, and six pages left behind would hold them all. On the way back the stream begins again and tells what is true now.
+globalThis.addEventListener?.('pagehide', () => {
+  away = true;
+  const last = current;
+  current = undefined;
+  last?.abort();
+  clearTimeout(retry);
+  retry = undefined;
+});
+globalThis.addEventListener?.('pageshow', () => {
+  if (!away) return;
+  away = false;
+  backoff = 300;
+  void connect();
+});

@@ -61,8 +61,7 @@ A file is copied to `moves/` in the data folder, under the name of its movement;
 
 ### The notebook on the phone
 
-<!-- check: compare with phone/ and server/phone/sync.mjs when the phone app is finished -->
-The phone keeps your book (routines, moves, calendar), the days of the last 100 with the moves done, the suggested moves for the next days and your nickname, so that it works without the Mac. What the Mac sends holds no measurements, pain or answers about the body. A visit done on the phone keeps its pain numbers on the phone. The notebook is in the browser's storage of the phone page, unencrypted: anyone who can open your unlocked phone can read it, and so can other pages of the same origin (below). Deleting all records on the Mac tells a linked phone to clear it.
+The phone keeps your book (routines, moves, calendar), the days of the last 100 with the moves done, the suggested moves for the next days, the moves the app may choose from and your nickname, so that it works without the Mac. What the Mac sends holds no measurements, pain or answers about the body. A visit done on the phone keeps its pain numbers on the phone. The notebook is in the browser's storage of the phone page, unencrypted: anyone who can open your unlocked phone can read it, and so can other pages of the same origin (below). Deleting all records on the Mac tells a linked phone to clear it, at the latest when the two meet again.
 
 ### The phone link, step by step
 
