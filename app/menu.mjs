@@ -1,13 +1,14 @@
 import { BRAND } from '../shared/brand.mjs';
 import { t } from '../shared/i18n.mjs';
 
-export function installMenu(Menu, openSettings) {
+export function installMenu(Menu, openSettings, openSamples) {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     {
       label: BRAND.nameEn,
       submenu: [
         { role: 'about', label: t`앱 정보` },
         { label: t`설정…`, accelerator: 'CmdOrCtrl+,', click: openSettings },
+        ...(openSamples ? [{ type: 'separator' }, { label: t`샘플로 둘러보기`, click: openSamples }] : []),
         { type: 'separator' },
         { role: 'quit', label: t`종료` },
       ],

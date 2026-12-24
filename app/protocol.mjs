@@ -31,9 +31,9 @@ export function guardContents(contents, gate = () => null) {
   contents.on('will-attach-webview', event => event.preventDefault());
 }
 
-/** The installed app takes no switches: through them another program could borrow its camera permission. macOS adds its own few. */
+/** The installed app takes no switches: through them another program could borrow its camera permission. macOS adds its own few, and on samples (demo.mjs) there is no camera. */
 export const launchAllowed = ({ packaged, argv }) => !packaged ||
-  argv.slice(1).every(arg => !arg.startsWith('-') || arg === '--self-test' || /^-(psn_|NS|Apple)/.test(arg));
+  argv.slice(1).every(arg => !arg.startsWith('-') || arg === '--self-test' || arg === '--demo' || (/^--lang=(ko|en)$/.test(arg) && argv.includes('--demo')) || /^-(psn_|NS|Apple)/.test(arg));
 
 export function debuggingAllowed({ packaged, selfTest, commandLine }) {
   const requested = ['remote-debugging-port', 'remote-debugging-pipe', 'remote-debugging-address']

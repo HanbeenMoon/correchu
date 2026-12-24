@@ -1,5 +1,5 @@
 /* The first start. One stage for every page; words on the left, the figure on the right. */
-.start{position:relative;height:100dvh;overflow:hidden}
+.start{position:relative;height:var(--tall,100dvh);overflow:hidden}
 .start-stage{position:absolute;inset:0;width:100%;height:100%}
 .start-stage.off{visibility:hidden}
 .start-layer{position:absolute;inset:0;pointer-events:none}

@@ -10,12 +10,12 @@ export function allowPermission(permission, webContents, checkOrigin, details = 
     details.mediaType !== 'audio' && (details.mediaTypes ?? []).every(kind => kind === 'video')); // the camera, never the microphone
 }
 
-export function attachPermissions(session) {
+export function attachPermissions(session, allow = allowPermission) {
   session.setPermissionRequestHandler((contents, permission, reply, details) => {
-    reply(allowPermission(permission, contents, undefined, details));
+    reply(allow(permission, contents, undefined, details));
   });
   session.setPermissionCheckHandler((contents, permission, checkOrigin, details) => {
-    return allowPermission(permission, contents, checkOrigin, details);
+    return allow(permission, contents, checkOrigin, details);
   });
 }
 

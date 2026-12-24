@@ -1,16 +1,15 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, powerMonitor, powerSaveBlocker, protocol, screen, session, ShareMenu, shell, systemPreferences } from 'electron';
-import { mkdtempSync } from 'node:fs';
-import { rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { BRAND } from '../shared/brand.mjs';
-import { pickLang, setLang, t } from '../shared/i18n.mjs';
+import { getLang, pickLang, setLang, t } from '../shared/i18n.mjs';
 import { createApp } from '../server/app.mjs';
 import { adoptDataDir } from '../server/adopt.mjs';
 import { shellFolder } from '../server/config.mjs';
+import { createSample } from '../server/sample.mjs';
 import { createServices } from '../server/services.mjs';
 import { getHardware } from '../server/models/hardware.mjs';
-import { attachPermissions, authorizedFrame, openPrivacySettings } from './permissions.mjs';
+import { demoLang, openDemo, passingFolder } from './demo.mjs';
+import { allowPermission, attachPermissions, authorizedFrame, openPrivacySettings } from './permissions.mjs';
 import { attachProtocol, debuggingAllowed, guardContents, launchAllowed, origin, scheme } from './protocol.mjs';
 import { askBeforeLeaving, closeBeforeEnd, openWindow, outliveWindow, watchCover } from './window.mjs';
 import { installMenu } from './menu.mjs';
@@ -19,7 +18,8 @@ import { createCards } from './share.mjs';
 import { createUpdates } from './updates.mjs';
 
 const hidden = process.argv.includes('--self-test');
-const extended = hidden && !app.isPackaged && process.env.CORRECHU_SELF_TEST === '1';
+const demo = hidden ? null : demoLang(process.argv); // 'ko' or 'en': the app on samples, see demo.mjs
+const tested = !app.isPackaged && process.env.CORRECHU_SELF_TEST === '1', extended = hidden && tested;
 
 if (!launchAllowed({ packaged: app.isPackaged, argv: process.argv }) ||
     !debuggingAllowed({ packaged: app.isPackaged, selfTest: extended, commandLine: app.commandLine })) {
@@ -27,9 +27,9 @@ if (!launchAllowed({ packaged: app.isPackaged, argv: process.argv }) ||
 } else {
   // Electron emits ready after the main module finishes evaluating.
   void launch().catch(async error => {
-    if (hidden) console.error(error.stack ?? error.message);
+    if (hidden || tested) console.error(error.stack ?? error.message);
     else {
-      await speak(null);
+      await speak(demo);
       dialog.showErrorBox(t`앱을 시작할 수 없어요.`, t(error.message) + (error.folder ? '\n\n' + error.folder : error.code === 'already_running' ? '' : '\n\n' + t`컴퓨터를 껐다 켠 뒤 다시 열어 보세요.`));
     }
     app.exit(1);
@@ -45,23 +45,22 @@ async function launch() {
   app.enableSandbox();
   app.setName(BRAND.nameEn);
   protocol.registerSchemesAsPrivileged([scheme]);
-  let temporary, dataDir;
-  if (hidden) {
-    temporary = mkdtempSync(join(tmpdir(), BRAND.id + '-self-test-'));
-    dataDir = join(temporary, 'data');
-    app.setPath('userData', temporary);
-    if (process.platform === 'darwin') app.setActivationPolicy('accessory');
-    app.dock?.hide();
+  let dataDir;
+  if (hidden || demo) {
+    const folder = passingFolder(hidden ? 'self-test' : 'demo');
+    dataDir = join(folder, 'data');
+    app.setPath('userData', folder);
   } else {
     dataDir = await adoptDataDir();
     app.setPath('userData', join(dataDir, shellFolder)); // the browser's own files, apart from the person's
   }
-  if (extended) {
-    app.commandLine.appendSwitch('use-fake-device-for-media-stream');
-    app.commandLine.appendSwitch('use-fake-ui-for-media-stream');
+  if (hidden) {
+    if (process.platform === 'darwin') app.setActivationPolicy('accessory');
+    app.dock?.hide();
   }
+  if (tested) app.commandLine.appendSwitch('use-fake-device-for-media-stream');
+  if (extended) app.commandLine.appendSwitch('use-fake-ui-for-media-stream');
   if (!app.requestSingleInstanceLock()) {
-    if (temporary) await rm(temporary, { recursive: true, force: true });
     app.exit(0);
     return;
   }
@@ -80,7 +79,6 @@ async function launch() {
     await opened?.save();
     await handler?.close();
     await cards?.close();
-    if (temporary) await rm(temporary, { recursive: true, force: true, maxRetries: 3 });
   }
   closeBeforeEnd(app, close);
   app.on('window-all-closed', () => app.quit());
@@ -90,17 +88,15 @@ async function launch() {
   try {
     await app.whenReady();
     if (hidden) console.log('Electron ready.');
-    handler = await createApp({
-      dataDir, createServices,
-      os: hidden ? {} : { openPath: shell.openPath, openExternal: shell.openExternal, hardware: () => getHardware(dataDir) },
-      log: process.env.CORRECHU_LOG === '1' ? console.log : undefined,
-    });
+    const os = hidden ? {} : { openPath: shell.openPath, openExternal: shell.openExternal, hardware: () => getHardware(dataDir) };
+    const log = process.env.CORRECHU_LOG === '1' ? console.log : undefined;
+    handler = await (demo ? createSample({ lang: demo, dataDir, os, log }) : createApp({ dataDir, createServices, os, log }));
     if (hidden) console.log('Local services ready.');
     gate = createPlayerGate(session.defaultSession, hidden ? undefined : url => shell.openExternal(url));
     attachProtocol(session.defaultSession, handler, gate);
-    attachPermissions(session.defaultSession);
+    attachPermissions(session.defaultSession, demo ? () => false : allowPermission);
     await gate.attach();
-    opened = await openWindow({ BrowserWindow, nativeTheme, screen, packaged: app.isPackaged, version: app.getVersion(), dataDir, hidden });
+    opened = await openWindow({ BrowserWindow, nativeTheme, screen, packaged: app.isPackaged, version: app.getVersion(), dataDir, hidden, taller: demo ? 72 : 0 });
     const { window } = opened;
     window.webContents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp');
     window.once('closed', () => keepAwake(false));
@@ -117,14 +113,15 @@ async function launch() {
     const updates = createUpdates({ file: join(dataDir, 'update.json'), current: app.getVersion() });
     cards = createCards({ window, dialog, ShareMenu });
     const licences = app.isPackaged ? join(process.resourcesPath, 'legal') : join(app.getAppPath(), 'licenses');
-    const menu = () => installMenu(Menu, () => { void window.webContents.executeJavaScript("location.hash = '#/settings'"); });
+    const menu = () => installMenu(Menu, () => { void window.webContents.executeJavaScript("location.hash = '#/settings'"); },
+      demo ? null : () => openDemo({ packaged: app.isPackaged, appPath: app.getAppPath(), lang: getLang() }));
     const actions = {
       keepAwake: on => typeof on === 'boolean' && keepAwake(on),
       player: gate.set,
-      cameraStatus: () => process.platform === 'darwin' ? systemPreferences.getMediaAccessStatus('camera') : 'unknown',
-      askCamera: () => process.platform !== 'darwin' || systemPreferences.askForMediaAccess('camera'),
+      cameraStatus: () => process.platform === 'darwin' && !demo ? systemPreferences.getMediaAccessStatus('camera') : 'unknown',
+      askCamera: () => !demo && (process.platform !== 'darwin' || systemPreferences.askForMediaAccess('camera')),
       openPrivacySettings: kind => openPrivacySettings(shell, kind),
-      checkForUpdate: updates.checkNow,
+      checkForUpdate: demo ? () => ({ version: null, failed: true }) : updates.checkNow,
       updateState: updates.state,
       saveCard: cards.save,
       shareCard: cards.share,
@@ -152,6 +149,12 @@ async function launch() {
     // Before the page loads, so that its first question about updates waits for this check.
     void updates.atStart(settings.checkUpdates).catch(() => {});
     await window.loadURL(origin + '/');
+    if (demo && tested) {
+      const { demoTest } = await import('./selftest.mjs');
+      await demoTest(window);
+      console.log('Demo passed.');
+      app.quit();
+    }
   } catch (error) {
     await close();
     throw error;

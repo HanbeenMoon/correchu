@@ -1,6 +1,6 @@
 /* The movements. Library: a body to point at on the left, figures standing on the ground on the right. */
 .moves{display:grid;grid-template-columns:36% minmax(0,1fr)}
-.moves-body{position:sticky;top:0;height:calc(100dvh - 56px)}
+.moves-body{position:sticky;top:0;height:calc(var(--tall,100dvh) - 56px)}
 /* wider than its column to the left, so the figure turns on the spot and its shadow has room on the right */
 .moves-body>canvas{left:-18%;width:118%}
 .moves-body .pick-turn{left:41%;bottom:20px}
@@ -36,7 +36,7 @@
 
 /* One movement: the figure explains, the words keep it company. */
 .move{display:grid;grid-template-columns:62% minmax(0,1fr)}
-.move-show{position:sticky;top:0;display:flex;flex-direction:column;height:calc(100dvh - 56px);min-width:0}
+.move-show{position:sticky;top:0;display:flex;flex-direction:column;height:calc(var(--tall,100dvh) - 56px);min-width:0}
 .move-stage{flex:1;width:100%;min-height:0}
 .move-tools{display:flex;align-items:center;gap:20px;padding:10px 24px 28px 56px}
 .move-play{flex:none;margin-left:-12px;width:48px;height:48px;padding:0;color:var(--ink)}

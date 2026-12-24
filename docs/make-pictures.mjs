@@ -3,46 +3,16 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { sampleConfig, samplePerson } from '../server/sample.mjs';
 import { startServer } from '../server/server.mjs';
-import { newMove } from '../shared/book.mjs';
-import { weekday } from '../shared/calendar.mjs';
-import { addDays } from '../shared/plan.mjs';
 import { STORY } from '../site/story.js';
 import { launch } from '../tests/browser/cdp.mjs';
 
 const out = new URL('./images/', import.meta.url).pathname, site = new URL('../site/', import.meta.url).pathname, wanted = process.argv.slice(2), args = process.env.APP_CHROME_ARGS?.split(' ') ?? [];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), day = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-const config = { welcomed: true, heightCm: 175, length: 15, level: 1, levelAsked: addDays(day, -2), measure: 'glance', care: ['neck', 'back', 'hip'], gear: ['chair', 'towel', 'cushion', 'band'], safety: { at: '2026-01-01T00:00:00.000Z', flags: [], asked: false } };
-
-const WORDS = { ko: { film: '만세 스트레칭', wake: '아침 몸풀기', back: '등 펴기', cue: '커피 내리고 나서' }, en: { film: 'Reach-up stretch', wake: 'Morning warm-up', back: 'Open the back', cue: 'after making coffee' } };
-/** Days of the week counted from today, so that the pictures look the same on every day: today the app's own plan. */
-const on = (n) => ((weekday(day) - 1 + n) % 7) + 1, WAKE = [on(1), on(3), on(6)], BACK = [on(2), on(4)];
-/** Three weeks of an invented person who trains most days and stands a little straighter at the end. */
-async function records(put) {
-  for (const n of [21, 20, 18, 17, 15, 14, 12, 10, 9, 7, 6, 4, 3, 2, 1]) {
-    const date = addDays(day, -n), at = Date.parse(`${date}T08:00:00`), k = n / 21, jitter = Math.sin(n * 2.3) * .25;
-    const v = { pelvis_shift: .6 + 1.4 * k + jitter, trunk_shift: -.5 - 1.1 * k - jitter, head_shift: .4 + .7 * k, shoulder_tilt: -.7 - 1.1 * k + jitter * .5, pelvis_tilt: .5 + .8 * k };
-    const at0 = (d) => Object.fromEntries(Object.entries(v).map(([id, x]) => [id, { v: x + Math.sign(x) * d, q: 'ok' }]));
-    const take = (phase, i, d) => ({ id: `c0${i}`, stepId: 'static_front', phase, repeat: 1, view: 'front', source: 'main', startedAt: at + i * 1000, metrics: Object.fromEntries(Object.entries(at0(d)).map(([id, x]) => [id, { ...x, sd: .2, n: 80 }])) });
-    const w = weekday(date), [rule, routine, moves] = WAKE.includes(w) ? ['p_example1', 'r_example1', ['my_example1', 'neck_turn', 'trunk_turn']] : BACK.includes(w) ? ['p_example2', 'r_example2', ['bird_dog', 'open_book', 'breath_lying']] : w === weekday(day) ? ['p_example3', 'auto', ['box_squat', 'one_leg', 'open_book']] : [null, null, ['tall_stand', 'one_leg']]; // see calendar()
-    const done = moves.map((exerciseId) => ({ exerciseId, ...(exerciseId.startsWith('my_') && { name: WORDS.ko.film }), side: 'none', durationMs: 60000, cues: 0, holds: 0, cut: 0, inBandPct: 88, pain: null, stopped: false, reason: '', tracked: true, usual: {} }));
-    await put(`/api/sessions/example-${date}`, { schema: 1, id: `example-${date}`, kind: 'daily', protocol: 'glance', date, startedAt: at, endedAt: at + 900000, tz: 'Asia/Seoul', env: { place: '' }, ...(rule && { plan: { key: `${rule}|${date}`, routine } }), scores: { pre: { pain: 3, places: ['neck'] }, post: { pain: 2, places: [] } },
-      captures: [take('pre', 1, .6), take('post', 2, 0)], exercises: done.map((x, i) => ({ ...x, id: `e0${i + 1}`, startedAt: at + i * 70000, sets: 1, reps: 0, cues: [], holds: [], rules: [], series: false })), events: [], notes: '',
-      summary: { metrics: { pre: at0(.6), post: at0(0), single: {} }, repeats: {}, scores: { pre: { pain: 3 }, post: { pain: 2 } }, exercises: done, flags: [], durationMin: 15 } });
-  }
-  await put(`/api/reactions/${day}`, { schema: 1, date: day, forSession: `example-${addDays(day, -1)}`, at: new Date().toISOString(), worse: 'same', numb: false, weak: false });
-}
-
-/** The same person's calendar: two routines on days of their own, the app's plan today, and next week one day moved and one left out. The past is what the records above say. */
-async function calendar(post, lang) {
-  const w = WORDS[lang], start = addDays(day, -21), next = (days) => [1, 2, 3, 4, 5, 6, 7].map((n) => addDays(day, n)).find((d) => days.includes(weekday(d)));
-  await post({ do: 'move', move: newMove({ id: 'my_example1', name: w.film, place: 'stand', does: 'time', sec: 40, source: film ? { kind: 'file', type: 'video/webm', bytes: film.length } : null }) },
-    { do: 'routine', routine: { id: 'r_example1', name: w.wake, color: 3, items: [{ id: 'my_example1' }, { id: 'neck_turn' }, { id: 'trunk_turn' }] } }, { do: 'routine', routine: { id: 'r_example2', name: w.back, color: 0, items: [{ id: 'bird_dog' }, { id: 'open_book' }, { id: 'breath_lying' }] } },
-    { do: 'rule', rule: { id: 'p_example1', routine: 'r_example1', start, until: null, days: [...WAKE].sort(), time: '07:30', cue: w.cue } }, { do: 'rule', rule: { id: 'p_example2', routine: 'r_example2', start, until: null, days: [...BACK].sort(), time: '21:00', cue: '' } }, { do: 'rule', rule: { id: 'p_example3', routine: 'auto', start, until: null, days: [weekday(day)], time: '08:00', cue: '' } });
-  await post({ do: 'day', key: `p_example2|${next(BACK)}`, day: { to: addDays(next(BACK), 3) } }, { do: 'day', key: `p_example1|${next(WAKE)}`, day: { skip: true } });
-}
+const config = sampleConfig(day);
 /** A film of nobody: the app's own figure in a room of another colour, eight seconds long. */
-let film = null;
+let film = null; const OWN = { type: 'video/webm' };
 const makeFilm = (p) => p.eval(`(async () => {
   const { showFigure, keyTime } = await import('/figure/index.mjs'); document.documentElement.dataset.theme = 'dark'; const W = 1280, H = 720, small = document.body.appendChild(document.createElement('canvas')), out = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = out.getContext('2d');
   small.style.cssText = 'position:fixed;left:0;top:0;width:' + W / devicePixelRatio + 'px;height:' + H / devicePixelRatio + 'px'; const f = await showFigure(small, { move: 'arm_raise', pad: [.1, .06, .1, .05], focus: [] }), wall = g.createLinearGradient(0, 0, 0, H); wall.addColorStop(0, '#33525a'); wall.addColorStop(.72, '#2a434a'); wall.addColorStop(.721, '#6e5a47'); wall.addColorStop(1, '#57473a');
@@ -56,7 +26,7 @@ const dataDir = await mkdtemp(join(tmpdir(), 'pictures-')), server = await start
 const chrome = await launch({ args, width: 1280, height: 820 });
 try {
   const put = async (path, body) => { const r = await fetch(base + path, { method: 'PUT', headers: { 'X-App': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) throw new Error(`${path}: ${r.status} ${await r.text()}`); };
-  await put('/api/config', config); await records(put); await mkdir(out, { recursive: true });
+  await put('/api/config', config); await samplePerson({ day, film: OWN }).records(put); await mkdir(out, { recursive: true });
   const post = async (...acts) => { const r = await fetch(`${base}/api/book`, { method: 'POST', headers: { 'X-App': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ acts }) }); if (!r.ok) throw new Error(`book: ${r.status} ${await r.text()}`); };
   const page = async (hash, { actor, scheme } = {}) => { const p = await chrome.newPage(null, { w: 1280, h: 820 }); if (actor) await p.send('Page.addScriptToEvaluateOnNewDocument', { source: await readFile(new URL('../tests/browser/actor.js', import.meta.url), 'utf8') }); if (scheme) await p.media({ 'prefers-color-scheme': scheme }); await p.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 820, deviceScaleFactor: 2, mobile: false }); await p.goto(`${base}/${hash}`); return p; };
   const until = async (p, when, ms = 40000) => { for (const end = Date.now() + ms; Date.now() < end; await wait(60)) if (await p.eval(when)) return; throw new Error(`never: ${when}`); };
@@ -95,7 +65,7 @@ try {
   }
   for (const [lang, look, names] of [['ko', 'light', ['today', 'session', 'move', 'body', 'plan', 'follow']], ['ko', null, ['app-light', 'app-dark', 'plan-light', 'plan-dark', 'follow-light', 'follow-dark']], ['en', null, ['app-en-light', 'app-en-dark', 'plan-en-light', 'plan-en-dark', 'follow-en-light', 'follow-en-dark']]]) {
     const now = names.filter(asked); if (!now.length) continue;
-    await put('/api/config', { ...config, lang, look }); if (film) await calendar(post, lang); for (const n of now) await save(n); // one at a time: a page that is not in front stands still
+    await put('/api/config', { ...config, lang, look }); if (film) await samplePerson({ day, film: { ...OWN, bytes: film.length } }).calendar(post); for (const n of now) await save(n); // one at a time: a page that is not in front stands still
   }
   if (asked('moves')) { // the landing page's list: every exercise at its key moment, the start of it faint behind, on a clear ground
     const p = await page('#/'); await drawn(p);

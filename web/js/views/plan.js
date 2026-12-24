@@ -223,7 +223,7 @@ function calendar(root, ctx) {
 
 /** Seven days to press, in the order this person knows them. on: a Set of 1-7 that is changed in place. */
 function weekdayPicker(on, change = () => {}) {
-  return el('div.days', { role: 'group', 'aria-label': t`요일` }, week().map((d) => el('button', { type: 'button', 'aria-pressed': String(on.has(d)), 'aria-label': dayName(d, 'long'), text: dayName(d, getLang() === 'en' ? 'short' : 'narrow'), onclick: (e) => { if (!on.delete(d)) on.add(d); e.currentTarget.setAttribute('aria-pressed', String(on.has(d))); change(); } })));
+  return el('div.days', { role: 'group', 'aria-label': t`요일` }, week().map((d) => el('button', { type: 'button', 'aria-pressed': String(on.has(d)), 'data-day': d, 'aria-label': dayName(d, 'long'), text: dayName(d, getLang() === 'en' ? 'short' : 'narrow'), onclick: (e) => { if (!on.delete(d)) on.add(d); e.currentTarget.setAttribute('aria-pressed', String(on.has(d))); change(); } })));
 }
 
 // ---- a routine --------------------------------------------------------------------------------------------------------

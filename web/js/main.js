@@ -145,6 +145,7 @@ async function boot() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void syncClock().catch(() => {}); });
   globalThis.visiting = () => document.body.hasAttribute('data-full') && Boolean(ctx.session) && !ctx.session.closed; // the Mac app asks this too (app/window.mjs)
   addEventListener('beforeunload', (e) => { if (globalThis.visiting()) e.preventDefault(); });
+  if (ctx.state.sample) await (await import('./demo.js')).mount(ctx);
   await document.fonts?.ready; await show(); hang(VIEWS[ctx.route.name].tab);
   const { damagedBook } = ctx.state; if (noBook) toast(noBook.message, 'warn', 15000);
   else if (damagedBook && config.bookTold !== damagedBook) { toast(t`저장된 루틴을 읽을 수 없어서 새 목록을 시작했고, 예전 파일은 데이터 폴더에 그대로 두었어요.`, 'warn', 15000); void ctx.setConfig({ bookTold: damagedBook }); }

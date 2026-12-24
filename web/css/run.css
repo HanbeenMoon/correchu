@@ -1,6 +1,6 @@
 /* Somebody stands two to three metres away. One word, one ring, one body; the rest is said aloud. */
 .run{height:100%}
-.stage{position:relative;height:100dvh;overflow:hidden}
+.stage{position:relative;height:var(--tall,100dvh);overflow:hidden}
 .st-you{position:absolute;inset:0;width:100%;height:100%}
 .st-guide{position:absolute;opacity:0;pointer-events:none;transition:opacity .4s var(--ease)}
 .stage[data-mode=both] .st-guide{right:0;top:34%;width:33%;height:58.5%;opacity:1}
@@ -70,7 +70,7 @@
 .stage.paused :is(.st-offer,.st-tally),.stage:not(.paused) .st-teach{display:none}
 
 /* ---- questions before and after: the body is the question ---- */
-.question{position:relative;height:100dvh;overflow:hidden}
+.question{position:relative;height:var(--tall,100dvh);overflow:hidden}
 .question-body,.question-figure{position:absolute;inset:0;width:100%;height:100%}
 .question-words{position:absolute;left:56px;top:50%;z-index:2;width:min(400px,34vw);transform:translateY(-50%);animation:rise .5s var(--ease);pointer-events:none}
 .question-words>*{pointer-events:auto}
@@ -136,7 +136,7 @@
 .placing-hold i{display:block;width:0;height:100%;border-radius:2px;background:var(--ink);transition:width .4s var(--ease)}
 .placing-hold[data-still] i{animation:placing-still 2.5s linear}
 @keyframes placing-still{from{width:0}}
-.placing-picture{grid-column:2;grid-row:2;position:relative;aspect-ratio:16/9;width:100%;max-height:calc(100vh - 180px);justify-self:end;overflow:hidden;border-radius:18px;background:var(--press)}
+.placing-picture{grid-column:2;grid-row:2;position:relative;aspect-ratio:16/9;width:100%;max-height:calc(var(--tall,100vh) - 180px);justify-self:end;overflow:hidden;border-radius:18px;background:var(--press)}
 .placing-picture video,.placing-picture canvas{position:absolute;inset:0;width:100%;height:100%}
 .placing-picture video{object-fit:fill;transform:scaleX(-1)}
 /* no camera: the drawing of where it should stand shows through instead of an empty picture */

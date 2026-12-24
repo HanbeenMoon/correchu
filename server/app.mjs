@@ -80,7 +80,7 @@ async function readObject(request, limit, timeout, signal) {
 
 export async function createApp({
   dataDir = defaultDataDir(), os = {}, link, models, talk, phoneRoutes, modelRoutes, createServices, log,
-  bodyTimeoutMs = 15_000, videoTimeoutMs = 600_000, beatMs = 10_000,
+  bodyTimeoutMs = 15_000, videoTimeoutMs = 600_000, beatMs = 10_000, sample = false, // sample: see sample.mjs
 } = {}) {
   const root = await prepareDataDir(dataDir);
   const release = await acquireLock(root);
@@ -136,7 +136,7 @@ export async function createApp({
           const [sessions, reactions, config, bytes, videoBytes, , damagedBooks] = await Promise.all([
             store.list('sessions'), store.list('reactions'), store.config(), store.bytes(), store.videoBytes(), store.book().catch(() => null), store.damagedBooks(), // reading it is what puts a damaged one aside
           ]);
-          return json({ app: BRAND.id, version, icon: Boolean(os.openPath), now: now(), dataDir, node: process.version, bytes, videoBytes, phone: link?.info?.() ?? { state: 'off' }, config, damagedBook: damagedBooks.at(-1) ?? null,
+          return json({ app: BRAND.id, version, ...(sample ? { sample } : {}), icon: Boolean(os.openPath), now: now(), dataDir, node: process.version, bytes, videoBytes, phone: link?.info?.() ?? { state: 'off' }, config, damagedBook: damagedBooks.at(-1) ?? null,
             counts: { sessions: sessions.documents.length, reactions: reactions.documents.length } });
         }
         if (type === 'time') return json({ now: now() });
@@ -285,7 +285,9 @@ export async function createApp({
       if (!response) throw missing();
     } catch (error) { response = failure(error); }
     if (typeof log === 'function') log(req.method, logPath, response.status, Math.round(now() - started) + 'ms');
-    return secure(response);
+    secure(response);
+    if (sample) response.headers.set('Permissions-Policy', headers['Permissions-Policy'].replace('camera=(self)', 'camera=()')); // an invented person has no camera
+    return response;
   }
 
   return {

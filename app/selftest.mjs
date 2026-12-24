@@ -107,3 +107,22 @@ export async function selfTest({ window, extended, answer }) {
     }
   }
 }
+
+/** The app on samples: it says so, has no camera and no phone, and plays itself to the end. */
+export async function demoTest(window) {
+  const run = source => window.webContents.executeJavaScript(source, true);
+  const until = async (source, name) => {
+    for (const end = Date.now() + 40_000; !await run(source); await delay(50)) assert.ok(Date.now() < end, name);
+  };
+  await until("Boolean(document.querySelector('.demo-go') && document.querySelector('h1'))", 'the first page');
+  assert.equal(window.isVisible(), true);
+  assert.equal(await run("document.querySelector('.demo-word').innerText"), '샘플');
+  assert.equal(await run("navigator.mediaDevices.getUserMedia({ video: true }).then(() => 'open', error => error.name)"), 'NotAllowedError');
+  assert.equal(await run('window.shell.askCamera()'), false);
+  assert.equal(await run("fetch('/api/phone').then(answer => answer.json()).then(phone => phone.state)"), 'off');
+  const before = await run("fetch('/api/book').then(answer => answer.json()).then(book => book.moves.length)");
+  await run("document.querySelector('.demo-go').click()");
+  await until("!document.querySelector('.demo-go').hidden", 'the end of the demo');
+  assert.equal(await run('location.hash'), '#/plan');
+  assert.equal(await run("fetch('/api/book').then(answer => answer.json()).then(book => book.moves.length)"), before + 1);
+}

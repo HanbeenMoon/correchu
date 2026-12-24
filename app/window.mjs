@@ -15,7 +15,7 @@ export const webPreferences = (packaged, version) => ({
   devTools: !packaged,
 });
 
-export async function openWindow({ BrowserWindow, nativeTheme, screen, packaged, version, dataDir, hidden }) {
+export async function openWindow({ BrowserWindow, nativeTheme, screen, packaged, version, dataDir, hidden, taller = 0 }) {
   const file = join(dataDir, 'window.json');
   const previous = hidden ? null : await readFile(file, 'utf8').then(JSON.parse).catch(() => null);
   const { workAreaSize } = screen.getPrimaryDisplay();
@@ -24,9 +24,9 @@ export async function openWindow({ BrowserWindow, nativeTheme, screen, packaged,
   const window = new BrowserWindow({
     titleBarStyle: 'hiddenInset',
     width: dimension(previous?.width, 1280, 1040, workAreaSize.width),
-    height: dimension(previous?.height, 820, 700, workAreaSize.height),
+    height: dimension(previous?.height, 820 + taller, 700 + taller, workAreaSize.height),
     minWidth: 1040,
-    minHeight: 700,
+    minHeight: 700 + taller,
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#121517' : '#E9ECEA',
     show: false,
     webPreferences: webPreferences(packaged, version),

@@ -11,7 +11,7 @@ const CAMERA_ERRORS = {
   insecure: { title: '이 주소에서는 카메라를 켤 수 없어요', steps: [] },
 };
 /** { title, steps, settings }: what a person can do about it. settings: the system's own camera list helps. */
-export const cameraHelp = (err) => { const x = CAMERA_ERRORS[err?.name === 'SecurityError' ? 'NotAllowedError' : err?.name]; return x ? { title: t(x.title), steps: x.steps.map((s) => t(s)), settings: Boolean(x.settings) } : { title: t`카메라가 켜지지 않아요`, steps: [String(err?.message ?? '')], settings: false }; };
+export const cameraHelp = (err) => { if (document.body.hasAttribute('data-sample')) return { title: t`샘플에서는 카메라를 켜지 않아요`, steps: [t`내 운동을 할 때만 켜져요.`], settings: false }; const x = CAMERA_ERRORS[err?.name === 'SecurityError' ? 'NotAllowedError' : err?.name]; return x ? { title: t(x.title), steps: x.steps.map((s) => t(s)), settings: Boolean(x.settings) } : { title: t`카메라가 켜지지 않아요`, steps: [String(err?.message ?? '')], settings: false }; };
 
 /** The line to look for in the system settings, drawn: the name of the app and its switch, which goes on. */
 export const switchPicture = () => el('div.switch-picture', { 'aria-hidden': 'true' }, el('b', { text: t`카메라` }), el('div', {}, el('img', { src: '/css/mark.svg', alt: '' }), el('span', { text: getLang() === 'en' ? BRAND.nameEn : BRAND.name }), el('u', {}, el('i'))));
