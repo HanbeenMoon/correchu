@@ -13,12 +13,12 @@ cd ~/Downloads
 grep arm64.dmg SHA256SUMS | shasum -a 256 -c
 ```
 
-`Correchu-3.0.0-arm64.dmg: OK`가 나오면 릴리스에 올라온 파일과 같아요. 다르게 나오면 열지 말고 지우세요.
+`Correchu-3.0.1-arm64.dmg: OK`가 나오면 릴리스에 올라온 파일과 같아요. 다르게 나오면 열지 말고 지우세요.
 
 GitHub CLI가 있으면 이 파일이 저장소의 자동 빌드에서 나왔는지도 확인할 수 있어요.
 
 ```sh
-gh attestation verify Correchu-3.0.0-arm64.dmg --repo HanbeenMoon/correchu
+gh attestation verify Correchu-3.0.1-arm64.dmg --repo HanbeenMoon/correchu
 ```
 
 3.0.0보다 앞선 릴리스는 옛 저장소 이름으로 확인해요. 파일 이름은 `juchu-mac-arm64.dmg`, 마지막은 `--repo HanbeenMoon/juchu`예요.

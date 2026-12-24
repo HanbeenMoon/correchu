@@ -14,7 +14,7 @@
 10. 영상(유튜브 주소, 파일)을 넣어 내 운동을 만들고, 루틴과 달력으로 정해 둘 수 있어요. 폰은 맥이 없어도 쓸 수 있어요.
 11. 파일 형식과 서버 경로는 [docs/CONTRACTS.md](docs/CONTRACTS.md), 근거는 [RESEARCH.md](RESEARCH.md)에 있어요.
 
-Version 3.0.0. Formats and routes: [docs/CONTRACTS.md](docs/CONTRACTS.md). Evidence: [RESEARCH.md](RESEARCH.md). Privacy: [PRIVACY.md](PRIVACY.md). Words and contributing: [CONTRIBUTING.md](CONTRIBUTING.md).
+Version 3.0.1. Formats and routes: [docs/CONTRACTS.md](docs/CONTRACTS.md). Evidence: [RESEARCH.md](RESEARCH.md). Privacy: [PRIVACY.md](PRIVACY.md). Words and contributing: [CONTRIBUTING.md](CONTRIBUTING.md).
 Tables between `table:` marks are generated from the code by `node docs/make-tables.mjs`; do not edit them by hand.
 
 ## 1. What it is, and is not

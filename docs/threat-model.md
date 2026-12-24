@@ -100,7 +100,7 @@ A tag `v*` starts [the release workflow](../.github/workflows/release.yml). Test
 - **No connection needed:** turn Wi-Fi off. Exercises, camera, records and your own video files keep working; YouTube videos do not.
 - **Camera:** the green dot in the macOS menu bar shows when any app uses it. Check that it goes out when you finish.
 - **Your files:** Settings > Privacy > Open folder shows everything that is kept.
-- **Your download:** `gh attestation verify Correchu-3.0.0-arm64.dmg --repo HanbeenMoon/correchu`
+- **Your download:** `gh attestation verify Correchu-3.0.1-arm64.dmg --repo HanbeenMoon/correchu`
 - **The attacks we try on ourselves:** `node --test tests/security.test.mjs`.
 
 Found a hole? Please report it privately; see [SECURITY.md](../SECURITY.md).
