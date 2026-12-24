@@ -46,7 +46,7 @@
 .own-pic{position:relative;display:block;width:100%;height:100%}
 .own-pic>:is(canvas,img){display:block;width:100%;height:100%}
 .own-pic>img{border-radius:var(--r-s);object-fit:cover}
-.own-pic>.icon{position:absolute;left:4px;bottom:4px;color:var(--ink)}
+.own-pic>.icon{position:absolute;right:2px;bottom:2px;box-sizing:border-box;width:20px;height:20px;padding:5px 4px 5px 6px;border-radius:50%;background:var(--ink);color:var(--ground)}
 .mark{--c:var(--ink);--w:2px;flex:none;display:block;width:11px;height:11px;border-radius:50%}
 .mark[data-color="0"]{--c:var(--c0)}
 .mark[data-color="1"]{--c:var(--c1)}

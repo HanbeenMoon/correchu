@@ -14,7 +14,8 @@ const PLACE = { stand: '서서', sit: '앉아서', mat: '매트에서' };
 export function mount(root, ctx) {
   const { api, config } = ctx; let alive = true, stage = null, thumbs = [], day = null, chosen = 0, held = false, data = null, asking = null, wish = null; // asking: the movement a question is about. wish: the plan picked by hand, 'auto' for the app's own
   const book = ctx.book, line = el('a.today-week', { href: '#/plan' }), canvas = el('canvas.today-stage', { 'aria-hidden': 'true' }), words = el('div.today-words'), strip = el('div.strip', { role: 'group', 'aria-label': t`오늘 할 동작` });
-  root.replaceChildren(el('section.today', {}, canvas, line, words, strip));
+  const film = el('video', { playsinline: true, loop: true, preload: 'auto' }), frame = el('div.today-film', { 'aria-hidden': 'true', hidden: true }, film);
+  film.muted = true; root.replaceChildren(el('section.today', {}, canvas, frame, line, words, strip));
   const onKey = (e) => { if (e.key === ' ' && !e.repeat && !/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(e.target.tagName)) { e.preventDefault(); words.querySelector('[data-start]')?.click(); } };
   document.addEventListener('keydown', onKey);
 
@@ -23,8 +24,25 @@ export function mount(root, ctx) {
     const list = day.plan.exercises.length ? day.plan.exercises : [{ id: 'breath_lying' }]; chosen = (i + list.length) % list.length;
     for (const [k, b] of [...strip.children].entries()) { b.toggleAttribute('data-on', k === chosen && !asking); b.firstChild.setAttribute('aria-pressed', String(k === chosen && !asking)); b.style.setProperty('--done', '0'); }
     if (!stage) return;
-    stage.set({ move: figureOf(EXERCISE[asking ?? list[chosen].id]) }); stage.seek(0); stage.play(); if (poke) stage.poke(chosen % 2 ? 24 : -24);
+    const e = EXERCISE[asking ?? list[chosen].id]; if (showOwn(e)) { stage.pause(); return; }
+    stage.set({ move: figureOf(e) }); stage.seek(0); stage.play(); if (poke) stage.poke(chosen % 2 ? 24 : -24);
   }
+
+  /** A video file of the person's own takes the figure's place, without sound: its part, or the first ten seconds of it. */
+  let part = null;
+  function showOwn(e) {
+    const own = e?.own && e.source?.kind === 'file' && !broken.has(e.id); frame.hidden = !own; canvas.hidden = Boolean(own); part = null;
+    if (!own) { film.pause(); return false; }
+    const { start = 0, end = null, bytes } = e.source, src = `${api.moveFile(e.id, 'video')}?${bytes}`; part = { id: e.id, start: start ?? 0, end };
+    if (film.getAttribute('src') !== src) film.src = src; else film.currentTime = part.start;
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) void film.play().catch(() => {}); return true;
+  }
+  const broken = new Set(); film.addEventListener('loadedmetadata', () => { if (part?.start) film.currentTime = part.start; });
+  film.addEventListener('error', () => { if (!part) return; broken.add(part.id); show(chosen); });
+  film.addEventListener('timeupdate', () => {
+    if (!part || !Number.isFinite(film.duration)) return; const long = Math.min(10, (part.end ?? film.duration) - part.start), now = film.currentTime - part.start; strip.children[chosen]?.style.setProperty('--done', String(Math.max(0, Math.min(1, now / long))));
+    if (now < long - .3) return; if (!held && !asking && day.plan.exercises.length > 1) show(chosen + 1); else film.currentTime = part.start;
+  });
 
   function paintStrip() {
     for (const x of thumbs) x.free();
@@ -63,7 +81,7 @@ export function mount(root, ctx) {
   function paintWeek() {
     const first = firstDay(navigator.language), w = weekOf({ book: book.now, sessions: data.sessions, date: day.date, today: day.date, first });
     line.setAttribute('aria-label', [weekText(w), t`달력 보기`].filter(Boolean).join(', '));
-    line.replaceChildren(...w.days.map((d) => { const p = d.plans.find((x) => x.state === d.state) ?? d.plans[0]; return el('span', { 'aria-hidden': 'true', 'data-today': d.date === day.date }, dayName(weekday(d.date)), mark(d.state, colourOf(book.now, p?.routine))); }));
+    line.replaceChildren(...w.days.map((d) => { const p = d.plans.find((x) => x.state === d.state) ?? (['done', 'part'].includes(d.state) ? d.extra[0]?.plan : d.plans[0]); return el('span', { 'aria-hidden': 'true', 'data-today': d.date === day.date }, dayName(weekday(d.date)), mark(d.state, colourOf(book.now, p?.routine))); }));
   }
   /** The plans still to do today, when there is a choice. The app's own is always one of them. */
   function plansToday() {
@@ -162,5 +180,5 @@ export function mount(root, ctx) {
     show(0); stage.poke(34);
   }
   load().catch((e) => { if (alive) root.replaceChildren(failed(ctx, e)); });
-  return () => { alive = false; clearInterval(clock); offBook(); removeEventListener('correchu:visit', again); document.removeEventListener('visibilitychange', wake); removeEventListener('focus', wake); document.removeEventListener('keydown', onKey); stage?.free(); for (const x of thumbs) x.free(); };
+  return () => { alive = false; clearInterval(clock); offBook(); removeEventListener('correchu:visit', again); document.removeEventListener('visibilitychange', wake); removeEventListener('focus', wake); document.removeEventListener('keydown', onKey); part = null; film.pause(); film.removeAttribute('src'); film.load(); stage?.free(); for (const x of thumbs) x.free(); };
 }

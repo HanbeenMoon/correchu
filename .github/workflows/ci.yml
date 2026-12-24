@@ -37,6 +37,9 @@ jobs:
       - run: npm run build:mac
       - run: dist/mac/arm64/Correchu-darwin-arm64/Correchu.app/Contents/MacOS/Correchu --self-test
         timeout-minutes: 2
+      - name: The app takes over the records of version 2
+        run: node tests/electron/adopt.mjs dist/mac/arm64/Correchu-darwin-arm64/Correchu.app/Contents/MacOS/Correchu
+        timeout-minutes: 3
       - name: The disk image holds the same app
         run: |
           hdiutil attach -nobrowse -readonly -mountpoint /tmp/correchu-image dist/mac/arm64/Correchu-*-arm64.dmg
