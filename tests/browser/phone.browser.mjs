@@ -183,6 +183,7 @@ try {
           return {
             wide: document.documentElement.scrollWidth > innerWidth || page_.scrollWidth > page_.clientWidth,
             beside: all.filter(x => at(x).left < -1 || at(x).right > innerWidth + 1).map(words),
+            above: all.filter(x => at(x).height && at(x).top + (page_.contains(x) ? page_.scrollTop : 0) < -1).map(words),
             below: all.filter(x => x.matches('button') && !scrolls(x) && !x.closest('dialog') && at(x).bottom > innerHeight + 1).map(words),
             cut: all.filter(x => x.matches('button, strong, h1, p') && x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline').map(words),
             small: all.filter(x => x.matches('button') && Math.min(at(x).width, at(x).height) < 40).map(words),
@@ -190,7 +191,7 @@ try {
           };
         })()`);
         if (shotDir) { await page.screenshot(join(shotDir, [name, lang, w, color].join('-') + '.png')); count++; }
-        assert.deepEqual(layout, { wide: false, beside: [], below: [], cut: [], small: [], over: [] }, [name, lang, w, color].join(' '));
+        assert.deepEqual(layout, { wide: false, beside: [], above: [], below: [], cut: [], small: [], over: [] }, [name, lang, w, color].join(' '));
       }
       await page.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: Number(process.env.SCALE ?? 1), mobile: true });
     }

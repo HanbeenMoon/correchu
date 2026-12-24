@@ -124,6 +124,28 @@ export const phoneScenes = {
     const app = await phone(); await app.page.send('Page.addScriptToEvaluateOnNewDocument', { source: `Object.defineProperty(navigator, 'standalone', { get: () => true })` }); await app.page.goto(app.home + '#' + codeNow()); await app.screen('remote'); await app.click('#menu'); await app.click('[data-mode="camera"]'); await app.see('아이폰은 앱을 켤 때마다'); await app.page.eval('globalThis.__deny = true'); await app.click('#camera-start'); await app.see('앱을 완전히 닫았다 다시 열면');
   },
 
+  /** The screen stays on while a movement runs, and only then. */
+  async lock({ phone, assert }) {
+    const p = await phone(), { page } = p; await watchLock(page); await page.goto(p.home); await page.waitFor(h1); await p.clickText('시작'); await page.waitFor(`document.querySelector('.visit-before')`); await p.see('폰이 무음이면'); assert.equal(await page.eval('__lock'), 0);
+    await begin(p); await page.waitFor(`document.querySelector('.visit-move') && __lock === 1`, { timeout: 2000, label: 'the lock from the first movement on' }); await p.click('.visit-row .btn'); await page.waitFor('__lock === 0'); await p.click('.visit-main .btn'); await page.waitFor('__lock === 1');
+    await p.click('.visit-row .btn:nth-child(3)'); await page.waitFor(`document.querySelector('.visit-during') && __lock === 0`); await p.click('.visit .topbar button'); await p.click('.visit-row .btn'); await p.click('dialog[open] .sheet-buttons .btn:nth-child(3)'); await page.waitFor(`document.querySelector('.now')`);
+    await p.tab('library'); await page.waitFor(`document.querySelector('.tile')`); await p.click('[data-k="box_squat"]'); await p.click('.move-do .main'); await page.waitFor(`document.querySelector('.visit-before')`); assert.equal(await page.eval(`document.querySelector('#page').innerText.includes('무음')`), false, 'said once');
+  },
+
+  /** A visit put aside is never lost: another one begins, or another day does. */
+  async aside({ phone, assert }) {
+    const p = await phone(), { page } = p, day = noon(), saved = '지난번에 하던 운동을 기록해 뒀어요'; await page.goto(p.home); await page.waitFor(h1); await p.clickText('시작'); await putAside(p); assert.equal(await page.eval(h1), '하던 운동이 있어요'); const first = await kept(page, 'visit');
+    await p.tab('library'); await page.waitFor(`document.querySelector('.tile')`); await p.click('[data-k="box_squat"]'); await p.click('.move-do .main'); await begin(p); await p.see(saved); await p.shot('visit-aside', { sizes: [[390, 844]] });
+    const [one] = await until(async () => { const out = await waits(page); return out.length && out; }); assert.equal(one.visit.id, first.id); assert.equal(one.visit.moves.length, 1); assert.ok(one.visit.moves[0].ms > 5000); assert.notEqual((await kept(page, 'visit')).id, first.id);
+    // nothing was done in this one: it goes without a word
+    await p.click('.topbar button'); await p.click('dialog[open] .sheet-buttons .btn:nth-child(3)'); await page.waitFor(`document.querySelector('.move-do')`); await page.eval(`document.querySelector('.toast').replaceChildren()`); await p.click('.move-do .main'); await begin(p); await page.waitFor(`document.querySelector('.visit-move')`); assert.equal(await page.eval(`document.querySelector('.toast').textContent`), ''); assert.equal((await waits(page)).length, 1);
+    // the page slept over night with a visit put aside, and with one on the screen
+    for (const open of [false, true]) {
+      const q = await phone(), { page: night } = q; await night.goto(q.home); await night.waitFor(h1); await q.clickText('시작'); await putAside(q); if (open) { await q.clickText('이어서 하기'); await q.see('멈췄어요'); }
+      await night.eval('hidePage(true)'); await tomorrow(night); await night.eval('hidePage(false)'); await q.see(saved); await night.waitFor(`document.querySelector('.now') && ${h1} !== '하던 운동이 있어요'`); const out = await until(async () => { const x = await waits(night); return x.length && x; }); assert.equal(out.length, 1); assert.equal(out[0].visit.date, day, 'on its own day'); assert.equal(await kept(night, 'visit'), null);
+    }
+  },
+
   /** What was made on this phone goes to a computer only after a yes to that computer. */
   async consent({ phone, mac, link, codeNow, matrixOf, assert, wait }) {
     const p = await phone({ ios: false }), { page } = p, other = codeNow().split('~').map((x, i) => (i === 3 ? 'B'.repeat(43) : x)).join('~'), title = `document.querySelector('#title').textContent`, goes = '이 폰의 운동 기록과 아픈 정도, 루틴을 보내요.';
@@ -160,6 +182,16 @@ export const phoneScenes = {
       const p = await phone(), { page } = p; await page.send('Network.setUserAgentOverride', { userAgent: `Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${sign}/138.0 Mobile/15E148 Safari/604.1`, platform: 'iPhone' });
       await page.goto(p.home + '#' + codeNow()); await p.screen('install-share'); await p.see(where); await p.shot(`install-${name.toLowerCase()}`); await p.clickText('다음'); await p.screen('install-add'); await p.clickText('다음'); await p.screen('install-open'); assert.equal(await page.eval(`document.querySelector('#title').textContent`), '추가를 누르세요'); await p.clickText('다 했어요'); await p.screen('remote');
       await page.eval('globalThis.__deny = true'); await p.click('#menu'); await p.click('[data-mode="camera"]'); await p.click('#camera-start'); await p.see(`아이폰 설정 > 앱 > ${name} > 카메라`);
+    }
+  },
+
+  /** A small phone lying on its side: every page of a visit is whole. */
+  async lying({ phone, assert }) {
+    for (const lang of ['ko', 'en']) {
+      const p = await phone({ lang }), { page } = p, sizes = [[667, 375], [844, 390]], shot = (name) => p.shot(`lying-${name}`, { sizes }); await page.goto(p.home); await page.waitFor(h1); await figures(page); await page.send('Emulation.setDeviceMetricsOverride', { width: 667, height: 375, deviceScaleFactor: 1, mobile: true }); await new Promise((ok) => setTimeout(ok, 1500)); const tall = await page.eval(`document.querySelector('.now-figure').clientHeight`); assert.ok(tall > 200 && tall <= 375, `the figure stays in its place: ${tall}`); await shot('today'); await p.click('[data-start]'); await page.waitFor(`document.querySelector('.visit-before')`); await shot('before'); await setPain(page, 3); await shot('before-told'); await p.click('.visit-actions .main');
+      await page.waitFor(`document.querySelector('.visit-move')`); await figures(page); await shot('ready'); await p.click('.visit-main .btn'); await shot('move'); await p.click('.visit-row .btn'); await shot('paused'); await p.click('.visit-row .btn'); await page.waitFor(`document.querySelector('dialog[open]')`); await shot('stop'); await p.click('dialog[open] .sheet-buttons .btn'); await p.click('.visit-row .btn:nth-child(3)'); await page.waitFor(`document.querySelector('.visit-during')`); await shot('during'); await p.click('.visit-actions .bare'); await page.waitFor(`document.querySelector('.visit-odd')`); await shot('signs');
+      await p.click('.visit .topbar button'); await p.click('.visit .topbar button'); await p.click('.visit-main .btn'); await hurry(page, 12); await new Promise((ok) => setTimeout(ok, 700)); await p.click('.topbar button'); await p.click('dialog[open] .sheet-buttons .btn:nth-child(2)'); await page.waitFor(`document.querySelector('.visit-after')`); await hurry(page, 1); await shot('after'); await setPain(page, 1); await p.click('.visit-actions .main'); await page.waitFor(`document.querySelector('.visit-done')`); await figures(page); await shot('done');
+      const q = await phone({ lang }); await q.page.goto(q.home); await q.page.waitFor(h1); await q.click('[data-start]'); await begin(q, 8); await q.page.waitFor(`document.querySelector('.visit-rest')`); await figures(q.page); await q.shot('lying-rest', { sizes });
     }
   },
 };

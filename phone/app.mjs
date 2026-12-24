@@ -44,14 +44,14 @@ const notebook = createNotebook({ send: message => mac?.send(message) ?? false, 
   changed() { useMoves(notebook.book.moves); changed(); } });
 function changed() { if (!tabs) return; tabs.dot('mac', Boolean(mac?.online)); tabs.paint(); }
 
-const [seen, cameraSaid, pairing, keptRun, keptDraft, youtube, told] = await Promise.all(['install-seen', 'camera-said', 'pairing', 'visit', 'draft', 'youtube', 'told'].map(load));
+const [seen, cameraSaid, pairing, keptRun, keptDraft, youtube, told, silent] = await Promise.all(['install-seen', 'camera-said', 'pairing', 'visit', 'draft', 'youtube', 'told', 'silent'].map(load));
 await notebook.ready;
 useMoves(notebook.book.moves);
 
 const wake = wakeful(() => (tabs?.tab === 'mac' ? Boolean(mac?.online) : Boolean(tabs?.awake())), () => mac?.render());
 const ctx = {
   notebook, store, toast, first: firstDay(navigator.language), today: () => localDate(), wakeful: wake, awake: () => void wake.check(),
-  config: { youtube: youtube === true, told: told === true }, set(key, value) { ctx.config[key] = value; void keep(key, value); },
+  config: { youtube: youtube === true, told: told === true, silent: silent === true }, set(key, value) { ctx.config[key] = value; void keep(key, value); },
   mac: () => ({ known: mac.known, online: mac.online }), mayInstall: () => !mac.known && mac.mayInstall(),
   install() { tabs.go('mac'); mac.installedGuide(); },
   openLink: url => location.assign(url), // never into a new window: on an iPhone the camera is refused after one was closed
@@ -84,7 +84,12 @@ tabs = createTabs({
 });
 ctx.tabs = tabs;
 
-if (ctx.run.kept && (ctx.run.kept.phase === 'done' || ctx.run.kept.date !== ctx.today()) && ctx.run.close()) toast(t`지난번에 하던 운동을 기록해 뒀어요`);
+/** A visit of another day belongs into its records. The one on the screen stays for an hour: it may go on past midnight. */
+function turn() {
+  const run = ctx.run.kept, here = Boolean(tabs.tab) && tabs.page === 'visit'; if (!run || run.phase !== 'done' && run.date === ctx.today() || here && (Date.now() - run.touched < 3_600_000 || document.querySelector('dialog[open]'))) return;
+  if (ctx.run.close()) toast(t`지난번에 하던 운동을 기록해 뒀어요`); if (here) void tabs.back({ ask: false });
+}
+turn();
 const forMac = mac.start(pairing);
 if (forMac) tabs.go('mac', { focus: false });
 else {
@@ -94,7 +99,7 @@ else {
 changed();
 
 document.addEventListener('click', unlock, { capture: true });
-document.addEventListener('visibilitychange', () => { wake.seen(); ctx.awake(); if (!document.hidden) changed(); });
+document.addEventListener('visibilitychange', () => { wake.seen(); ctx.awake(); if (!document.hidden) { turn(); changed(); } });
 addEventListener('beforeinstallprompt', event => { event.preventDefault(); mac.offer(event); changed(); });
 void navigator.storage?.persist?.().catch(() => {});
 

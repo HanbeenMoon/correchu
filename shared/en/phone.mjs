@@ -119,6 +119,7 @@ export default {
   '하던 운동이 있어요': 'You were in the middle of it',
   '맥에서 답하면 여기에도 운동이 나와요.': 'Answer on the Mac and your plan appears here.',
   '오늘은 쉬는 날이에요': 'A day off',
+  '폰이 무음이면 신호음이 안 들려요.': 'No beeps while your phone is on silent.',
   '다음은 {0}이에요.': 'Next: {0}.',
   '지금까지 한 만큼 기록해요.': 'What you did so far is recorded.',
   '아직 한 동작이 없어서 기록은 남지 않아요.': 'Nothing was done yet, so nothing is recorded.',

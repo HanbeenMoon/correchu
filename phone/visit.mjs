@@ -7,7 +7,7 @@ import { askYoutube, createPlayer, linkCard, TROUBLE } from '../web/js/player.js
 import { clock, el } from '../web/js/lib.js';
 import { icon } from '../web/js/icons.js';
 import { markOf } from './art.mjs';
-import { beep } from './device.mjs';
+import { beep, ios } from './device.mjs';
 import { painScale } from './pain.mjs';
 import { planFor } from './plans.mjs';
 import { createRun, newRun, visitOf } from './run.mjs';
@@ -24,22 +24,23 @@ function ringSign() {
 export function mount(host, ctx, entry) {
   const { args } = entry, { notebook, tabs } = ctx; let run = null, part = '', free = () => {}, asleep = () => {}, live = null, alive = true;
   const put = (name, ...children) => { free(); free = () => {}; live = null; part = name; host.replaceChildren(el(`section.visit.visit-${name}`, {}, ...children)); host.scrollTop = 0; host.querySelector('h1[tabindex]')?.focus({ preventScroll: true }); ctx.awake(); };
-  const words = (title, text = '', id = undefined) => el('div.visit-words', {}, heading(title), text && el('p.sub', { text, id })), actions = (...list) => el('div.visit-actions', {}, ...list);
+  const words = (title, text = '', small = '') => el('div.visit-words', {}, heading(title), text && el('p.sub', { text }), small && el('p.sub.small', { text: small })), actions = (...list) => el('div.visit-actions', {}, ...list);
   const leave = () => tabs.back({ ask: false });
 
   /** The scale with its words. done(value) gets a number; other: a quiet second way out. */
-  function hurt(name, { title, text = '', label, done, other }) {
+  function hurt(name, { title, text = '', small = '', label, done, other }) {
     const node = el('div.pain-host'), ok = button(label, () => { if (scale.value === null) { scale.input.focus(); return; } done(scale.value); }, 'big main', { 'aria-disabled': 'true', 'aria-describedby': 'visit-word' });
     const scale = painScale(node, { label: title, id: 'visit-word', changed: () => ok.removeAttribute('aria-disabled') });
-    put(name, node, words(title, text), actions(ok, button(...other, 'bare')));
+    put(name, node, words(title, text, small), actions(ok, button(...other, 'bare')));
   }
 
   function before() {
     const day = planFor(notebook, ctx.today(), args.routine ?? 'auto'); if (RESTS.includes(day.level)) return rest(day);
     hurt('before', {
-      title: t`지금 얼마나 아파요?`, text: ctx.config.told ? '' : t(STOP_RULE), label: t`시작하기`, other: [t`나중에`, leave],
+      title: t`지금 얼마나 아파요?`, text: ctx.config.told ? '' : t(STOP_RULE), small: ios && !ctx.config.silent ? t`폰이 무음이면 신호음이 안 들려요.` : '', label: t`시작하기`, other: [t`나중에`, leave],
       done(value) {
-        ctx.set('told', true); const plan = args.only ? { ...planFor(notebook, ctx.today(), 'auto', value), items: [{ id: args.only }] } : planFor(notebook, ctx.today(), args.routine ?? 'auto', value);
+        ctx.set('told', true); if (ios) ctx.set('silent', true); if (ctx.run.close()) ctx.toast(t`지난번에 하던 운동을 기록해 뒀어요`); // the one put aside: there is room for one
+        const plan = args.only ? { ...planFor(notebook, ctx.today(), 'auto', value), items: [{ id: args.only }] } : planFor(notebook, ctx.today(), args.routine ?? 'auto', value);
         const s = newRun({ date: ctx.today(), plan: args.key ? { key: args.key, routine: args.routine } : null, before: value, items: RESTS.includes(plan.level) ? [] : plan.items });
         if (RESTS.includes(plan.level) || !s.steps.length) { const doc = visitOf({ ...s, ended: true }); if (doc) notebook.visit(doc); return rest(plan); }
         begin(createRun(s));
@@ -111,7 +112,7 @@ export function mount(host, ctx, entry) {
     }, 100);
     const away = () => { if (document.hidden) hold(); }; document.addEventListener('visibilitychange', away); addEventListener('pagehide', hold);
     free = () => { clearInterval(timer); document.removeEventListener('visibilitychange', away); removeEventListener('pagehide', hold); video?.player?.free(); video = null; figure.free(); };
-    live = { hold, get paused() { return paused; } }; paint();
+    live = { hold, get paused() { return paused; } }; ctx.awake(); paint(); // put() asked too early: only now it is known that a movement runs
   }
   asleep = () => part === 'move' && live && !live.paused;
 
@@ -142,6 +143,6 @@ export function mount(host, ctx, entry) {
       live.hold(); const x = await sheet({ title: t`여기서 끝낼까요?`, buttons: [[t`계속하기`, 'go', 'main'], [t`끝내기`, 'end', ''], [t`나중에 이어서 하기`, 'later', '']] });
       if (x === 'later') return true; if (x === 'end') { run.end(); if (run.now.phase === 'after') after(); else done(); } return false;
     },
-    free() { alive = false; if (run && part === 'move') ctx.run.keep(run.now); free(); },
+    free() { alive = false; if (part === 'move' && ctx.run.kept) ctx.run.keep(run.now); free(); },
   };
 }
