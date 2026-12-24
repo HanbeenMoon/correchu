@@ -12,8 +12,8 @@ export default{
     view:{az:0,el:14},focus:['obliques','ribs'],things:['stool',['towel',{at:[0,.535,.33],size:[.09,.09,.21,.035]}]],planted:['foot_L','foot_R'],
     poses:{
       mid:{from:'sit',leg_L:squeeze,leg_R:squeeze,
-        arm_L:{on:'shoulder_R',off:[.002,-.031,.063],palm:[-.59,-.68,-.44],fingers:[-.69,.61,-.4],pole:[.7,-.8,.5]},
-        arm_R:{on:'shoulder_L',off:[.035,-.025,.035],palm:[-.35,-.5,-.79],fingers:[.65,.32,-.69],pole:[-.7,-.5,1]}},
+        arm_L:{on:'shoulder_R',off:[.002,-.031,.092],palm:[-.59,-.68,-.44],fingers:[-.69,.61,-.4],pole:[.7,-.8,.5]},
+        arm_R:{on:'shoulder_L',off:[.035,-.025,.051],palm:[-.35,-.5,-.79],fingers:[.65,.32,-.69],pole:[-.7,-.5,1]}},
       right:{from:'mid',spine:{twist:-42},neck:{twist:-14}},
       left:{from:'mid',spine:{twist:42},neck:{twist:14}},
     },
