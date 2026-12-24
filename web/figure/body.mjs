@@ -34,10 +34,11 @@ function normals(at,x){
 function readShapes(meta,part,at,normal){
   const many=meta.drive.length,n=part.shaped.length/2,slot=new Uint16Array(at.length/3),move=new Float32Array(many*n*3),tilt=new Float32Array(many*n*3),far=.02;
   part.shaped.forEach((i,k)=>{slot[i]=k+1;});
+  const near=[];for(let k=0;k<part.index.length;k+=3){const t=part.index.subarray(k,k+3);if(t.some((i)=>slot[i]&&slot[i]<=n)) near.push(...t);} // the triangles that these shapes bend
   for(let k=0;k<many;k++){
     const bent=at.slice();
     for(let j=0;j<n;j++) for(let c=0;c<3;c++){const o=(k*n+j)*3+c;move[o]=part.shapes[o]/127;bent[part.shaped[j]*3+c]+=move[o]*far;}
-    const turned=normals(bent,part.index);
+    const turned=normals(bent,near);
     for(let j=0;j<n;j++) for(let c=0;c<3;c++){const i=part.shaped[j]*3+c;tilt[(k*n+j)*3+c]=(turned[i]-normal[i])/far;}
   }
   // from the chest outwards: a joint that only a neighbour has counts for the nearest one that the point has itself
