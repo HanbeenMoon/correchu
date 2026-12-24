@@ -90,7 +90,7 @@ function ride({ time }) {
 }
 function tick(at) {
   raf = 0; const dt = clamp((at - last) / 1000, 0, .05); last = at;
-  if (intro) { const k = clamp((at - intro) / 2600); lifted = TALL * ease(k); if (k === 1) { intro = null; pull.toggleAttribute('data-hint', true); } if (at > intro) aim(); }
+  if (intro) { const k = clamp((at - intro) / 2600); lifted = TALL * ease(k); if (k === 1) { intro = null; value(); pull.toggleAttribute('data-hint', true); } if (at > intro) aim(); }
   const k = calm.matches ? 1 : 1 - Math.exp(-dt * 10); let far = 0;
   for (const n of ['t', 'az', 'eye']) { const d = goal[n] - now[n]; now[n] += d * k; far = Math.max(far, Math.abs(d) / (n === 'az' ? 60 : 1)); }
   if (far < .0008) { Object.assign(now, goal); still++; } else still = 0;

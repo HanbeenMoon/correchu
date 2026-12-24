@@ -16,7 +16,7 @@ export default [
       'Save it in the size of a post or a story, for Instagram and the like.',
       'Your nickname, the place and the numbers about your body are on the card only if you switch them on. Pain and notes cannot be put on it at all.',
       'Watch a 10-second demo before you install anything. It runs on samples only, so it never mixes with your records.',
-      'In the Mac app, the menu has “Look around with samples”.',
+      'In the Mac app, the menu has “Look Around with Samples”.',
       'Start the web app straight from the home page. You do not need a Mac for it.',
     ] },
     picture: { src: 'press/card-done-post', w: 1080, h: 1350, ko: '오늘 한 운동을 그림과 함께 담은 카드', en: 'A card with a picture of the exercise done today' },
