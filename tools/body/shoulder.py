@@ -165,7 +165,7 @@ def positions(axis, count, often):
     def add(lift, side, roll, a, b):
         d = np.array([np.sin(lift) * np.cos(side), -np.cos(lift), np.sin(lift) * np.sin(side)])
         up = np.clip(np.degrees(lift) - 30, 0, 130) * (0.12 + 0.28 * a) - 3 + 6 * b
-        fwd = (18 * a * d[2] - 14 * max(0, d[0]) * b) * np.sin(lift)
+        fwd = 18 * a * d[2] * np.sin(lift) - b * (16 * max(0, d[0]) * np.sin(lift) + 18 * np.clip((lift - 1.4) / 1.2, 0, 1))
         share = 0.35 + 0.35 * b
         qc = times(about([0, 0, 1], np.radians(up * share)), about([0, 1, 0], -np.radians(fwd * 0.7)))
         qs = times(about([0, 0, 1], np.radians(up * (1 - share))), about([0, 1, 0], -np.radians(fwd * 0.3)))
@@ -175,15 +175,14 @@ def positions(axis, count, often):
 
     while len(out) < count + often:
         k += 1
+        u, v, w, a, b = (k * np.array([0.8566748838545, 0.7338918566271, 0.6287067210378, 0.5385972572236, 0.4614018110])) % 1   # an even spread without chance
         if len(out) >= count:                             # what the movements do most: arms to the front and overhead, hanging, at the waist
-            u, v, w, a, b = (k * np.array([0.8566748838545, 0.7338918566271, 0.6287067210378, 0.5385972572236, 0.4614018110])) % 1
             use = k % 5
             lift, side, roll = ((75 + 90 * u, 72 + 16 * v, 10 - 75 * (u * 0.7 + w * 0.3)) if use < 3 else (5 + 16 * u, 120 * v - 40, 35 * w)
                                 if use == 3 else (45 + 20 * u, -45 + 25 * v, 55 + 25 * w))
             lift, side = np.radians(lift), np.radians(side)
             add(lift, side, np.radians(roll), a, b)
             continue
-        u, v, w, a, b = (k * np.array([0.8566748838545, 0.7338918566271, 0.6287067210378, 0.5385972572236, 0.4614018110])) % 1   # an even spread without chance
         lift, side = np.radians(4 + 164 * u ** 0.8), np.radians(-75 + 215 * v)       # side: 0 to the figure's left, 90 to the front
         if (side < -0.3 and lift > 1.5) or (side > 1.9 and lift > 2.0):
             continue
