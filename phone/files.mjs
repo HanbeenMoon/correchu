@@ -7,7 +7,7 @@ export const files = [
   'phone/days.mjs', 'phone/device.mjs', 'phone/keeper.mjs', 'phone/library.mjs', 'phone/mac.mjs', 'phone/notebook.mjs', 'phone/pages.css', 'phone/pain.mjs', 'phone/plans.mjs', 'phone/routine.mjs', 'phone/run.mjs', 'phone/screen.mjs', 'phone/tabs.mjs', 'phone/today.mjs', 'phone/visit.mjs',
   'phone/storage.mjs', 'phone/sw.js', 'phone/files.mjs', 'phone/manifest.webmanifest', 'phone/manifest-android.webmanifest',
   'phone/icon.svg', 'phone/icon-180.png', 'phone/icon-192.png', 'phone/icon-512.png',
-  'shared/book.mjs', 'shared/calendar.mjs', 'shared/coach-rules.mjs', 'shared/days.mjs', 'shared/exercises.mjs', 'shared/features.mjs', 'shared/geometry.mjs', 'shared/ledger.mjs', 'shared/measure.mjs', 'shared/metric-defs.mjs', 'shared/plan.mjs', 'shared/protocols.mjs', 'shared/source.mjs', 'shared/stats.mjs', 'shared/summary.mjs', 'shared/today.mjs',
+  'shared/book.mjs', 'shared/calendar.mjs', 'shared/coach-rules.mjs', 'shared/days.mjs', 'shared/exercises.mjs', 'shared/features.mjs', 'shared/geometry.mjs', 'shared/ledger.mjs', 'shared/measure.mjs', 'shared/metric-defs.mjs', 'shared/plan.mjs', 'shared/protocols.mjs', 'shared/repeat.mjs', 'shared/source.mjs', 'shared/stats.mjs', 'shared/summary.mjs', 'shared/today.mjs',
   'shared/brand.mjs', 'shared/en.mjs', 'shared/en/app.mjs', 'shared/en/count.mjs', 'shared/en/exercises.mjs', 'shared/en/measure.mjs', 'shared/en/own.mjs', 'shared/en/phone.mjs', 'shared/en/plan.mjs', 'shared/en/server.mjs', 'shared/en/setup.mjs', 'shared/i18n.mjs', 'shared/landmarks.mjs',
   'shared/timesync.mjs', 'shared/sensor.mjs', 'web/css/tokens.css', 'web/js/lib.js', 'web/js/icons.js',
   'web/css/player.css', 'web/css/mark.css', 'web/js/player.js',

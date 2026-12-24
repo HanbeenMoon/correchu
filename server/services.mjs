@@ -36,7 +36,7 @@ export async function createServices({ dataDir, emit, store, changeBook, desktop
     : { info: () => ({ state: 'off', device: null, known: [], mode: null, url: null, expiresAt: null, addresses: 0,
       error: t`맥 앱에서 폰을 연결하세요.` }), send: () => false };
   if (!desktop) Object.assign(link, { on: link.info, off: link.info, forget: link.info });
-  else sync = createSync({ store, changeBook, send: link.send, home: link.home, connected: () => link.info().state === 'connected', onVisit: visit => emit('book', { visit }) });
+  else sync = createSync({ store, changeBook, send: link.send, home: link.home, connected: () => link.info().state === 'connected', who: () => link.info().device?.id, onVisit: visit => emit('book', { visit }) });
   let models;
   try {
     models = await createModels({ dataDir, emit });

@@ -28,14 +28,14 @@ const object = (v) => v !== null && typeof v === 'object' && !Array.isArray(v), 
 const words = (v, max) => typeof v === 'string' && v.length <= max && !/[\x00-\x1f\x7f]/.test(v);
 const checkMoved = (m) => object(m) && /^[a-z_0-9]{2,40}$/.test(m.id ?? '') && (m.name === undefined || words(m.name, 60)) && ['none', 'both', 'left', 'right'].includes(m.side) && num(m.ms, 0, 4 * 3_600_000) && num(m.sets, 0, 20) && num(m.reps, 0, 2000) && typeof m.stopped === 'boolean' && words(m.reason ?? '', 40) && pain(m.pain ?? null);
 
-/** Whether this is a visit as the phone tells it: { id, date, startedAt, endedAt, tz, plan: { key, routine } | null, before, after, ended, moves: [{ id, name?, side, ms, sets, reps, stopped, reason, pain }] }. */
+/** Whether this is a visit as the phone tells it: { id, date, startedAt, endedAt, tz, plan: { key, routine, of } | null, before, after, ended, moves: [{ id, name?, side, ms, sets, reps, stopped, reason, pain }] }. */
 export const checkPhoneVisit = (v) => object(v) && /^\d{8}-\d{4}-[0-9a-f]{4}$/.test(v.id ?? '') && isDate(v.date) && num(v.startedAt, 1.5e12, 4e12) && num(v.endedAt, v.startedAt, v.startedAt + 24 * 3_600_000) && words(v.tz ?? '', 60) && pain(v.before ?? null) && pain(v.after ?? null) &&
-  (v.plan === null || (object(v.plan) && words(v.plan.key, 40) && words(v.plan.routine, 24))) && Array.isArray(v.moves) && v.moves.length <= 60 && v.moves.every(checkMoved);
+  (v.plan === null || (object(v.plan) && words(v.plan.key, 40) && words(v.plan.routine, 24) && (v.plan.of === undefined || num(v.plan.of, 1, 60)))) && Array.isArray(v.moves) && v.moves.length <= 60 && v.moves.every(checkMoved);
 
 /** The same as a record like all others. Nothing in it was measured. */
 export function phoneVisit(v, version = '') {
   const doc = {
-    schema: 1, id: v.id, kind: 'free', date: v.date, startedAt: v.startedAt, endedAt: v.endedAt, tz: v.tz ?? '', ...(v.plan ? { plan: { key: v.plan.key, routine: v.plan.routine } } : {}),
+    schema: 1, id: v.id, kind: 'free', date: v.date, startedAt: v.startedAt, endedAt: v.endedAt, tz: v.tz ?? '', ...(v.plan ? { plan: { key: v.plan.key, routine: v.plan.routine, ...(v.plan.of ? { of: v.plan.of } : {}) } } : {}),
     app: { version, on: 'phone' }, env: { place: '' }, scores: { pre: num(v.before, 0, 10) ? { pain: v.before, places: [] } : {}, post: num(v.after, 0, 10) ? { pain: v.after, places: [] } : {} }, captures: [],
     exercises: v.moves.map((m, i) => ({ id: `e${String(i + 1).padStart(2, '0')}`, exerciseId: m.id, ...(m.name ? { name: m.name } : {}), side: m.side, startedAt: v.startedAt, durationMs: m.ms, sets: m.sets, reps: m.reps, tracked: false, inBandPct: null, cues: [], holds: [], cut: 0, rules: [], pain: m.pain ?? null, stopped: m.stopped, reason: m.reason ?? '', series: false })),
     events: [...v.moves.filter((m) => num(m.pain, 0, 10)).map((m) => ({ t: v.endedAt, type: 'pain', detail: m.pain })), ...v.moves.filter((m) => /^redflag:/.test(m.reason ?? '')).flatMap((m) => m.reason.slice(8).split(',')).map((id) => ({ t: v.endedAt, type: 'redflag', detail: id })), ...(v.ended ? [{ t: v.endedAt, type: 'stop', detail: '' }] : [])], notes: '',

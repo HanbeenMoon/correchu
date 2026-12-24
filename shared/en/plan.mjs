@@ -84,7 +84,7 @@ export default {
   '이름을 적어 주세요': 'Please give it a name',
   '동작을 하나 이상 넣어 주세요': 'Please add at least one move',
   '이 루틴을 지울까요?': 'Delete this routine?',
-  '달력에서도 빠져요. 한 기록은 남아요.': 'It leaves the calendar too. What you did stays.',
+  '앞으로의 달력에서 빠져요. 지난 기록은 남아요.': 'It leaves the days to come. What you did stays.',
   '루틴 지우기': 'Delete routine',
   '그날 몸 상태를 보고 앱이 동작을 골라요.': 'The app picks the moves on the day, by how you feel.',
   '동작 넣기': 'Add moves',

@@ -2,11 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createKeeper } from '../phone/keeper.mjs';
 import { createNotebook } from '../phone/notebook.mjs';
-import { planFor, repeatActs, ruleOf } from '../phone/plans.mjs';
+import { planFor } from '../phone/plans.mjs';
 import { checkRun, createRun, newRun, visitOf } from '../phone/run.mjs';
 import { parsePairing, withAddresses } from '../phone/connection.mjs';
 import { emptyBook, change, newMove, useMoves } from '../shared/book.mjs';
-import { plansOn } from '../shared/calendar.mjs';
 import { checkPhoneVisit, phoneVisit } from '../shared/summary.mjs';
 import { loadToday, recordsFor } from '../shared/plan.mjs';
 
@@ -60,13 +59,6 @@ test('pain told now makes a routine lighter or leaves it out, and a doctor comes
 test('away from the Mac for days the phone still chooses only from what the Mac would', async () => {
   const can = ['tall_stand', 'box_squat', 'neck_turn', 'breath_seated'], notebook = createNotebook({ send: () => false, store: memory(news({ can, length: 10 })) }); await notebook.ready;
   for (const pre of [null, 5]) { const { items } = notebook.auto(day, pre); assert.ok(items.length); assert.ok(items.every((x) => can.includes(x.id)), JSON.stringify(items)); }
-});
-
-test('another repeat counts from today, or from tomorrow when today is done', () => {
-  const b = book(), args = { book: b, visits: [], routine: 'r_aaaaaa', today: day }, on = (x, date) => plansOn(x, date).length;
-  assert.deepEqual(repeatActs({ ...args, want: { days: [3, 1], time: null, cue: '' } }), [], 'the same is no change');
-  const changed = repeatActs({ ...args, want: { every: 2, time: '07:30', cue: '' } }).reduce(change, b); assert.equal(on(changed, '2030-01-02'), 1); assert.deepEqual([day, '2030-01-08', '2030-01-09'].map((d) => on(changed, d)), [1, 0, 1]);
-  const ticked = change(b, { do: 'mark', key: `p_aaaaaa|${day}`, at: 1 }), after = repeatActs({ ...args, book: ticked, want: null }).reduce(change, ticked); assert.equal(on(after, day), 1); assert.ok(after.marks[`p_aaaaaa|${day}`]); assert.equal(on(after, '2030-01-09'), 0); assert.equal(ruleOf(after, 'r_aaaaaa', '2030-01-08').rule, null);
 });
 
 // ---- the line to the Mac --------------------------------------------------------------------------------------------

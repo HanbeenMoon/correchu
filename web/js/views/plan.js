@@ -1,10 +1,11 @@
 // The calendar: a month at a glance, one day with everything that belongs on it, and the editor where a routine is put together.
-import { COLORS, MOST, isDate, newId } from '../../../shared/book.mjs';
-import { addMonths, dayOf, firstDay, monthPage, monthStart, nextPlanned, toIcs, weekOf, weekday } from '../../../shared/calendar.mjs';
+import { COLORS, MOST, isDate, newId, routinesOf } from '../../../shared/book.mjs';
+import { addMonths, dayOf, firstDay, goesOn, monthPage, monthStart, nextPlanned, toIcs, weekOf, weekday } from '../../../shared/calendar.mjs';
 import { addDays } from '../../../shared/days.mjs';
 import { EXERCISE, EXERCISES, PLACES, exerciseSeconds } from '../../../shared/exercises.mjs';
 import { firstDays, suggest } from '../../../shared/habits.mjs';
 import { getLang, t } from '../../../shared/i18n.mjs';
+import { repeatActs } from '../../../shared/repeat.mjs';
 import { feltToday, todaysPlan } from '../../../shared/today.mjs';
 import { ask } from '../dialog.js';
 import { icon } from '../icons.js';
@@ -81,7 +82,7 @@ function calendar(root, ctx) {
   }
   function cell(date) {
     const d = of(date), chips = [...d.plans.map(chip), ...d.extra.map((s) => el('span.cal-chip', { 'data-state': 'done', title: visitName(s) }, mark('done', colourOf(book.now, s.plan?.routine)), el('span', { text: visitName(s) })))];
-    const words = [dayLabel(date), date === today && t`오늘`, ...(idea ? [] : d.plans).map((p) => `${label(p.routine)} ${t(STATE[p.state])}`), ...d.extra.map((s) => `${visitName(s)} ${t(STATE.done)}`)].filter(Boolean).join(', ');
+    const words = [dayLabel(date), date === today && t`오늘`, ...d.plans.filter((p) => !p.key.startsWith('p_idea|')).map((p) => `${label(p.routine)} ${t(STATE[p.state])}`), ...d.extra.map((s) => `${visitName(s)} ${t(STATE.done)}`)].filter(Boolean).join(', ');
     const node = el('div.cal-day', { role: 'gridcell', tabindex: date === day ? '0' : '-1', 'data-date': date, 'data-out': date.slice(0, 7) !== month.slice(0, 7), 'data-past': date < today, 'aria-current': date === today && 'date', 'aria-selected': String(date === day), 'aria-label': words, onclick: () => (moving ? void moveTo(date) : pick(date)) },
       el('span.cal-num', { text: String(Number(date.slice(8))) }), el('div.cal-chips', { 'aria-hidden': 'true' }, chips.slice(0, chips.length > 3 ? 2 : 3), chips.length > 3 && el('span.cal-more', { text: t`${chips.length - 2}개 더` })),
       chips.length > 2 ? null : el('div.cal-pics', { 'aria-hidden': 'true', style: { '--n': String(chips.length) } }, [...d.plans.map((p) => stamp(firstOf(p), p.state)), ...d.extra.map((s) => stamp(s.summary.exercises[0].exerciseId, 'done'))].filter(Boolean).slice(0, 2)));
@@ -147,17 +148,21 @@ function calendar(root, ctx) {
         : p.state === 'skip' ? [say(t`다시 넣기`, () => void change({ do: 'day', key: p.key, day: null }, ''), 'button.btn')]
           : ['open', 'later'].includes(p.state) ? [p.state === 'open' && what?.items.length !== 0 && el(`button.btn.cal-go${p.key === of(p.date).plans.find((x) => x.state === 'open')?.key ? '.main' : ''}`, { type: 'button', onclick: () => { void ctx.audio.unlock(); ctx.navigate(`#/run?plan=${encodeURIComponent(p.key)}`); } }, t`시작`), say(t`옮기기`, () => startMoving(p)),
             once ? say(t`빼기`, () => void change({ do: 'once-out', id }, t`${name}${josa(name, '을', '를')} 뺐어요`, { do: 'once', once })) : say(t`쉬기`, () => void change({ do: 'day', key: p.key, day: { skip: true } }, t`이 날은 쉬어요`, { do: 'day', key: p.key, day: was }))] : [];
-    return el('li.cal-plan', { 'data-state': p.state }, tick, el('div', {}, el('a.cal-name', { href: `#/plan?routine=${p.routine}`, title: t`고치기` }, name), el('p.cal-facts', {}, ['open', 'later', 'done'].includes(p.state) ? null : el('b', { text: t(STATE[p.state]) }), facts || (what ? '' : t`그날 몸 상태를 보고 앱이 짜요`)),
+    const there = p.routine === 'auto' || routinesOf(book.now).some((r) => r.id === p.routine);
+    return el('li.cal-plan', { 'data-state': p.state }, tick, el('div', {}, there ? el('a.cal-name', { href: `#/plan?routine=${p.routine}`, title: t`고치기` }, name) : el('strong.cal-name', { text: name }), el('p.cal-facts', {}, ['open', 'later', 'done'].includes(p.state) ? null : el('b', { text: t(STATE[p.state]) }), facts || (what ? '' : t`그날 몸 상태를 보고 앱이 짜요`)),
       what?.items.length ? figures(what.items) : null, acts.some(Boolean) && el('div.row', {}, acts)));
   }
   const visitNode = (s) => { const items = [...new Set(s.summary.exercises.map((e) => e.exerciseId))].map((id) => ({ id })); return el('li.cal-plan', { 'data-state': 'done' }, el('span.cal-tick', {}, mark('done', colourOf(book.now, s.plan?.routine)), icon('check', 18)), el('div', {}, el('strong.cal-name', { text: visitName(s) }), el('p.cal-facts', { text: [new Intl.DateTimeFormat(locale(), { hour: 'numeric', minute: '2-digit' }).format(s.startedAt), t`동작 ${items.length}가지`].join(', ') }), figures(items), el('div.row', {}, el('a.btn', { href: `#/result/${s.id}` }, t`결과 보기`)))); };
 
-  /** The very first plan: which days. What is usual already is chosen. */
-  let beginOn = null;
+  /** Nothing is planned: which days, and what on them. The days that are usual already are chosen, and the routine somebody has just made. */
+  let beginOn = null, beginWith = null;
   function begin() {
-    const start = firstDays({ sessions, today }), on = beginOn ??= new Set(start.days), think = () => { idea = on.size ? { id: 'p_idea', routine: 'auto', start: today, until: null, days: [...on], time: start.time, cue: '' } : null; paintMonth(); }; think();
-    return el('div.cal-begin', {}, el('h2', { text: t`무슨 요일에 할까요?` }), el('p', { text: t`할 운동은 그날 앱이 짜 줘요.` }), weekdayPicker(on, think),
-      el('div.row', {}, el('button.btn.main', { type: 'button', onclick: async () => { if (!on.size) { ctx.toast(t`요일을 하나 이상 골라 주세요`, 'warn'); return; } const rule = { ...idea, id: newId('p'), days: [...on].sort() }; idea = null; if (await book.change({ do: 'rule', rule }) && alive) grow(); } }, t`달력에 넣기`), el('a.btn.bare', { href: '#/plan?routine=new' }, t`내 루틴 만들기`)));
+    const start = firstDays({ sessions, today }), on = beginOn ??= new Set(start.days), own = routinesOf(book.now), routine = own.some((r) => r.id === beginWith) || beginWith === 'auto' ? beginWith : own.at(-1)?.id ?? 'auto', items = own.find((r) => r.id === routine)?.items.filter((x) => EXERCISE[x.id]) ?? [];
+    const think = () => { idea = on.size ? { id: 'p_idea', routine, start: today, until: null, days: [...on], time: start.time, cue: '' } : null; paintMonth(); }; think();
+    return el('div.cal-begin', {}, el('h2', { text: t`무슨 요일에 할까요?` }),
+      own.length ? el('div.chips', { role: 'group', 'aria-label': t`루틴` }, [...own.map((r) => [r.id, r.name]), ['auto', t`앱이 짠 운동`]].map(([id, name]) => el('button.chip', { type: 'button', 'data-with': id, 'aria-pressed': String(id === routine), onclick: () => { beginWith = id; paintDay(); panel.querySelector(`[data-with="${id}"]`)?.focus({ preventScroll: true }); } }, mark('done', colourOf(book.now, id)), name))) : null,
+      el('p', { text: routine === 'auto' ? t`할 운동은 그날 앱이 짜 줘요.` : `${t`동작 ${items.length}가지`}, ${t`${minutesOf(items)}분`}` }), weekdayPicker(on, think),
+      el('div.row', {}, el('button.btn.main', { type: 'button', onclick: async () => { if (!on.size) { ctx.toast(t`요일을 하나 이상 골라 주세요`, 'warn'); return; } const rule = { ...idea, id: newId('p'), days: [...on].sort() }; idea = null; if (await book.change({ do: 'rule', rule }) && alive) grow(); } }, t`달력에 넣기`), own.length ? null : el('a.btn.bare', { href: '#/plan?routine=new' }, t`내 루틴 만들기`)));
   }
   /** The new marks appear one after the other, in the order of the days. */
   const grow = () => { if (!still()) [...grid.querySelectorAll('.cal-day:not([data-past]) .cal-chip')].forEach((c, i) => c.animate([{ opacity: 0, transform: 'scale(.7)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: i * 40, easing: EASE, fill: 'backwards' })); };
@@ -165,18 +170,18 @@ function calendar(root, ctx) {
   /** One thing the days themselves say, with the count it comes from. */
   function tip() {
     const x = suggest({ book: book.now, sessions, today, kept: config.tipsKept ?? {} }); if (!x) return null;
-    const rule = book.now.rules.find((r) => r.id === x.rule), name = rule ? label(rule.routine) : '', next = (more) => ({ do: 'rule-from', id: rule.id, date: today, rule: { ...rule, id: newId('p'), start: today, ...more } });
+    const rule = book.now.rules.find((r) => r.id === x.rule), name = rule ? label(rule.routine) : '', next = (more) => repeatActs({ book: book.now, visits: sessions, today, routine: rule.routine, rule, want: { ...rule, ...more } });
     const day_ = x.day && dayName(x.day, 'long'), say_ = {
-      days: () => [t`${daysSaid(x.days)}에 자주 했어요. 달력에 넣을까요?`, t`지난 ${x.of}주 동안 ${x.n}번 이상`, () => ({ do: 'rule', rule: { id: newId('p'), routine: 'auto', start: today, until: null, days: x.days, time: x.time, cue: '' } })],
+      days: () => [t`${daysSaid(x.days)}에 자주 했어요. 달력에 넣을까요?`, t`지난 ${x.of}주 동안 ${x.n}번 이상`, () => [{ do: 'rule', rule: { id: newId('p'), routine: 'auto', start: today, until: null, days: x.days, time: x.time, cue: '' } }]],
       time: () => [t`${name}${josa(name, '은', '는')} 주로 ${timeText(x.time)}쯤 했어요. 시간을 바꿀까요?`, t`${x.of}번 중 ${x.n}번`, () => next({ time: x.time })],
       less: () => [t`${name}, ${day_}에는 잘 안 됐어요. ${day_}을 뺄까요?`, t`${x.of}번 중 ${x.n}번 했어요`, () => next({ days: rule.days.filter((d) => d !== x.day) })],
       moves: () => [t`자주 고른 동작 ${x.items.length}가지로 루틴을 만들까요?`, x.items.slice(0, 3).map(nameOf).join(', '), null],
     }[x.kind](), [text, why, act] = say_;
-    return el('div.cal-tip', { role: 'note' }, el('strong', { text }), el('span', { text: why }), el('div.row', {}, say(t`그렇게 할게요`, async () => { if (!act) { ctx.navigate(`#/plan?routine=new&add=${x.items.join(',')}`); return; } if (await book.change(act()) && alive) grow(); }, 'button.btn'), say(t`괜찮아요`, () => { void ctx.setConfig({ tipsKept: { ...config.tipsKept, [x.key]: today } }); paintDay(); })));
+    return el('div.cal-tip', { role: 'note' }, el('strong', { text }), el('span', { text: why }), el('div.row', {}, say(t`그렇게 할게요`, async () => { if (!act) { ctx.navigate(`#/plan?routine=new&add=${x.items.join(',')}`); return; } if (await book.change(...act()) && alive) grow(); }, 'button.btn'), say(t`괜찮아요`, () => { void ctx.setConfig({ tipsKept: { ...config.tipsKept, [x.key]: today } }); paintDay(); })));
   }
 
   async function putOn(date) {
-    const list = [['auto', t`앱이 짠 운동`], ...book.now.routines.map((r) => [r.id, r.name])], name = dayName(weekday(date), 'long'); let routine = book.now.routines[0]?.id ?? 'auto', weekly = false;
+    const own = routinesOf(book.now), list = [['auto', t`앱이 짠 운동`], ...own.map((r) => [r.id, r.name])], name = dayName(weekday(date), 'long'); let routine = own[0]?.id ?? 'auto', weekly = false;
     const group = (words, items, value, set) => { const g = el('div.chips', { role: 'group', 'aria-label': words }, items.map(([v, text]) => el('button.chip', { type: 'button', 'aria-pressed': String(v === value), onclick: (e) => { set(v); for (const c of g.children) c.setAttribute('aria-pressed', String(c === e.currentTarget)); } }, ...(words === t`루틴` ? [mark('done', colourOf(book.now, v)), text] : [text])))); return g; };
     const yes = await ask({ title: t`${dayLabel(date)}에 넣기`, escape: false, body: el('div.cal-put', {}, group(t`루틴`, list, routine, (v) => { routine = v; }), group(t`얼마나 자주`, [[false, t`이 날만`], [true, t`매주 ${name}`]], weekly, (v) => { weekly = v; })), actions: [{ label: t`넣기`, primary: true, value: true }, { label: t`새 루틴 만들기`, value: 'new' }, { label: t`그만두기`, value: false }] });
     if (!alive || !yes) return; if (yes === 'new') { ctx.navigate(`#/plan?routine=new&day=${date}`); return; }
@@ -191,15 +196,15 @@ function calendar(root, ctx) {
 
   function paintDay() {
     if (!alive) return; for (const x of thumbs) x.free(); thumbs = [];
-    const had = panel.contains(document.activeElement), b = book.now, d = of(day), empty = !b.rules.length && !b.once.length, list = [...d.plans.map(planNode), ...d.extra.map(visitNode)];
-    const rest = day < today ? t`한 운동이 없어요` : b.rules.length || b.once.length ? t`쉬는 날이에요` : t`아직 정한 운동이 없어요`;
-    const routines = [...(b.rules.some((r) => r.routine === 'auto' && (r.until === null || r.until >= today)) ? [{ id: 'auto', name: t`앱이 짠 운동` }] : []), ...b.routines];
+    const had = panel.contains(document.activeElement), b = book.now, d = of(day), own = routinesOf(b), empty = !b.rules.some((r) => goesOn(r, today)) && !b.once.some((o) => o.date >= today), list = [...d.plans.map(planNode), ...d.extra.map(visitNode)];
+    const rest = day < today ? t`한 운동이 없어요` : t`쉬는 날이에요`; if (idea && !empty) { idea = null; paintMonth(); }
+    const routines = [...(b.rules.some((r) => r.routine === 'auto' && goesOn(r, today)) ? [{ id: 'auto', name: t`앱이 짠 운동` }] : []), ...own];
     panel.replaceChildren(...[
       el('div.cal-title', {}, el('h2', { text: day === today ? t`오늘, ${dayLabel(day)}` : dayLabel(day) })),
       list.length ? el('ol.cal-plans', {}, list) : empty && day >= today ? null : el('p.cal-rest', { text: rest }),
       empty ? begin() : day >= today ? say([icon('plus'), t`이 날에 넣기`], () => void putOn(day), 'button.btn.cal-add') : null,
       empty ? null : tip(),
-      empty && !b.routines.length ? null : el('div.cal-routines', {}, el('h3', { text: t`내 루틴` }), el('ul', {}, routines.map((r) => el('li', {}, el('a', { href: `#/plan?routine=${r.id}` }, mark('done', colourOf(b, r.id)), el('strong', { text: r.name }), el('span', { text: b.rules.filter((x) => x.routine === r.id && (x.until === null || x.until >= today)).map(whenText).join(' · ') || t`요일을 정하지 않았어요` }))))),
+      empty && !own.length ? null : el('div.cal-routines', {}, el('h3', { text: t`내 루틴` }), el('ul', {}, routines.map((r) => el('li', {}, el('a', { href: `#/plan?routine=${r.id}` }, mark('done', colourOf(b, r.id)), el('strong', { text: r.name }), el('span', { text: b.rules.filter((x) => x.routine === r.id && goesOn(x, today)).map(whenText).join(' · ') || t`요일을 정하지 않았어요` }))))),
         el('div.row', {}, el('a.btn', { href: '#/plan?routine=new' }, icon('plus'), t`루틴 만들기`), empty ? null : say(t`다른 캘린더에 넣기`, saveIcs))),
     ].filter(Boolean));
     if (had && !panel.contains(document.activeElement)) (panel.querySelector('button:not(:disabled),a') ?? grid.querySelector('[tabindex="0"]'))?.focus({ preventScroll: true });
@@ -220,11 +225,11 @@ function weekdayPicker(on, change = () => {}) {
 
 // ---- a routine --------------------------------------------------------------------------------------------------------
 function editor(root, ctx) {
-  const { book, api } = ctx, wish = ctx.route.query, today = ctx.today(), auto = wish.routine === 'auto', old = book.now.routines.find((r) => r.id === wish.routine) ?? null; if (!auto && wish.routine !== 'new' && !old) { ctx.navigate('#/plan'); return () => {}; }
+  const { book, api } = ctx, wish = ctx.route.query, today = ctx.today(), auto = wish.routine === 'auto', old = routinesOf(book.now).find((r) => r.id === wish.routine) ?? null; if (!auto && wish.routine !== 'new' && !old) { ctx.navigate('#/plan'); return () => {}; }
   let alive = true, chosen = -1, place = 'all', pics = [], shelf = [], dirty = false, dragged = null;
-  const free = (() => { const used = new Set(book.now.routines.map((r) => r.color)); return Array.from({ length: COLORS }, (_, i) => i).find((i) => !used.has(i)) ?? book.now.routines.length % COLORS; })();
+  const free = (() => { const all = routinesOf(book.now), used = new Set(all.map((r) => r.color)); return Array.from({ length: COLORS }, (_, i) => i).find((i) => !used.has(i)) ?? all.length % COLORS; })();
   const draft = structuredClone(old ?? { id: newId('r'), name: '', color: free, items: [] }); for (const id of (wish.add ?? '').split(',')) if (EXERCISE[id] && draft.items.length < MOST.items) { draft.items.push({ id }); dirty = true; }
-  const mine = book.now.rules.filter((r) => r.routine === (auto ? 'auto' : draft.id) && (r.until === null || r.until >= today)), blank = () => ({ rule: null, on: new Set(isDate(wish.day) ? [weekday(wish.day)] : []), every: null, time: '', cue: '' });
+  const mine = book.now.rules.filter((r) => r.routine === (auto ? 'auto' : draft.id) && goesOn(r, today)), blank = () => ({ rule: null, on: new Set(isDate(wish.day) ? [weekday(wish.day)] : old || auto ? [] : [1, 3, 5]), every: null, time: '', cue: '' }); // a new one is meant to be done: some days are chosen
   let whens = mine.map((r) => ({ rule: r, on: new Set(r.days ?? []), every: r.every ?? null, time: r.time ?? '', cue: r.cue })); if (!whens.length) whens = [blank()];
   const touched = () => { dirty = true; };
 
@@ -270,25 +275,21 @@ function editor(root, ctx) {
     }), el('button.btn.bare', { type: 'button', onclick: () => { whens.push({ ...blank(), on: new Set() }); paintWhen(); } }, icon('plus'), t`다른 때도`));
   }
 
-  /** What has to change: days before today stay as they were, so a rule that has begun ends yesterday and a new one goes on from today. */
-  function acts() {
-    const routine = auto ? 'auto' : draft.id, out = auto ? [] : [{ do: 'routine', routine: { ...draft, name: draft.name.trim() } }], kept = new Set();
-    for (const w of whens) {
-      if (w.rule) kept.add(w.rule.id); const none = !w.every && !w.on.size; if (none) { if (w.rule) out.push({ do: 'rule-from', id: w.rule.id, date: today, rule: null }); continue; }
-      const rule = { id: w.rule?.id ?? newId('p'), routine, start: w.rule?.start ?? (isDate(wish.day) && wish.day > today ? wish.day : today), until: w.rule?.until ?? null, ...(w.every ? { every: w.every } : { days: [...w.on].sort() }), time: w.time || null, cue: w.cue.trim() };
-      if (!w.rule || w.rule.start >= today) out.push({ do: 'rule', rule }); else if (JSON.stringify([w.rule.days ? [...w.rule.days].sort() : null, w.rule.every ?? null, w.rule.time, w.rule.cue]) !== JSON.stringify([rule.days ?? null, rule.every ?? null, rule.time, rule.cue])) out.push({ do: 'rule-from', id: w.rule.id, date: today, rule: { ...rule, id: newId('p'), start: today } });
-    }
-    for (const r of mine) if (!kept.has(r.id)) out.push({ do: 'rule-from', id: r.id, date: today, rule: null });
-    return out;
+  /** What has to change. The days before stay as they were, and so does today when it is done already. */
+  async function acts() {
+    const now = ctx.today(), visits = mine.length ? await api.sessions({ from: now, to: now }).then((x) => x.sessions, () => []) : [], at = { book: book.now, visits, today: now, routine: auto ? 'auto' : draft.id, start: isDate(wish.day) && wish.day > now ? wish.day : now };
+    const want = (w) => (w.every || w.on.size ? { ...(w.every ? { every: w.every } : { days: [...w.on] }), time: w.time || null, cue: w.cue.trim() } : null);
+    return [...(auto ? [] : [{ do: 'routine', routine: { ...draft, name: draft.name.trim() } }]), ...whens.flatMap((w) => repeatActs({ ...at, rule: w.rule, want: want(w) })),
+      ...mine.filter((rule) => !whens.some((w) => w.rule === rule)).flatMap((rule) => repeatActs({ ...at, rule, want: null }))];
   }
   async function save() {
     if (!auto && !draft.name.trim()) { ctx.toast(t`이름을 적어 주세요`, 'warn'); name.focus(); return; }
     if (!auto && !draft.items.length) { ctx.toast(t`동작을 하나 이상 넣어 주세요`, 'warn'); shelfBox.querySelector('button')?.focus(); return; }
-    const list = acts(); if (list.length && !(await book.change(...list))) return; dirty = false; if (alive) ctx.navigate('#/plan');
+    const list = await acts(); if (list.length && !(await book.change(...list))) return; dirty = false; if (alive) ctx.navigate('#/plan');
   }
   async function remove() {
-    if (!(await ask({ title: t`이 루틴을 지울까요?`, text: t`달력에서도 빠져요. 한 기록은 남아요.`, escape: false, actions: [{ label: t`그대로 두기`, primary: true, value: false }, { label: t`지우기`, danger: true, value: true }] }))) return;
-    if (await book.change({ do: 'routine-out', id: old.id })) { dirty = false; if (alive) ctx.navigate('#/plan'); }
+    if (!(await ask({ title: t`이 루틴을 지울까요?`, text: t`앞으로의 달력에서 빠져요. 지난 기록은 남아요.`, escape: false, actions: [{ label: t`그대로 두기`, primary: true, value: false }, { label: t`지우기`, danger: true, value: true }] }))) return;
+    if (await book.change({ do: 'routine-out', id: old.id, date: ctx.today() })) { dirty = false; if (alive) ctx.navigate('#/plan'); }
   }
   const end = el('div.rout-end', {}, el('button.btn.big.main', { type: 'button', onclick: () => void save() }, t`저장`), old && el('button.btn.bare', { type: 'button', onclick: () => void remove() }, t`루틴 지우기`));
   root.replaceChildren(el('section.rout', { 'data-auto': auto }, el('header.rout-head', {}, el('a.icon-btn', { href: '#/plan', onclick: (e) => { if (!dirty) return; e.preventDefault(); void leave(); } }, icon('back'), t`달력`), auto ? el('h1', { text: t`앱이 짠 운동` }) : [el('h1.rout-title', {}, name), colours]),

@@ -315,7 +315,8 @@ export function mount(root, ctx) {
     if (alone) plan = { ...full, kind: 'free', protocol: 'glance', exercises: [{ id: alone.id, sets: alone.own ? alone.sets : Math.min(2, alone.sets) }] };
     if (plan.exercises.length && plan.exercises.every((x) => EXERCISE[x.id].own)) plan = { ...plan, protocol: null }; // the app knows nothing about them that a look before and after could show
     const load = pre.flags?.length ? { level: 'stop', why: [] } : loadToday({ reaction, pre: scores, ...recordsFor(sessions, date) }), resting = load.level === 'stop' || load.level === 'rest';
-    session = createSession({ kind: plan.kind, protocol: plan.protocol, plan: asked?.plan ?? null, app: {}, env: { place: config.place ?? '', cameraLabel: '', secondCamera: '', light: null, frame: {}, setupCheck: {} },
+    session = createSession({ kind: plan.kind, protocol: plan.protocol, plan: asked?.plan ? { ...asked.plan, of: new Set(plan.exercises.map((x) => x.id)).size || undefined } : null, app: {}, // `of`: how many it sets out with, so that the day can say later how much of it was done
+      env: { place: config.place ?? '', cameraLabel: '', secondCamera: '', light: null, frame: {}, setupCheck: {} },
       onSaveError: (e) => ctx.toast(t`저장하지 못했어요. ${e.message}`, 'warn', 8000), onDeleted: () => ctx.toast(t`다른 창에서 지운 기록이에요`, 'warn', 8000) });
     ctx.session = session; session.doc.scores.pre = scores; /* kept with the first picture: stopped before that, nothing is worth keeping */ for (const id of pre.flags ?? []) session.event('redflag', id);
     // On a day of warning signs or strong pain nothing is moved.

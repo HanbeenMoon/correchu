@@ -22,6 +22,7 @@
 .cal-chips{display:grid;align-content:start;gap:1px;min-width:0;min-height:0;overflow:hidden}
 .cal-chip{display:flex;align-items:center;gap:7px;min-width:0;padding:1px 4px 1px 9px;border-radius:var(--r-s);font-size:13.5px;font-weight:570;line-height:20px}
 .cal-chip>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (min-width:1101px){.cal-chip:only-child>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere}}
 .cal-chip:is([data-state=missed],[data-state=skip]){color:var(--ink-2)}
 .cal-chip[draggable]{cursor:grab}
 .cal-day{container-type:size}
@@ -67,7 +68,7 @@ a.cal-name:hover{text-decoration:underline;text-underline-offset:4px;text-decora
 .cal-facts{color:var(--ink-2);font-size:15.5px}
 .cal-facts b{margin-right:8px;color:var(--ink);font-weight:600}
 .cal-figures{display:flex;align-items:center;margin:8px 0 0 -10px}
-.cal-figures>:is(canvas,.own-pic){width:56px;height:66px}
+.cal-figures>:is(canvas,.own-pic){flex:0 1 56px;min-width:0;height:auto;aspect-ratio:56/66}
 .cal-figures>span:last-child:not(.own-pic){margin-left:8px;color:var(--ink-2);font-weight:600}
 .cal-plan .row{margin-top:14px}
 .cal-plan .btn.bare{min-height:44px}
@@ -78,6 +79,8 @@ a.cal-name:hover{text-decoration:underline;text-underline-offset:4px;text-decora
 .cal-begin{margin-top:22px}
 .cal-begin h2{font-size:22px}
 .cal-begin p{margin-top:4px;color:var(--ink-2)}
+.cal-begin .chips{margin:14px 0 10px -4px}
+.cal-begin .chip{display:inline-flex;align-items:center;gap:8px}
 .cal-begin .days{margin:20px 0 0 -4px}
 .cal-begin .row{margin-top:26px}
 .days{display:flex;gap:6px}
@@ -112,7 +115,7 @@ a.cal-name:hover{text-decoration:underline;text-underline-offset:4px;text-decora
   .cal-chip{padding:0}
   .cal-chip>span,.cal-more{display:none}
   .cal-pics{height:calc(100% - 54px)}
-  .cal-figures>:is(canvas,.own-pic){width:48px;height:58px}
+  .cal-figures>:is(canvas,.own-pic){flex-basis:48px}
 }
 
 /* a routine: its movements in a row on top, everything there is to choose from below, the days beside both */

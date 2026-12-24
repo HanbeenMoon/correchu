@@ -12,6 +12,8 @@ export const weekStart = (date, first = 7) => addDays(date, -((weekday(date) - f
 export function monthPage(date, first = 7) { const from = weekStart(monthStart(date), first), end = addDays(addMonths(date, 1), -1), n = Math.ceil((dayNumber(end) - dayNumber(from) + 1) / 7) * 7; return Array.from({ length: n }, (_, i) => addDays(from, i)); }
 
 export const falls = (rule, date) => date >= rule.start && (rule.until === null || date <= rule.until) && (rule.every ? (dayNumber(date) - dayNumber(rule.start)) % rule.every === 0 : rule.days.includes(weekday(date)));
+/** Does it come back after today? One that was switched off or changed on a day it was done ends on that day. */
+export const goesOn = (rule, today) => rule.until === null || rule.until > today;
 const byTime = (a, b) => (a.time ?? '99').localeCompare(b.time ?? '99') || a.key.localeCompare(b.key);
 
 /**
@@ -27,18 +29,22 @@ export function plansOn(book, date) {
 
 /** Movements that were really done in a visit. */
 const moved = (s) => [...new Set((s.summary?.exercises ?? []).filter((e) => !e.stopped || e.durationMs > 30_000).map((e) => e.exerciseId))];
+/** Was at least half of it done? plan.of: how many movements it set out with, so that a routine changed later does not change the past. Records without it are measured by the routine as it is now. */
+function enough(visit, items = []) {
+  const did = moved(visit), ids = new Set(items.map((x) => x.id)); if (visit.plan?.of) return did.length * 2 >= visit.plan.of;
+  return ids.size ? did.filter((id) => ids.has(id)).length * 2 >= ids.size : !visit.summary?.ended;
+}
 
 /**
  * One day with everything that belongs on it. sessions: the list of the server (id, date, kind, startedAt, endedAt, plan, summary).
  * Each plan gets a state: 'done', 'part' (less than half of the routine), 'skip', 'open' (today, still to do), 'missed', 'later'; and the visit that fulfilled it.
- * extra: visits nothing was planned for. state of the day: 'done', 'part', 'open', 'later', 'missed', 'skip' or 'none'.
+ * extra: visits nothing was planned for. A visit without a plan counts as the app's plan of that day, unless it was one movement that somebody tried out. state of the day: 'done', 'part', 'open', 'later', 'missed', 'skip' or 'none'.
  */
 export function dayOf({ book, sessions, date, today }) {
   const visits = sessions.filter((s) => s.date === date && moved(s).length), left = new Set(visits);
   const plans = plansOn(book, date).map((p) => {
-    const visit = visits.find((s) => s.plan?.key === p.key) ?? visits.find((s) => left.has(s) && !s.plan && p.routine === 'auto') ?? null; if (visit) left.delete(visit);
-    const items = book.routines.find((r) => r.id === p.routine)?.items, half = visit && items?.length ? moved(visit).filter((id) => items.some((x) => x.id === id)).length * 2 >= items.length : !visit?.summary?.ended;
-    return { ...p, visit, state: book.marks[p.key] ? 'done' : visit ? (half ? 'done' : 'part') : p.skip ? 'skip' : date < today ? 'missed' : date === today ? 'open' : 'later' };
+    const visit = visits.find((s) => s.plan?.key === p.key) ?? visits.find((s) => left.has(s) && !s.plan && p.routine === 'auto' && moved(s).length > 1) ?? null; if (visit) left.delete(visit);
+    return { ...p, visit, state: book.marks[p.key] ? 'done' : visit ? (enough(visit, book.routines.find((r) => r.id === p.routine)?.items) ? 'done' : 'part') : p.skip ? 'skip' : date < today ? 'missed' : date === today ? 'open' : 'later' };
   });
   const extra = visits.filter((s) => left.has(s)), has = (state) => plans.some((p) => p.state === state);
   const state = has('open') ? 'open' : has('later') ? 'later' : has('part') || (has('done') && has('missed')) ? 'part' : has('done') || extra.length ? 'done' : has('missed') ? 'missed' : has('skip') ? 'skip' : 'none';

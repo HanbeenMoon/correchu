@@ -6,7 +6,7 @@ import { t } from '../shared/i18n.mjs';
 import { el } from '../web/js/lib.js';
 import { icon } from '../web/js/icons.js';
 import { markOf, marksOf, signs } from './art.mjs';
-import { ruleOf } from './plans.mjs';
+import { ruleOf } from '../shared/repeat.mjs';
 import { button, heading, longDay, monthName, repaint, repeatText, round, row, sheet, timeText, weekdayName } from './screen.mjs';
 
 const STATE = { done: '했어요', part: '조금 했어요', open: '오늘 할 것', later: '예정', missed: '못 했어요', skip: '이날은 빼 뒀어요', none: '' };

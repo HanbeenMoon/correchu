@@ -75,16 +75,18 @@ Fields of the commands: `mode {mode}`; `record {on, captureId, view, fps}`; `sen
 
 | Message | From | Fields |
 | --- | --- | --- |
-| `want` | phone | `{have}`: the id of the news it has |
+| `want` | phone | `{have, at}`: the id of the news it has, and when it was last told how things stand (null: never) |
 | `home` | Mac | `{addrs}`: the Mac's present addresses |
-| `news` | Mac | `{id, part, of, data}`: gzip and base64 of `{v:1, today, nick, book, visits, auto, can, length}` in parts of 7000 characters |
+| `news` | Mac | `{id, part, of, data}`: gzip and base64 of `{v:1, today, from, nick, book, visits, auto, can, length}` in parts of 7000 characters |
 | `fresh` | Mac | `{id}`: what the phone has is still so |
-| `do` | phone | `{id, at, acts}`: up to 20 changes to the book |
+| `do` | phone | `{id, at, acts}`: up to 100 changes to the book, and when they were made |
 | `visit` | phone | `{id, visit}`: a visit done on the phone, checked by `checkPhoneVisit` in `shared/summary.mjs` |
-| `did` | Mac | `{id, ok}`: it has it, or it makes no sense; the phone stops sending it |
-| `clear` | Mac | everything was deleted on the Mac |
+| `did` | Mac | `{id, ok, left, gone}`: the phone stops sending it. `left`: how many of the changes stay as they are on the Mac; `gone`: it was deleted there. `ok:false` for a visit: the phone keeps it and offers it again the next time the two meet |
+| `clear` | Mac | `{at}`: everything up to then was deleted on the Mac. Also sent to a phone that was away at that time |
 
-`visits`: the last 100 days, `{id, date, kind, startedAt, endedAt, plan?, summary:{ended?, exercises:[{exerciseId, name?, durationMs, stopped?}]}}`. `auto`: today and two more days, `{date, level, why, items:[{id, sets}]}` (`level`: the load of `shared/plan.mjs`, or `'ask'` while the doctor question is open). `can`: the ids of the movements the app may choose from; `length`: the minutes the person set; both for a phone that is away longer than `auto` reaches. No measurements, pain or answers. A visit from the phone is `{id, date, startedAt, endedAt, tz, plan:{key, routine}|null, before, after, ended, moves:[{id, name?, side, ms, sets, reps, stopped, reason, pain}]}` and is saved as a session of kind `free` with `app.on:'phone'`.
+`from`: 100 days ago; `book` and `visits` begin there, and `learned` of a movement is left out of `book`. `visits`: `{id, date, kind, startedAt, endedAt, plan?, summary:{ended?, exercises:[{exerciseId, name?, durationMs, stopped?}]}}`. `auto`: today and two more days, `{date, level, items:[{id, sets}]}` (`level` tells a lighter day or a day of rest, never why; `ask` while `askFirst` in `shared/plan.mjs` still waits for an answer). `can`: the ids of the movements the app may choose from; `length`: the minutes the person set; both for a phone that is away longer than `auto` reaches. No measurements, pain or answers. A visit from the phone is `{id, date, startedAt, endedAt, tz, plan:{key, routine, of}|null, before, after, ended, moves:[{id, name?, side, ms, sets, reps, stopped, reason, pain}]}` and is saved as a session of kind `free` with `app.on:'phone'`. It never replaces a session that was recorded on the Mac.
+
+Changes from the phone are taken one by one. One stays out when the same thing was changed later on the Mac or on another phone, was deleted there, or makes no sense any more (`outdated` in `server/store.mjs`). For that `book.json` also holds `changedAt`: `{id or day: [time, phone id or '']}`, the newest 1000; no answer of the server carries it.
 
 ### Models and talk
 
@@ -198,10 +200,11 @@ A folder `Juchu` (version 2) is renamed to `Correchu` at the first start, with a
   "marks": { "p_…|2030-02-04": 0 } }
 ```
 
-- A rule has `days` (1 Monday to 7 Sunday) or `every` (every n days). `days[key]` changes one day: `skip`, `to`, `time`. `marks[key]` is when it was ticked off.
+- A routine that was deleted stays as `{id, name, color, items:[], gone:true}`, so that the days on which it was done keep their name; `routinesOf` gives the others.
+- A rule has `days` (1 Monday to 7 Sunday) or `every` (every n days). `until`: its last day; a repeat that is changed ends, and a new rule goes on (`shared/repeat.mjs`). `days[key]` changes one day: `skip`, `to`, `time`. `marks[key]` is when it was ticked off.
 - `source` is `null`, `{kind:'youtube', ref, start?, end?, rate?, tall?}`, `{kind:'link', url, site, …}` or `{kind:'file', type, bytes, …}` (`shared/source.mjs`). `rate`: 0.5, 0.75, 1, 1.25.
 - `does`: `time` (`sec`) or `count` (`reps`, about `repSec` each). `sides`: `none|each`. `place`: `stand|sit|mat`. `learned`: null or what counting found, `{v:1, …}` under 4000 characters (`shared/count.mjs`).
-- Changes: `move, move-out, routine, routine-out, rule, rule-out, rule-from, day, once, once-out, mark`. Limits: `MOST` in the file.
+- Changes: `move, move-out, routine, routine-out, rule, rule-out, rule-from, day, once, once-out, mark`. `routine-out` and `rule-from` carry the `date` from which on they count. Limits: `MOST` in the file.
 
 ### Session
 
@@ -209,7 +212,7 @@ A folder `Juchu` (version 2) is renamed to `Correchu` at the first start, with a
 { "schema": 1, "id": "…", "kind": "daily", "protocol": "glance", "date": "2030-01-31", "startedAt": 0, "endedAt": 0, "tz": "…",
   "app": { "version": "2.1.0", "model": "pose_full", "delegate": "GPU" },
   "env": { "place": "", "cameraLabel": "", "secondCamera": "", "light": null, "frame": {"w": 1920, "h": 1080}, "setupCheck": {} },
-  "plan": { "key": "p_…|2030-01-31", "routine": "r_…" },
+  "plan": { "key": "p_…|2030-01-31", "routine": "r_…", "of": 4 },
   "scores": { "pre": { "pain": 0, "places": [], "goals": [{ "text": "…", "v": 5 }] }, "post": { "pain": 0, "places": [] } },
   "captures": [], "exercises": [], "events": [{ "t": 0, "type": "redflag", "detail": "dizzy" }], "notes": "",
   "summary": {} }

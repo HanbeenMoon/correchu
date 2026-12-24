@@ -111,12 +111,14 @@ export async function createApp({
   }
 
   /** Every way to change the book goes through here, so that each open window and the phone hear of it. */
-  async function changeBook(acts) {
-    const book = await store.changeBook(acts);
-    ({ rev } = book);
-    events.emit('book', { rev });
-    sync?.changed();
-    return book;
+  async function changeBook(acts, phone) {
+    const changed = await store.changeBook(acts, phone);
+    if (changed.book.rev !== rev) {
+      ({ rev } = changed.book);
+      events.emit('book', { rev });
+      sync?.changed();
+    }
+    return changed;
   }
 
   function stopServices() {
@@ -161,7 +163,7 @@ export async function createApp({
       if (type === 'book' && req.method === 'POST') {
         const { acts } = (await readJson()) ?? {};
         if (!Array.isArray(acts) || !acts.length || acts.length > 100) throw invalid();
-        return json(await changeBook(acts));
+        return json((await changeBook(acts)).book);
       }
       if (type === 'health' && req.method === 'PUT') {
         const { health, begun } = (await readJson()) ?? {};

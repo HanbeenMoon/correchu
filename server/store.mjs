@@ -5,7 +5,7 @@ import { basename, dirname, join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { createGunzip, gzip } from 'node:zlib';
 import { promisify } from 'node:util';
-import { change, checkBook, emptyBook } from '../shared/book.mjs';
+import { change, checkBook, emptyBook, namesOf, routinesOf } from '../shared/book.mjs';
 import { checkHealth, mergeHealth } from '../shared/health.mjs';
 import { ApiError, defaults, deviceSettings, invalid, missing } from './config.mjs';
 import { sendRange } from './static.mjs';
@@ -17,6 +17,24 @@ const folders = ['sessions', 'series', 'video', 'reactions', 'moves'];
 /** Files that belong to a movement of the person's own: the video they gave the app, and one picture of it. */
 const movePattern = /^my_[a-z0-9]{6,20}$/, moveFiles = { video: '.video', picture: '.jpg' };
 export const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+/** How many changes of the book are remembered with their time, the newest. */
+const mostTimes = 1000;
+/**
+ * Did somebody else change or delete the same thing, so that what a phone brings from an older copy must not replace it?
+ * times: id or day -> [when, on which phone, or '' for this Mac]. at: when it was changed on the phone `id`.
+ */
+function outdated(book, act, times, { at, id }) {
+  const other = name => times.has(name) && times.get(name)[1] !== id;
+  const thing = act.move ?? act.routine ?? act.once ?? (act.do === 'rule' ? act.rule : null);
+  const deleted = thing && other(thing.id) && ![...book.moves, ...routinesOf(book), ...book.rules, ...book.once].some(x => x.id === thing.id);
+  return deleted || namesOf(act).some(name => other(name) && times.get(name)[0] > at);
+}
+/** The phone is not told what the camera has learned about a movement, so its copy says nothing about that either. */
+function keepLearned(book, act) {
+  if (act?.do !== 'move' || !isObject(act.move)) return act;
+  const old = book.moves.find(move => move.id === act.move.id), page = move => move?.source?.ref ?? move?.source?.url;
+  return { ...act, move: { ...act.move, learned: old && page(old) === page(act.move) ? old.learned : null } };
+}
 export function checkId(value) {
   if (typeof value !== 'string' || !idPattern.test(value)) throw invalid();
   return value;
@@ -320,24 +338,43 @@ export async function createStore(root) {
       await atomic(join(root, 'config.json'), JSON.stringify(doc));
       return doc;
     }),
-    book: () => serial(book),
-    /** Has everything been deleted since then? */
-    wipedSince: at => deleted.wipedAt !== null && at <= deleted.wipedAt,
-    /** Changes to the routines, movements or days (shared/book.mjs), all of them or none. A movement that is taken out loses its files too. */
-    changeBook: acts => serial(async () => {
-      let next = await book();
-      for (const act of acts) {
-        next = change(next, act);
-        if (!next) throw invalid();
+    book: () => serial(async () => {
+      const { changedAt, ...doc } = await book();
+      return doc;
+    }),
+    /** When everything was deleted the last time, or null. */
+    wipedAt: () => deleted.wipedAt,
+    /**
+     * Changes to the routines, movements or days (shared/book.mjs): all of them or none. With phone {at, id} they were made on a phone, perhaps long ago, and are taken one by one.
+     * What was changed later elsewhere, was deleted, or makes no sense any more stays as it is here; `left` counts that. A movement that is taken out loses its files too.
+     */
+    changeBook: (acts, phone = null) => serial(async () => {
+      const { changedAt, ...before } = await book(), now = Date.now();
+      const times = new Map(isObject(changedAt) ? Object.entries(changedAt).filter(([, x]) => Array.isArray(x)) : []);
+      const done = [];
+      let next = before, left = 0;
+      for (const given of acts) {
+        const act = phone ? keepLearned(next, given) : given;
+        const changed = !isObject(act) || phone && outdated(next, act, times, phone) ? null : change(next, act);
+        if (!changed) {
+          if (!phone) throw invalid();
+          left++;
+          continue;
+        }
+        if (changed === next) continue;
+        next = changed;
+        done.push(act);
+        for (const name of namesOf(act)) times.set(name, phone ? [Math.min(phone.at, now), phone.id] : [now, '']);
       }
-      await atomic(bookPath, JSON.stringify(next));
-      for (const act of acts) {
+      if (next === before) return { book: before, left };
+      await atomic(bookPath, JSON.stringify({ ...next, changedAt: Object.fromEntries([...times].sort((a, b) => a[1][0] - b[1][0]).slice(-mostTimes)) }));
+      for (const act of done) {
         const stays = act.do === 'move' ? act.move : act.do === 'move-out' ? { id: act.id } : null;
         if (stays && !next.moves.some(move => move.id === stays.id && move.source?.kind === 'file')) {
           for (const kind of Object.keys(moveFiles)) await rm(movePath(stays.id, kind), { force: true });
         }
       }
-      return next;
+      return { book: next, left };
     }),
     async moveFile(id, kind, type, request) {
       const path = movePath(id, kind);
@@ -386,13 +423,17 @@ export async function createStore(root) {
     }),
     list: type => serial(() => list(type)),
     get: (type, key) => serial(() => get(type, key)),
-    put: (type, key, doc) => serial(async () => {
+    /** fromPhone: a visit that was done with the phone alone. It never takes the place of a record of the Mac, and whoever brings it has looked whether it is from before a deletion. */
+    put: (type, key, doc, { fromPhone = false } = {}) => serial(async () => {
       validate(type, key, doc);
       const paths = await documentPaths(type, key);
       let path = paths[0];
       if (type === 'sessions') {
         rejectDeleted(key);
-        if (await undone('wipedAt', doc.startedAt) && !(await bestSession(key, paths)).doc) {
+        if (fromPhone) {
+          const { doc: old, broken } = await bestSession(key, paths);
+          if (broken || old && old.app?.on !== 'phone') throw invalid();
+        } else if (await undone('wipedAt', doc.startedAt) && !(await bestSession(key, paths)).doc) {
           throw deletedError();
         }
         const dir = join(root, type, doc.date);

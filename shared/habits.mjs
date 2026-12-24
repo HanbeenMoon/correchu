@@ -2,7 +2,7 @@
 // How much is enough is a working rule of this app, not a finding of research. A no holds until there is clearly more to say.
 import { EXERCISE } from './exercises.mjs';
 import { addDays, dayNumber } from './days.mjs';
-import { dayOf, falls, weekday } from './calendar.mjs';
+import { dayOf, falls, goesOn, weekday } from './calendar.mjs';
 
 const WEEKS = 5, ENOUGH = 3;
 /** Parts of a day in which people say when they do something. from, to: hours. */
@@ -25,13 +25,13 @@ export function suggest({ book, sessions, today, kept = {}, hour = (s) => new Da
   const found = [];
 
   // A plan that is done, but at another time of the day.
-  for (const rule of book.rules.filter((r) => r.time && (r.until === null || r.until >= today))) {
+  for (const rule of book.rules.filter((r) => r.time && goesOn(r, today))) {
     const done = visits.filter((s) => s.plan?.key.startsWith(`${rule.id}|`)), planned = partOf(hourOf(rule.time)), other = done.filter((s) => partOf(hour(s)) !== planned), parts = Object.groupBy(other, (s) => partOf(hour(s)));
     const [part, list] = Object.entries(parts).sort((a, b) => b[1].length - a[1].length)[0] ?? []; if (!part || list.length < ENOUGH || list.length * 3 < done.length * 2) continue;
     found.push({ kind: 'time', key: `time:${rule.id}:${part}`, rule: rule.id, part, n: list.length, of: done.length, time: clock(list) });
   }
   // A weekday that seldom works out, in a routine that works on its other days.
-  for (const rule of book.rules.filter((r) => r.days?.length > 1 && (r.until === null || r.until >= today))) {
+  for (const rule of book.rules.filter((r) => r.days?.length > 1 && goesOn(r, today))) {
     const count = new Map(rule.days.map((d) => [d, { n: 0, of: 0 }]));
     for (let date = from > rule.start ? from : rule.start; date < today; date = addDays(date, 1)) {
       if (!falls(rule, date) || book.days[`${rule.id}|${date}`]) continue;
@@ -42,7 +42,7 @@ export function suggest({ book, sessions, today, kept = {}, hour = (s) => new Da
   }
   // Days that are usual already, and nothing says so.
   if (old) {
-    const days = [1, 2, 3, 4, 5, 6, 7].map((d) => ({ d, dates: new Set(visits.filter((s) => weekday(s.date) === d && !s.plan).map((s) => s.date)) })).filter(({ d, dates }) => dates.size >= ENOUGH && !book.rules.some((r) => (r.until === null || r.until >= today) && (r.every || r.days.includes(d))));
+    const days = [1, 2, 3, 4, 5, 6, 7].map((d) => ({ d, dates: new Set(visits.filter((s) => weekday(s.date) === d && !s.plan).map((s) => s.date)) })).filter(({ d, dates }) => dates.size >= ENOUGH && !book.rules.some((r) => goesOn(r, today) && (r.every || r.days.includes(d))));
     if (days.length) {
       const list = visits.filter((s) => days.some(({ dates }) => dates.has(s.date))), part = Object.entries(Object.groupBy(list, (s) => partOf(hour(s)))).sort((a, b) => b[1].length - a[1].length)[0];
       found.push({ kind: 'days', key: `days:${days.map((x) => x.d).join('')}`, days: days.map((x) => x.d), n: Math.min(...days.map((x) => x.dates.size)), of: WEEKS, time: part[1].length * 3 >= list.length * 2 ? clock(part[1]) : null });

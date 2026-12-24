@@ -1,19 +1,19 @@
 // A routine: its name and mark, its movements in order, and when it comes back. What was typed stays when the page is closed in the middle.
-import { COLORS, MOST, newId } from '../shared/book.mjs';
+import { COLORS, MOST, newId, routinesOf } from '../shared/book.mjs';
 import { EXERCISE } from '../shared/exercises.mjs';
 import { t } from '../shared/i18n.mjs';
+import { repeatActs, ruleOf } from '../shared/repeat.mjs';
 import { el } from '../web/js/lib.js';
 import { signs } from './art.mjs';
-import { repeatActs, ruleOf } from './plans.mjs';
 import { minutesOf } from './run.mjs';
 import { button, heading, repaint, round, sheet, stepper, topBar, weekdayName } from './screen.mjs';
 import { pictures } from './stage.mjs';
 
 /** args: { id: 'new' | a routine, add: a movement to begin with }. */
 export function mount(host, ctx, entry) {
-  const { notebook, tabs } = ctx, { args, state: s } = entry, pics = pictures(), old = notebook.book.routines.find((r) => r.id === args.id) ?? null, today = ctx.today(), { rule, more } = ruleOf(notebook.book, args.id, today); let drag = null;
+  const { notebook, tabs } = ctx, { args, state: s } = entry, pics = pictures(), old = routinesOf(notebook.book).find((r) => r.id === args.id) ?? null, today = ctx.today(), { rule, more } = ruleOf(notebook.book, args.id, today); let drag = null;
   if (!old && args.id !== 'new' && !s.draft) queueMicrotask(() => tabs.back({ ask: false })); // it was deleted on the Mac meanwhile
-  const first = () => ({ id: old?.id ?? newId('r'), name: old?.name ?? '', color: old?.color ?? notebook.book.routines.length % COLORS, items: (old?.items ?? []).map((x) => ({ ...x })), kind: !rule ? 'none' : rule.every ? 'every' : 'days', days: rule?.days ?? [1, 3, 5], every: rule?.every ?? 2, time: rule?.time ?? '', cue: rule?.cue ?? '' });
+  const first = () => ({ id: old?.id ?? newId('r'), name: old?.name ?? '', color: old?.color ?? routinesOf(notebook.book).length % COLORS, items: (old?.items ?? []).map((x) => ({ ...x })), kind: !rule ? 'none' : rule.every ? 'every' : 'days', days: rule?.days ?? [1, 3, 5], every: rule?.every ?? 2, time: rule?.time ?? '', cue: rule?.cue ?? '' });
   if (!s.draft) { s.draft = first(); s.was = JSON.stringify(s.draft); if (args.add) s.draft.items.push({ id: args.add }); }
   const d = s.draft, touched = () => JSON.stringify(d) !== s.was, keep = () => ctx.draft({ args: { id: args.id }, state: s });
 
@@ -21,12 +21,12 @@ export function mount(host, ctx, entry) {
     const name = d.name.trim(); if (!name) { ctx.toast(t`이름을 적어 주세요`); host.querySelector('input')?.focus(); return false; }
     if (!d.items.length) { ctx.toast(t`동작을 하나 이상 넣어 주세요`); return false; }
     const want = d.kind === 'none' || (d.kind === 'days' && !d.days.length) ? null : { ...(d.kind === 'every' ? { every: d.every } : { days: d.days }), time: d.time || null, cue: d.cue.trim() };
-    const ok = notebook.act({ do: 'routine', routine: { id: d.id, name, color: d.color, items: d.items } }, ...repeatActs({ book: notebook.book, visits: notebook.visits, routine: d.id, today: ctx.today(), want }));
+    const ok = notebook.act({ do: 'routine', routine: { id: d.id, name, color: d.color, items: d.items } }, ...repeatActs({ book: notebook.book, visits: notebook.visits, routine: d.id, rule: ruleOf(notebook.book, d.id, ctx.today()).rule, today: ctx.today(), want }));
     if (!ok) { ctx.toast(t`저장하지 못했어요`); return false; } ctx.draft(null); return true;
   }
   async function remove() {
-    if (!(await sheet({ title: t`이 루틴을 지울까요?`, text: t`달력에서도 빠져요. 했던 기록은 남아요.`, buttons: [[t`지우기`, true, 'main']] }))) return;
-    notebook.act({ do: 'routine-out', id: d.id }); ctx.draft(null); void tabs.back({ ask: false });
+    if (!(await sheet({ title: t`이 루틴을 지울까요?`, text: t`앞으로의 달력에서 빠져요. 지난 기록은 남아요.`, buttons: [[t`지우기`, true, 'main']] }))) return;
+    notebook.act({ do: 'routine-out', id: d.id, date: ctx.today() }); ctx.draft(null); void tabs.back({ ask: false });
   }
   const pick = () => { keep(); tabs.open('pick', { add: (id) => { if (d.items.length < MOST.items) { d.items.push({ id }); keep(); return true; } ctx.toast(t`${MOST.items}가지까지 넣을 수 있어요`); return false; }, count: () => d.items.length }); };
   const go = (from, to) => { if (to < 0 || to >= d.items.length) return; d.items.splice(to, 0, ...d.items.splice(from, 1)); keep(); paint(); };

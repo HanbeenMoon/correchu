@@ -61,14 +61,14 @@ A file is copied to `moves/` in the data folder, under the name of its movement;
 
 ### The notebook on the phone
 
-The phone keeps your book (routines, moves, calendar), the days of the last 100 with the moves done, the suggested moves for the next days, the moves the app may choose from and your nickname, so that it works without the Mac. What the Mac sends holds no measurements, pain or answers about the body. A visit done on the phone keeps its pain numbers on the phone. The notebook is in the browser's storage of the phone page, unencrypted: anyone who can open your unlocked phone can read it, and so can other pages of the same origin (below). Deleting all records on the Mac tells a linked phone to clear it, at the latest when the two meet again.
+The phone keeps your book (routines, moves, calendar), the days of the last 100 with the moves done, the suggested moves for the next days, the moves the app may choose from and your nickname, so that it works without the Mac. What the Mac sends holds no measurements, pain or answers about the body, and nothing the camera has learned from a body. It does say that a day should be an easy one or one of rest, or that a doctor should be asked first, but not why. A visit done on the phone keeps its pain numbers on the phone. The notebook is in the browser's storage of the phone page, unencrypted: anyone who can open your unlocked phone can read it, and so can other pages of the same origin (below). Deleting all records on the Mac tells a linked phone to clear it, at the latest when the two meet again.
 
 ### The phone link, step by step
 
 - It opens when you open the phone screen. It stays on until you quit or turn it off on the phone screen (**Turn this off**, or **Disconnect** while a phone is connected).
 - When a phone is already known, it also comes on by itself at start, without a code: only known phones get in.
 - A link opened on the phone is asked about first when it names another Mac than the one the phone knows, or an address outside the local network. A first link to an address on the local network, and a code scanned inside the phone page, connect without asking.
-- A connected phone can send joint positions, tilt, the buttons next, pause, redo, skip, pain and stop, changes to your routines, moves and calendar, and visits done on it. These are checked field by field before they are written. It receives what the current screen says and the notebook above. It cannot read your measurements or your answers about yourself.
+- A connected phone can send joint positions, tilt, the buttons next, pause, redo, skip, pain and stop, changes to your routines, moves and calendar, and visits done on it. These are checked field by field before they are written. A visit from the phone never replaces one recorded on the Mac, and an older change from the phone never undoes a later change or a deletion on the Mac. It receives what the current screen says and the notebook above. It cannot read your measurements or your answers about yourself.
 - A lost phone keeps its key. On the Mac's phone screen open **Phones you've linked** and delete it; **Not my phone** does the same for the one connected.
 
 ### The phone page shares its web origin
