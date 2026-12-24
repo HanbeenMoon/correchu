@@ -39,7 +39,7 @@ test('every part comes alone, and only the ones that were chosen', () => {
 test('pain, feelings, warning signs and notes never reach a card, whatever is switched on', () => {
   const known = knownOfVisit({ visit: visit(today, { summary: { pain: 5 } }), book: book(), today, place: '거실', nick: '하늘' }), card = cardOf(known, all(known));
   for (const text of [JSON.stringify(known), JSON.stringify(card)]) assert.doesNotMatch(text, /pain|scores|flags|note":"[^"]|통증|불편|아프/);
-  assert.equal(mayShare(visit(today)), true); assert.equal(mayShare(visit(today, { summary: { flags: ['redflag:numb'] } })), false); assert.equal(mayShare(visit(today, { summary: { pain: 8 } })), false); assert.equal(mayShare(visit(today, { moves: [] })), false);
+  assert.equal(mayShare(visit(today)), true); assert.equal(mayShare(visit(today, { summary: { flags: ['redflag:numb'] } })), false); assert.equal(mayShare(visit(today, { summary: { pain: 8 } })), false); assert.equal(mayShare(visit(today, { summary: { scores: { pre: {}, post: { pain: 7 } } } })), false); assert.equal(mayShare(visit(today, { moves: [] })), false);
   assert.equal(mayShare(visit(today, { moves: [did('bird_dog', { stopped: true, durationMs: 4000 })] })), false);
 });
 

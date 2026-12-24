@@ -1,6 +1,7 @@
 // A visit with the phone alone: how much it hurts, then movement after movement with a ring for the time or a ring to tap, then how it feels now.
 import { routinesOf } from '../shared/book.mjs';
 import { weekOf } from '../shared/calendar.mjs';
+import { mayShare } from '../shared/card.mjs';
 import { EXERCISE, STOP_RULE } from '../shared/exercises.mjs';
 import { t } from '../shared/i18n.mjs';
 import { RED_FLAGS } from '../shared/plan.mjs';
@@ -134,8 +135,9 @@ export function mount(host, ctx, entry) {
   function done(text = '', title = '') {
     const s = run.now, doc = visitOf(s), kept = doc && notebook.visit(doc); ctx.run.clear(); if (!doc) { ctx.toast(t`한 동작이 없어서 기록하지 않았어요`); leave(); return; }
     const today = ctx.today(), { days } = weekOf({ book: notebook.book, sessions: notebook.visits, date: today, today, first: ctx.first }), canvas = el('canvas.visit-figure', { 'aria-hidden': 'true' }), figure = stage(canvas, { line: true, pad: [.06, .14, .06, .06] }), moves = doc.moves.length, min = Math.max(1, Math.round(doc.moves.reduce((n, m) => n + m.ms, 0) / 60_000));
+    const record = notebook.visits.find((v) => v.id === doc.id); // a visit with a warning sign or much pain is nothing to show around
     put('done', canvas, words(title || (s.ended ? t`오늘은 여기까지 해요` : t`다 했어요`), text || [t`동작 ${moves}가지, 움직인 시간 ${t`${min}분`}`, kept ? '' : t`저장하지 못했어요`].filter(Boolean).join('. ')),
-      el('div.week-dots', { role: 'img', 'aria-label': t`이번 주에 ${days.filter((d) => d.state === 'done' || d.state === 'part').length}일 했어요` }, days.map((d) => el('span', { 'data-today': d.date === today }, el('b', {}, markOf(notebook.book, (d.plans.find((p) => p.state === d.state) ?? d.extra[0]?.plan ?? d.plans[0])?.routine ?? 'auto', d.state)), weekdayName(((new Date(`${d.date}T00:00:00Z`).getUTCDay() + 6) % 7) + 1, 'narrow')))), actions(button(t`확인`, leave, 'big main')));
+      el('div.week-dots', { role: 'img', 'aria-label': t`이번 주에 ${days.filter((d) => d.state === 'done' || d.state === 'part').length}일 했어요` }, days.map((d) => el('span', { 'data-today': d.date === today }, el('b', {}, markOf(notebook.book, (d.plans.find((p) => p.state === d.state) ?? d.extra[0]?.plan ?? d.plans[0])?.routine ?? 'auto', d.state)), weekdayName(((new Date(`${d.date}T00:00:00Z`).getUTCDay() + 6) % 7) + 1, 'narrow')))), actions(button(t`확인`, leave, 'big main'), record && mayShare(record) ? button(t`카드 만들기`, () => tabs.swap('card', { visit: doc.id }), 'bare card-make') : null));
     figure.show('arm_raise'); free = () => figure.free();
   }
 

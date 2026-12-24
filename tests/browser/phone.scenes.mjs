@@ -1,4 +1,10 @@
 // What a person does with the phone app, with and without a Mac. node tests/browser/phone.browser.mjs [name …]; SHOTS=<folder> keeps pictures.
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { emptyBook } from '../../shared/book.mjs';
+import { addDays } from '../../shared/days.mjs';
+import { createRun, newRun } from '../../phone/run.mjs';
 const h1 = `document.querySelector('#page h1')?.textContent`;
 const text = (page) => page.eval(`document.querySelector('#page').innerText`);
 const pressIn = (page, words, where = 'dialog[open]') => page.eval(`[...document.querySelectorAll('${where} button')].find((b) => b.offsetHeight && b.textContent.includes(${JSON.stringify(words)})).click()`);
@@ -22,7 +28,101 @@ const begin = async (p, pain = 0) => { await p.page.waitFor(`document.querySelec
 /** Begins with the first movement and puts it aside after some seconds of it. */
 const putAside = async (p) => { const { page } = p; await begin(p); await page.waitFor(`document.querySelector('.visit-main .btn')`); await p.click('.visit-main .btn'); await hurry(page, 12); await new Promise((ok) => setTimeout(ok, 900)); await p.click('.topbar button'); await page.waitFor(`document.querySelector('dialog[open]')`); await hurry(page, 1); await p.click('dialog[open] .sheet-buttons .btn:nth-child(3)'); await page.waitFor(`document.querySelector('.now')`); };
 
+// ---- cards to share ----
+/** Writes into the phone's own storage and reloads, as if it had been there before. */
+const plant = async (page, entries) => {
+  await page.eval(`(async () => { const { name } = (await indexedDB.databases()).find((d) => d.name.includes('-phone:' + new URL('.', location.href).pathname)); await new Promise((done) => { const open = indexedDB.open(name); open.onsuccess = () => { const tx = open.result.transaction('settings', 'readwrite'); for (const [key, value] of Object.entries(${JSON.stringify(entries)})) tx.objectStore('settings').put(value, key); tx.oncomplete = () => { open.result.close(); done(); }; }; }); })()`);
+  await page.send('Page.reload');
+};
+const routines = (lang) => [{ id: 'r_aaaaaa', name: lang === 'ko' ? '아침 몸풀기' : 'Morning loosening', color: 3, items: [{ id: 'box_squat' }, { id: 'neck_turn' }] }];
+/** A visit that waits for its last question: finishing it takes one press. */
+const almostDone = (pain = null) => { const run = newRun({ date: noon(), plan: { key: `p_aaaaaa|${noon()}`, routine: 'r_aaaaaa' }, before: 0, items: [{ id: 'box_squat', sets: 1 }, { id: 'arm_raise', sets: 1 }] }); run.did = run.steps.map((x) => ({ ms: 240_000, sets: 1, reps: 10, stopped: false, reason: '', pain })); run.at = run.steps.length; run.phase = 'after'; createRun(run); return run; };
+const finish = async (p, pain = 1) => { await p.page.waitFor(`document.querySelector('.now [data-start], .now .btn.main')`); await p.page.eval(`document.querySelector('.now .btn.main').click()`); await p.page.waitFor(`document.querySelector('.visit-after')`); await setPain(p.page, pain); await p.click('.visit-actions .main'); await p.page.waitFor(`document.querySelector('.visit-done')`); };
+/** Month of records: a few days in a row up to today, none before the first of the month. */
+const monthOfRecords = (lang) => {
+  const today = noon(), days = [0, -1, -2, -4, -7, -9, -11, -14, -16, -18, -21].map((n) => addDays(today, n)).filter((d) => d.slice(0, 7) === today.slice(0, 7));
+  const out = days.map((date, i) => ({ id: `w${i}`, at: 1, visit: { id: `v${i}`, date, startedAt: Date.parse(`${date}T03:00:00Z`), endedAt: Date.parse(`${date}T03:10:00Z`), tz: '', plan: { key: `p_aaaaaa|${date}`, routine: 'r_aaaaaa', of: 1 }, before: null, after: null, ended: false, moves: [{ id: ['box_squat', 'arm_raise', 'bird_dog'][i % 3], side: 'both', ms: 60_000, sets: 2, reps: 20, stopped: false, reason: '', pain: null }] } }));
+  return { count: days.length, notebook: { news: { v: 1, book: { ...emptyBook(), routines: routines(lang) }, visits: [], auto: [], nick: lang === 'ko' ? '하늘' : 'Sky', from: addDays(today, -100) }, id: 'a', at: 1, out } };
+};
+const label = (page) => page.eval(`document.querySelector('.card-preview').getAttribute('aria-label')`);
+const drawn = (page) => page.waitFor(`document.querySelector('.card-give:not([aria-disabled])') || document.querySelector('img.card-preview[src]')`, { label: 'the card' });
+/** A share sheet that writes down what it was given. */
+const sheetStandIn = (page) => page.send('Page.addScriptToEvaluateOnNewDocument', { source: `globalThis.__shared = []; globalThis.__refuse = ''; navigator.canShare = (data) => data.files?.length === 1; navigator.share = async (data) => { if (__refuse) throw new DOMException('no', __refuse); const [file] = data.files, head = new DataView(await file.slice(0, 24).arrayBuffer()); __shared.push({ keys: Object.keys(data), files: data.files.length, name: file.name, type: file.type, png: head.getUint32(0) === 0x89504e47, size: [head.getUint32(16), head.getUint32(20)], tapped: navigator.userActivation.isActive }); };` });
+const noSheet = (page, hover) => page.send('Page.addScriptToEvaluateOnNewDocument', { source: `navigator.canShare = undefined; navigator.share = undefined; const media = matchMedia.bind(globalThis); globalThis.matchMedia = (q) => (q === '(hover: hover)' ? { matches: ${hover} } : media(q));` });
+const openMonth = async (p) => { await p.tab('days'); await p.page.waitFor(`document.querySelector('.days-grid')`); if (!await p.page.eval(`document.querySelectorAll('.days-grid button').length > 7`)) await p.click('[data-k="more"]'); await p.page.waitFor(`document.querySelector('.days-card')`); };
+
 export const phoneScenes = {
+  /** From the end of a visit to its card, to the share sheet and back. */
+  async card_visit({ phone, assert }) {
+    for (const lang of ['ko', 'en']) {
+      const p = await phone({ lang }), { page } = p, ko = lang === 'ko'; await sheetStandIn(page); await page.goto(p.home); await page.waitFor(h1);
+      await plant(page, { notebook: { news: { v: 1, book: { ...emptyBook(), routines: routines(lang) }, visits: [], auto: [], nick: ko ? '하늘' : 'Sky', from: null }, id: 'a', at: 1, out: [] }, visit: almostDone() });
+      await finish(p); await figures(page); await p.shot('card-from-visit'); await p.shot('card-from-visit-lying', { sizes: [[667, 375]] }); await p.clickText(ko ? '카드 만들기' : 'Make a card'); await drawn(page); assert.equal(await page.eval(`getComputedStyle(document.querySelector('#tabs')).display`), 'none');
+      const first = await label(page), name = ko ? '코렉추' : 'Correchu'; assert.equal(first, ko ? `오늘 루틴을 마쳤어요, 8분, 동작 2가지, ${name}` : `Today's routine, done, 8 min, 2 moves, ${name}`, 'nothing private at the start');
+      assert.deepEqual(await page.eval(`[...document.querySelectorAll('.card .chip')].map((b) => [b.dataset.k, b.getAttribute('aria-pressed')])`), [['amount', 'true'], ['date', 'false'], ['routine', 'false'], ['moves', 'false'], ['nick', 'false']]);
+      await p.shot('card');
+      await p.click('.card [data-k="routine"]'); await drawn(page); assert.ok((await label(page)).includes(routines(lang)[0].name)); await p.click('.card [data-k="moves"]'); await p.click('.card [data-k="nick"]'); await p.click('.card [data-k="date"]'); await drawn(page); const all = await label(page); for (const word of ko ? ['하늘', '의자 앉았다 서기'] : ['Sky']) assert.ok(all.includes(word), all);
+      assert.doesNotMatch(all, /통증|아프|pain|hurt/i);
+      const before = await page.eval(`document.querySelector('canvas.card-preview').toDataURL()`); await p.click('.card-other'); await drawn(page); assert.notEqual(await page.eval(`document.querySelector('canvas.card-preview').toDataURL()`), before, 'another figure');
+      await p.shot('card-all', { sizes: [[360, 640], [667, 375]] });
+      await p.click('.card [data-k="story"]'); await p.click('.card [data-k="dark"]'); await drawn(page); await p.shot('card-story');
+      // several presses at once: the last one counts
+      await page.eval(`for (const k of ['feed', 'light', 'story', 'dark', 'moves', 'date', 'nick', 'routine']) document.querySelector('.card [data-k="' + k + '"]').click()`); await drawn(page); assert.equal(await label(page), first);
+      await page.send('Runtime.evaluate', { expression: `document.querySelector('.card-give').click()`, userGesture: true }); await page.waitFor('__shared.length === 1');
+      assert.deepEqual(await page.eval('__shared[0]'), { keys: ['files'], files: 1, name: 'correchu-card.png', type: 'image/png', png: true, size: [1080, 1920], tapped: true });
+      await page.eval(`__refuse = 'AbortError'; document.querySelector('.card-give').click()`); await new Promise((ok) => setTimeout(ok, 300)); assert.ok(await page.eval(`Boolean(document.querySelector('button.card-give'))`), 'the person closed the sheet: nothing changes');
+      await page.eval(`__refuse = 'NotAllowedError'; document.querySelector('.card-give').click()`); await page.waitFor(`document.querySelector('.card-end p, a.card-give[href]')`);
+      await p.click('.card .topbar button'); await page.waitFor(`document.querySelector('.now')`);
+      // size and look stay, what stands on the next card is chosen anew
+      await openMonth(p); await p.click('.days-card'); await drawn(page); assert.deepEqual(await page.eval(`[...document.querySelectorAll('.card [aria-pressed=true]')].map((b) => b.dataset.k).filter((k) => k !== 'streak')`), ['story', 'dark']);
+    }
+    // much pain, during the visit or at its end: no card
+    for (const [run, pain] of [[almostDone(8), 1], [almostDone(), 8]]) { const p = await phone(), { page } = p; await page.goto(p.home); await page.waitFor(h1); await plant(page, { visit: run }); await finish(p, pain); assert.equal(await page.eval(`Boolean(document.querySelector('.card-make'))`), false); }
+  },
+
+  /** The card of a month: only from an open month that has something in it. */
+  async card_month({ phone, assert, wait }) {
+    for (const lang of ['ko', 'en']) {
+      const p = await phone({ lang }), { page } = p, ko = lang === 'ko', month = monthOfRecords(lang); await sheetStandIn(page); await page.goto(p.home); await page.waitFor(h1); await plant(page, { notebook: month.notebook }); await page.waitFor(h1);
+      await p.tab('days'); await page.waitFor(`document.querySelector('.days-grid')`); assert.equal(await page.eval(`Boolean(document.querySelector('.days-card'))`), false, 'not on a week'); await openMonth(p); await figures(page); await p.shot('card-month-open');
+      await page.eval(`document.querySelector('.days-move [aria-label="${ko ? '다음 달' : 'Next month'}"]').click()`); await wait(100); assert.equal(await page.eval(`Boolean(document.querySelector('.days-card'))`), false, 'nothing done in it');
+      await page.eval(`document.querySelector('.days-move [aria-label="${ko ? '지난달' : 'Previous month'}"]').click()`); await page.waitFor(`document.querySelector('.days-card')`); await p.click('.days-card'); await drawn(page);
+      const first = await label(page); assert.ok(first.includes(ko ? `${month.count}일 했어요` : `${month.count} days in`), first); assert.ok(!first.includes(routines(lang)[0].name) && !first.includes(ko ? '하늘' : 'Sky'), first);
+      await p.shot('card-month'); await p.click('.card [data-k="routine"]'); await p.click('.card [data-k="nick"]'); await drawn(page); const more = await label(page); assert.ok(more.includes(routines(lang)[0].name) && more.includes(ko ? '하늘' : 'Sky'), more);
+      await p.click('.card [data-k="dark"]'); await drawn(page); await p.shot('card-month-dark', { sizes: [[390, 844]] }); await p.click('.card [data-k="story"]'); await drawn(page); await p.shot('card-month-story', { sizes: [[390, 844], [360, 640]] });
+      await p.shot('card-month-lying', { sizes: [[667, 375]] });
+      await p.click('.card .topbar button'); await page.waitFor(`document.querySelector('.days-card')`, { label: 'the month is still open' });
+    }
+  },
+
+  /** No share sheet: a computer saves a file, on a phone the picture is held. */
+  async card_without({ phone, assert }) {
+    for (const hover of [false, true]) {
+      const p = await phone(), { page } = p, month = monthOfRecords('ko'); await noSheet(page, hover); await page.goto(p.home); await page.waitFor(h1); await plant(page, { notebook: month.notebook }); await page.waitFor(h1); await openMonth(p); await p.click('.days-card'); await drawn(page);
+      if (hover) {
+        assert.deepEqual(await page.eval(`(() => { const a = document.querySelector('a.card-give'); return [a.download, a.href.slice(0, 22), a.textContent]; })()`), ['correchu-card.png', 'data:image/png;base64,', '저장하기']);
+        // and pressed, it really saves: the page's own rules do not stand in the way
+        const folder = await mkdtemp(join(tmpdir(), 'card-')); await page.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: folder }); await p.click('a.card-give');
+        const saved = await until(async () => (await readdir(folder)).includes('correchu-card.png') && readFile(join(folder, 'correchu-card.png'))); assert.deepEqual([saved.readUInt32BE(16), saved.readUInt32BE(20)], [1080, 1350]); await rm(folder, { recursive: true, force: true });
+      } else {
+        await p.see('그림을 길게 눌러 저장해 주세요.'); const at = () => page.eval(`(async () => { const x = document.querySelector('img.card-preview'); await x.decode(); return [x.src.slice(0, 22), x.naturalWidth, x.naturalHeight, getComputedStyle(x).webkitTouchCallout ?? 'default', x.getAttribute('aria-label').length > 10]; })()`);
+        assert.deepEqual((await at()).slice(0, 3), ['data:image/png;base64,', 1080, 1350]); await p.click('.card [data-k="story"]'); await page.waitFor(`document.querySelector('img.card-preview[data-size="story"]')`); await page.waitFor(`document.querySelector('img.card-preview').naturalHeight === 1920`);
+      }
+      await p.shot(`card-${hover ? 'save' : 'hold'}`, { sizes: hover ? [[390, 844], [1280, 800]] : [[390, 844], [360, 640]] }); await p.click('.card [data-k="feed"]');
+    }
+    // a phone that cannot make the picture says so, instead of showing an empty frame
+    const p = await phone(), { page } = p; await page.goto(p.home); await page.waitFor(h1); await plant(page, { notebook: monthOfRecords('ko').notebook }); await page.waitFor(h1); await openMonth(p);
+    await page.eval(`HTMLCanvasElement.prototype.toBlob = (done) => done(null); 1`); await p.click('.days-card'); await p.see('그림을 그리지 못했어요.'); assert.equal(await page.eval(`Boolean(document.querySelector('.card-preview, .card-give'))`), false); await p.shot('card-broken', { sizes: [[390, 844]] });
+  },
+
+  /** The card is made without the internet too, and the drawing code is not asked for before. */
+  async card_offline({ phone, assert }) {
+    const p = await phone(), { page } = p, month = monthOfRecords('ko'); await sheetStandIn(page); await page.goto(p.home); await page.waitFor(h1); await plant(page, { notebook: month.notebook }); await page.waitFor(h1);
+    await page.waitFor('navigator.serviceWorker.controller !== null', { timeout: 20_000, label: 'the copy for later' }); await page.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
+    await page.send('Page.reload'); await page.waitFor(h1); assert.equal(await page.eval(`performance.getEntriesByType('resource').some((e) => e.name.endsWith('/web/js/card.js'))`), false, 'the start does not load it');
+    await openMonth(p); await p.click('.days-card'); await drawn(page); await page.send('Runtime.evaluate', { expression: `document.querySelector('.card-give').click()`, userGesture: true }); await page.waitFor('__shared.length === 1'); assert.deepEqual(await page.eval('__shared[0].size'), [1080, 1350]);
+  },
+
   /** Somebody who only has a phone: the page is of use at once, and stays so without the internet. */
   async alone({ phone, assert }) {
     for (const lang of ['ko', 'en']) {

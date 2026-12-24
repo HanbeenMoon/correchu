@@ -115,6 +115,8 @@ body[data-bare] .toast { bottom: auto; top: calc(14px + env(safe-area-inset-top)
 .tick .icon { stroke-width: 2.2; }
 .pick-day .days-grid button { height: 46px; }
 .pick-day .days-marks { display: none; }
+.days-foot { position: relative; }
+.days-card { position: absolute; top: 0; right: -8px; padding: 0 8px; }
 
 /* ---- a routine, a movement of one's own ---- */
 .edit { padding: 0 var(--side) 28px; }
@@ -227,6 +229,31 @@ h1 + .move-show { margin-top: 16px; }
 .week-dots .mark:not([data-state=missed], [data-state=skip], [data-state=none]) { width: 26px; height: 26px; }
 .week-dots [data-today] { color: var(--ink); font-weight: 800; }
 
+/* ---- a card to share: it lies on a field of its own, or a card of the page's colour would have no edge ---- */
+.card { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); height: 100%; }
+.card-stage { display: grid; grid-template: auto minmax(200px, 1fr) / minmax(0, 1fr); min-height: 0; padding: 0 var(--side) 14px; background: color-mix(in srgb, var(--ink) 9%, var(--ground)); }
+.card .topbar { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; }
+#page .card h1 { font-size: 17px; font-weight: 700; letter-spacing: -.01em; text-align: center; }
+.card-room { display: grid; place-content: center; justify-items: center; min-height: 0; container-type: size; }
+.card-preview { display: block; width: min(100cqw, 80cqh); aspect-ratio: 4 / 5; border-radius: 10px; background: var(--press); }
+.card-preview[data-size=story] { width: min(100cqw, 56.25cqh); aspect-ratio: 9 / 16; }
+#page img.card-preview { -webkit-touch-callout: default; user-select: auto; -webkit-user-select: auto; } /* held to be saved */
+.card-controls { display: grid; align-content: end; gap: 12px; padding: 12px var(--side) max(16px, calc(env(safe-area-inset-bottom) + 6px)); }
+.card-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.card-row > div { display: flex; }
+.card-size { display: grid; justify-items: center; align-content: center; gap: 4px; width: 50px; height: 52px; padding: 0; border: 0; border-radius: var(--r); background: none; color: var(--ink-2); font-size: 12px; font-weight: 600; line-height: 1; }
+.card-size i { width: 19px; height: 24px; border: 2px solid; border-radius: 4px; }
+.card-size[data-k=story] i { width: 14px; }
+.card-size[aria-pressed=true] { background: var(--press); color: var(--ink); font-weight: 750; }
+.card-look { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; }
+.card-look i { width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--line-2); }
+.card-look[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--ink); }
+.card-other { padding: 0 14px; }
+.card .chip { padding: 0 14px; font-size: 15px; }
+.card-end { display: grid; align-content: center; min-height: 56px; }
+.card-end p { color: var(--ink); font-size: 17px; font-weight: 650; text-align: center; text-wrap: balance; }
+.card-give { min-height: 56px; text-decoration: none; }
+
 @media (max-height: 700px) and (orientation: portrait) {
   #tabs button { height: 54px; }
   .visit-now, .visit-now .ring { --d: 116px; }
@@ -237,6 +264,10 @@ h1 + .move-show { margin-top: 16px; }
   .now-figure { min-height: 130px; }
   .strip canvas { height: 54px; }
   .visit .btn.big { min-height: 56px; }
+  .card-stage { padding-bottom: 10px; }
+  .card-controls { gap: 8px; padding-top: 8px; }
+  .card .chip { min-height: 40px; }
+  .card-end, .card-give { min-height: 52px; }
 }
 @media (orientation: landscape) and (max-height: 560px) {
   body { grid-template: minmax(0, 1fr) / auto minmax(0, 1fr); }
@@ -266,4 +297,5 @@ h1 + .move-show { margin-top: 16px; }
   .visit-main { grid-area: 3 / 2; min-height: 64px; }
   .visit-row { grid-area: 4 / 2; }
   .tiles { grid-template-columns: repeat(3, 1fr); }
+  .card { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(360px, 1fr); }
 }

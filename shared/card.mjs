@@ -27,7 +27,7 @@ const really = (e) => !e.stopped || e.durationMs > 30_000;
 const movesOf = (visit) => [...new Map((visit.summary?.exercises ?? []).filter(really).map((e) => [e.exerciseId, e])).values()];
 
 /** A visit that ended with a warning sign or with much pain is nothing to show around. */
-const sore = (visit) => visit.summary.flags?.length > 0 || visit.summary.pain >= 7;
+const sore = (visit) => visit.summary.flags?.length > 0 || visit.summary.pain >= 7 || visit.summary.scores?.post?.pain >= 7; // told in the middle, or at the end
 /** Whether there is a card of what was done in a visit. For how somebody stood, knownOfMeasure says it by returning null. */
 export const mayShare = (visit) => movesOf(visit).length > 0 && !sore(visit);
 

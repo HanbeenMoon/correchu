@@ -5,6 +5,7 @@ import { firstDay } from '../shared/calendar.mjs';
 import { pickLang, setLang, t } from '../shared/i18n.mjs';
 import { readLink } from '../shared/source.mjs';
 import { localDate } from '../web/js/lib.js';
+import * as card from './card.mjs';
 import * as days from './days.mjs';
 import { android, ios, standalone, unlock, wakeful } from './device.mjs';
 import { library, move, own, pick } from './library.mjs';
@@ -79,7 +80,7 @@ const past = ios ? null : { on(fn) { addEventListener('popstate', () => void fn(
 let had = null;
 tabs = createTabs({
   host: document.getElementById('page'), nav: document.getElementById('tabs'), mac: document.getElementById('app'), ctx, history: past,
-  pages: { today: today.mount, days: days.mount, library, move, own, pick, routine: routine.mount, visit: visit.mount },
+  pages: { today: today.mount, days: days.mount, library, move, own, pick, routine: routine.mount, visit: visit.mount, card: card.mount },
   changed(tab) { if ((tab === 'mac') !== (had === 'mac') || had === null) mac.look(tab === 'mac'); had = tab; ctx.awake(); },
 });
 ctx.tabs = tabs;

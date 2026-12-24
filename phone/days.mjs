@@ -1,6 +1,7 @@
 // The calendar: a week or a month, what is planned on a day, and the routines it is made of.
 import { newId, routinesOf } from '../shared/book.mjs';
 import { addMonths, dayOf, monthPage, weekday, weekStart } from '../shared/calendar.mjs';
+import { knownOfMonth } from '../shared/card.mjs';
 import { addDays } from '../shared/days.mjs';
 import { EXERCISE } from '../shared/exercises.mjs';
 import { t } from '../shared/i18n.mjs';
@@ -68,9 +69,12 @@ export function mount(host, ctx, entry) {
   function paint() {
     const today = ctx.today(), { book, visits } = notebook, key = JSON.stringify([s.day, s.month, today, book, visits.map((v) => [v.id, v.date]), visits.length, notebook.from]); if (key === shown) return; shown = key;
     const of = (date) => dayOf({ book, sessions: visits, date, today }), days = s.month ? monthPage(s.day, ctx.first) : Array.from({ length: 7 }, (_, i) => addDays(weekStart(s.day, ctx.first), i)), day = of(s.day), old = untold(notebook, s.day), far = s.day.slice(0, 7) !== today.slice(0, 7) || !days.includes(today);
+    // A card of the month: only of one that is shown whole, is known from its first day and has something done in it.
+    const card = s.month && !untold(notebook, `${s.day.slice(0, 7)}-01`) && knownOfMonth({ book, sessions: visits, date: s.day, today, first: ctx.first }).count > 0;
     repaint(host, el('section.days', {}, el('div.days-move', {}, heading(monthName(s.day, today)), far ? button(t`오늘로`, () => { s.day = ctx.today(); paint(); }, 'small') : null, round('back', s.month ? t`지난달` : t`지난주`, () => move(-1)), round('next', s.month ? t`다음 달` : t`다음 주`, () => move(1))),
       grid({ days, chosen: s.day, today, month: s.month ? s.day.slice(0, 7) : null, of: (d) => { const x = of(d); return x.state === 'none' || untold(notebook, d) ? null : { state: x.state, marks: marksOf(book, x) }; }, pick: (d) => { s.day = d; paint(); } }),
-      el('button.days-more', { type: 'button', 'data-k': 'more', 'aria-expanded': String(s.month), 'aria-label': s.month ? t`한 주만 보기` : t`한 달 보기`, onclick: () => { s.month = !s.month; paint(); } }, el('i')),
+      el('div.days-foot', {}, el('button.days-more', { type: 'button', 'data-k': 'more', 'aria-expanded': String(s.month), 'aria-label': s.month ? t`한 주만 보기` : t`한 달 보기`, onclick: () => { s.month = !s.month; paint(); } }, el('i')),
+        card ? button([signs.share(), t`카드 만들기`], () => tabs.open('card', { month: s.day }), 'small bare days-card', { 'data-k': 'card' }) : null),
       el('h2', { text: longDay(s.day) }),
       old ? el('p.sub', { text: t`더 오래된 날은 맥에 있어요.` }) : null, old ? null : day.plans.map(plan), old ? null : day.extra.map((v) => el('div.plan', { 'data-state': 'done' }, el('div.line', {}, markOf(book, v.plan?.routine ?? 'auto'), el('span.line-words', {}, el('strong', { text: t`운동했어요` }), el('small', { text: t`동작 ${new Set(v.summary.exercises.map((e) => e.exerciseId)).size}가지` }))))),
       !old && !day.plans.length && !day.extra.length ? el('p.sub', { text: s.day < today ? t`이날은 기록이 없어요` : t`아직 정한 운동이 없어요` }) : null,
