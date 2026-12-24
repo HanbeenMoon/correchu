@@ -9,7 +9,7 @@ export const defaults = { saveVideo: false };
 /** Where the Mac app's browser keeps its own files, inside the data folder. */
 export const shellFolder = 'Shell';
 /** Settings about the computer. All others are answers about the person and go when everything is deleted. */
-export const deviceSettings = ['lang', 'look', 'speak', 'speakShare', 'voice', 'rate', 'volume', 'muted', 'cameraId', 'secondCameraId', 'secondView', 'model', 'average', 'checkUpdates', 'saveVideo', 'saveLandmarks', 'showVideo', 'hideVideo', 'usePhoneSensor'];
+export const deviceSettings = ['lang', 'look', 'speak', 'speakShare', 'voice', 'volume', 'muted', 'cameraId', 'secondCameraId', 'secondView', 'model', 'average', 'checkUpdates', 'saveVideo', 'saveLandmarks', 'showVideo', 'usePhoneSensor'];
 
 export class ApiError extends Error {
   constructor(status, code, message) {

@@ -57,7 +57,7 @@ jobs:
         timeout-minutes: 2
       - name: The disk image holds the same app
         run: |
-          hdiutil attach -nobrowse -readonly -mountpoint /tmp/correchu-image dist/mac/arm64/correchu-mac-arm64.dmg
+          hdiutil attach -nobrowse -readonly -mountpoint /tmp/correchu-image dist/mac/arm64/Correchu-*-arm64.dmg
           diff -r /tmp/correchu-image/Correchu.app dist/mac/arm64/Correchu-darwin-arm64/Correchu.app
           hdiutil detach /tmp/correchu-image
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

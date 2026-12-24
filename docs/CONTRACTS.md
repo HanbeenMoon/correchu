@@ -17,7 +17,7 @@ Names, shapes and ownership between the parts of the app, as the code is. If cod
 
 - Plus is the person's own right (SPEC section 5). Degrees, cm, mm, ms.
 - Times are ms since the epoch on the server's clock (`now()` in `server/config.mjs`), except `at` in a reaction, an ISO string. Dates are local `YYYY-MM-DD`.
-- Record ids match `^[A-Za-z0-9_-]{1,64}$`. Documents carry `schema: 1`.
+- Record ids match `^[A-Za-z0-9_-]{1,64}$`. Documents carry `schema: 1`. Ids of the book: `my_` movement, `r_` routine, `p_` repeating rule, `o_` single day, then 6 to 20 of `a-z0-9`; places `pl_` the same way.
 
 ## Requests
 
@@ -35,7 +35,12 @@ The Mac app serves `app://local` through the same handler as the development ser
 | GET `/api/state` | | `{app:'correchu', version, icon, now, dataDir, node, bytes, videoBytes, phone, config, counts:{sessions, reactions}}` |
 | GET `/api/time` | | `{now}` |
 | GET, PUT `/api/config` | PUT: keys to merge | the whole config |
-| GET `/api/sessions` | `?from&to` | `{sessions:[{id, date, kind, startedAt, endedAt, env:{place}, summary}], problems:[{file, error}]}` |
+| GET `/api/sessions` | `?from&to` | `{sessions:[{id, date, kind, startedAt, endedAt, env:{place}, plan?, summary}], problems:[{file, error}]}` |
+| GET `/api/book` | | the book (below) |
+| POST `/api/book` | `{acts}`: 1 to 100 changes, all or none | the book; 400 `invalid_input` |
+| GET, HEAD `/api/moves/:id/video`, `.../picture` | `Range` | the file; 404 |
+| PUT `/api/moves/:id/video` | `video/*` up to 2 GB, sent before the movement is saved | `{ok, bytes}` |
+| PUT `/api/moves/:id/picture` | `image/jpeg` up to 1 MB | `{ok, bytes}` |
 | GET, PUT, DELETE `/api/sessions/:id` | PUT: session document | document; DELETE `{ok}` (with series and video) |
 | GET, PUT `/api/sessions/:id/series/:cid` | PUT: series document, up to 64 MB; the session must exist | document |
 | GET, HEAD `/api/sessions/:id/video/:cid` | `Range` | WebM |
@@ -43,10 +48,10 @@ The Mac app serves `app://local` through the same handler as the development ser
 | GET `/api/reactions` | | `{reactions, problems}` |
 | GET, PUT, DELETE `/api/reactions/:date` | PUT: reaction document | document; DELETE `{ok}` |
 | GET, PUT, DELETE `/api/health` | PUT `{health, begun}` | `{health}` (merged by day); DELETE `{ok}` |
-| GET `/api/export` | `?format=json` (`&series=1`) or `?format=csv&table=metrics\|scores\|exercises\|reactions\|health`; `&from&to` | attachment; JSON is `{schema, exportedAt, app, sessions, reactions, config, health}` |
-| POST `/api/wipe` | `{confirm:'모두 삭제'}` (records, video, health, and every config key not in `deviceSettings`) or `{confirm:'영상 삭제'}` | `{ok}` |
+| GET `/api/export` | `?format=json` (`&series=1`) or `?format=csv&table=metrics\|scores\|exercises\|reactions\|health`; `&from&to` | attachment; JSON is `{schema, exportedAt, app, sessions, reactions, config, book, health}` (no video files) |
+| POST `/api/wipe` | `{confirm:'모두 삭제'}` (records, video, the book and its files, health, and every config key not in `deviceSettings`) or `{confirm:'영상 삭제'}` | `{ok}` |
 | POST `/api/open-data-dir` | | `{ok}`; 501 outside the Mac app |
-| POST `/api/open` | `{url}`: https, on a listed host (`server/links.mjs`) | `{ok}`; 501 outside the Mac app |
+| POST `/api/open` | `{url}`: https, on a listed host, a known video site or the page of an own movement (`server/links.mjs`) | `{ok}`; 501 outside the Mac app |
 | GET `/api/events` | | NDJSON stream, below |
 
 Status codes worth handling: 409 `no_session`, 410 `deleted` (deleted meanwhile; do not retry), 403 `video_off`.
@@ -63,6 +68,24 @@ Status codes worth handling: 409 `no_session`, 410 `deleted` (deleted meanwhile;
 Inside the server, `link.on({pairing})` opens the link: with `pairing` (the default, and what `/api/phone/on` does) there is a code in `url`; with `{pairing:false}` there is none and only known phones get in. `server/services.mjs` calls it that way at start when a phone is known. The development server has a stand-in that stays `off`.
 
 Fields of the commands: `mode {mode}`; `record {on, captureId, view, fps}`; `sensor {on, captureId, kind, placement}`; `beep {n}`; `ack {id, ok, reason:'busy'\|'idle'}`; `show {title, big, text, move}`, the words of the current screen and the exercise id of its figure (strings, cut to 200 characters on the phone; a `show` without them clears it). The phone sends buttons as `remote {action:'next'\|'pause'\|'redo'\|'skip'\|'stop'\|'pain', value, id}`; `stop` and `pain` carry an `id` and are answered with `ack`.
+
+### The phone's notebook
+
+<!-- check: compare with phone/ and server/phone/ when the phone app is finished -->
+`server/phone/sync.mjs` and `phone/notebook.mjs`, over the `ctl` channel. `hello` carries `page` (the phone page's version, 2 when missing).
+
+| Message | From | Fields |
+| --- | --- | --- |
+| `want` | phone | `{have}`: the id of the news it has |
+| `home` | Mac | `{addrs}`: the Mac's present addresses |
+| `news` | Mac | `{id, part, of, data}`: gzip and base64 of `{v:1, today, nick, book, visits, auto}` in parts of 7000 characters |
+| `fresh` | Mac | `{id}`: what the phone has is still so |
+| `do` | phone | `{id, at, acts}`: up to 20 changes to the book |
+| `visit` | phone | `{id, visit}`: a visit done on the phone, checked by `checkPhoneVisit` in `shared/summary.mjs` |
+| `did` | Mac | `{id, ok}`: it has it, or it makes no sense; the phone stops sending it |
+| `clear` | Mac | everything was deleted on the Mac |
+
+`visits`: the last 100 days, `{id, date, kind, startedAt, endedAt, plan?, summary:{ended?, exercises:[{exerciseId, name?, durationMs, stopped?}]}}`. `auto`: today and two more days, `{date, level, why, items:[{id, sets}]}` (`level`: the load of `shared/plan.mjs`, or `'ask'` while the doctor question is open). No measurements, pain or answers. A visit from the phone is `{id, date, startedAt, endedAt, tz, plan:{key, routine}|null, before, after, ended, moves:[{id, name?, side, ms, sets, reps, stopped, reason, pain}]}` and is saved as a session of kind `free` with `app.on:'phone'`.
 
 ### Models and talk
 
@@ -89,6 +112,7 @@ The server reads the records itself (`server/talk/facts.mjs`); the page sends no
 | `phone` | `{type:'link', ...info}`, or a message of the connected phone (`hello, mode, sync, state, pose, noperson, orient, acc, remote`) |
 | `models` | the answer of `GET /api/models` |
 | `talk` | `{state:'off'\|'starting'\|'ready', pack, progress, error}` |
+| `book` | `{rev}` after every change; `{visit: id}` when a visit from the phone arrived |
 
 In the Mac app, `window.shell` (`app/preload.cjs`) offers:
 
@@ -103,6 +127,7 @@ In the Mac app, `window.shell` (`app/preload.cjs`) offers:
 | `updateState()` | `{version}` from the last check, after the check at start has ended |
 | `openLicences()` | opens the folder of licence texts; whether it did |
 | `setLang('ko'\|'en')` | sets the language of the menus and dialogs |
+| `player(on)` | lets YouTube's player reach the internet, or shuts it again |
 | `onCovered(fn)` | calls `fn(true\|false)` when the window is hidden, minimised, or the Mac is locked or asleep, and when it is back |
 
 ## Config keys
@@ -117,25 +142,30 @@ In the Mac app, `window.shell` (`app/preload.cjs`) offers:
 | `care`, `gear`, `exercisesOff`, `goals` | id lists; gear (chair, towel, cushion); goals: up to 5 texts |
 | `adviceKept` | `{exerciseId: date}`: the question whether to take a movement out, answered with no; written by 오늘, holds until the movement is done again |
 | `safety` | `{at, flags:['numb','chest','injury','pregnant'], asked}`. `asked`: `true`, or `'same'` for numbness or chest trouble that has been there for years. With a flag and `asked: false`, 오늘 and a visit first ask whether a doctor was asked (`askFirst` in `shared/plan.mjs`); the movements can be looked at |
-| `heightCm`, `goalWeight` | cm (175 where a value is needed); kg, read only |
+| `heightCm` | cm (175 where a value is needed) |
+| `nick` | up to 20 characters, empty at first: a greeting on 오늘 and on the phone |
+| `youtube` | `true` once the person allowed YouTube's player; `false` or missing: asked before the next video |
 | `body` | `{shoulderCm, trunkCm}` measured |
 | `larger` | boolean (false): 내 몸 and the result show a lean three times its size |
-| `place`, `places`, `frameRef`, `setupDone` | room name; room list (no screen sets it); `{place: {x, foot, size, at, camera}}`; date |
+| `places`, `place`, `gonePlaces` | `[{id, name}]` (empty); the chosen id or `''`; `{id: name}` of deleted places, so that old records keep a name. Version 2 wrote strings: read through `shared/places.mjs`, where such a string is its own id |
+| `frameRef`, `setupDone` | `{placeId or '': {x, foot, size, at, camera}}`; date |
 | `cameraId`, `secondCameraId`, `secondView` | device ids; `right\|left\|back` (right) |
 | `model`, `average` | `full\|lite` (full); look twice and average (true) |
 | `sensitivity`, `speakShare`, `stopRule`, `firstSide` | `{exerciseId: factor}` (1); 1, 0.5, 0 (1); `repeat\|first\|off` (repeat); `R\|L` (R) |
-| `muted`, `speak`, `voice`, `volume`, `rate` | sound. `voice` names a voice of the computer; without it the app's own recordings (`web/voice`) are used. `rate` applies to the computer's voice |
+| `muted`, `speak`, `voice`, `volume` | sound. `voice` names a voice of the computer; without it the app's own recordings (`web/voice`) are used |
 | `saveVideo`, `saveLandmarks` | (false); (true) |
-| `stepsOff`, `showVideo`, `hideVideo`, `usePhoneSensor` | read only; no screen sets them |
+| `stepsOff`, `showVideo`, `usePhoneSensor` | measuring steps left out (none); the camera picture behind the figure while exercising (false); use a phone in sensor mode (true) |
 | `usualPlaces` | body places picked at the last visit |
 | `checkUpdates` | boolean (false): ask for a new version at start, at most once a day |
 
-`deviceSettings` in `server/config.mjs` lists the keys about the computer (`lang`, `look`, sound, cameras, `model`, `average`, `checkUpdates`, video and landmark saving, phone sensor). Every other key is an answer about the person and is removed by "delete all".
+`deviceSettings` in `server/config.mjs` lists the keys about the computer (`lang`, `look`, sound, cameras, `model`, `average`, `checkUpdates`, video and landmark saving, camera picture, phone sensor). Every other key is an answer about the person and is removed by "delete all".
 
 ## Data folder
 
 ```
 config.json            settings
+book.json              own movements, routines and days (book.json.damaged: a file that could not be read)
+moves/<my_ id>.video, .jpg   the video of an own movement and one still of it
 sessions/<date>/<id>.json
 series/<id>/<captureId or exercise id>.json.gz
 video/<id>/<captureId>.webm
@@ -153,12 +183,34 @@ Shell/                 the Electron browser's own files
 
 The store writes each document to a temporary file and renames it.
 
+A folder `Juchu` (version 2) is renamed to `Correchu` at the first start, with a link left under the old name (`server/adopt.mjs`).
+
+### Book
+
+`shared/book.mjs` checks it and applies the changes; the Mac and the phone use the same function.
+
+```js
+{ "schema": 1, "rev": 0,
+  "moves": [{ "id": "my_…", "name": "…", "source": null, "does": "time", "sec": 30, "reps": 10, "repSec": 4, "sets": 1, "restSec": 20, "sides": "none", "place": "stand", "areas": [], "gear": [], "note": "", "learned": null }],
+  "routines": [{ "id": "r_…", "name": "…", "color": 0, "items": [{ "id": "tall_stand", "sets": 2 }] }],
+  "rules": [{ "id": "p_…", "routine": "auto", "start": "2030-01-31", "until": null, "days": [1, 3, 5], "time": null, "cue": "" }],
+  "once": [{ "id": "o_…", "routine": "r_…", "date": "2030-02-01", "time": "07:30" }],
+  "days": { "p_…|2030-02-02": { "skip": true } },
+  "marks": { "p_…|2030-02-04": 0 } }
+```
+
+- A rule has `days` (1 Monday to 7 Sunday) or `every` (every n days). `days[key]` changes one day: `skip`, `to`, `time`. `marks[key]` is when it was ticked off.
+- `source` is `null`, `{kind:'youtube', ref, start?, end?, rate?, tall?}`, `{kind:'link', url, site, …}` or `{kind:'file', type, bytes, …}` (`shared/source.mjs`). `rate`: 0.5, 0.75, 1, 1.25.
+- `does`: `time` (`sec`) or `count` (`reps`, about `repSec` each). `sides`: `none|each`. `place`: `stand|sit|mat`. `learned`: null or what counting found, `{v:1, …}` under 4000 characters (`shared/count.mjs`).
+- Changes: `move, move-out, routine, routine-out, rule, rule-out, rule-from, day, once, once-out, mark`. Limits: `MOST` in the file.
+
 ### Session
 
 ```js
 { "schema": 1, "id": "…", "kind": "daily", "protocol": "glance", "date": "2030-01-31", "startedAt": 0, "endedAt": 0, "tz": "…",
   "app": { "version": "2.1.0", "model": "pose_full", "delegate": "GPU" },
   "env": { "place": "", "cameraLabel": "", "secondCamera": "", "light": null, "frame": {"w": 1920, "h": 1080}, "setupCheck": {} },
+  "plan": { "key": "p_…|2030-01-31", "routine": "r_…" },
   "scores": { "pre": { "pain": 0, "places": [], "goals": [{ "text": "…", "v": 5 }] }, "post": { "pain": 0, "places": [] } },
   "captures": [], "exercises": [], "events": [{ "t": 0, "type": "redflag", "detail": "dizzy" }], "notes": "",
   "summary": {} }
@@ -167,8 +219,9 @@ The store writes each document to a temporary file and renames it.
 - `kind`: `daily`, `free`, `rest`, `look` (지금 재기), or what a measure-only visit asked for (`glance`, `short`, `weekly`, `baseline`, `strength`). Protocol ids: SPEC section 5.
 - `app.version`: the page leaves it out and the server writes its own when the document is saved.
 - Capture: `{id, stepId, phase:'pre'|'post'|'single', repeat, view, source, startedAt, durationMs, quality:{level, reasons, validRatio, n, lost}, metrics:{key:{v, sd, n, q}}, detail?, series}`. Metric keys: `shared/metric-defs.mjs`.
+- `plan` is there when the visit was started from the calendar. An own movement's exercise entry also carries `name`, so the record can be read when the movement is gone.
 - Exercise: `{id, exerciseId, side, startedAt, durationMs, sets, reps, tracked, inBandPct, cues:[{tRel, rule, dir:'right'|'left', value, spoken}], holds:[{tRel, rule, dir, value, why, end}], cut, rules:[{id, side?, cues, band, usual, inBandPct}], sensitivity, pain, stopped, reason, series}`.
-- `summary` (written by `web/js/session.js`): `{metrics:{pre, post, single: {key:{v,q}}}, repeats, scores, exercises:[{exerciseId, side, durationMs, cues, holds, cut, inBandPct, pain, stopped, reason, tracked, usual}], flags:['redflag:<id>'], durationMin, protocol?, pain?, skipped?, ended?}`. `pain` is the strongest answer to "it hurts" during the visit, `skipped` the number of movements that were left out, `ended` is true when the visit was stopped before its movements were over. Lists, plans and trends read only this.
+- `summary` (written by `web/js/session.js`): `{metrics:{pre, post, single: {key:{v,q}}}, repeats, scores, exercises:[{exerciseId, name?, side, durationMs, cues, holds, cut, inBandPct, pain, stopped, reason, tracked, usual}], flags:['redflag:<id>'], durationMin, protocol?, pain?, skipped?, ended?}`. `pain` is the strongest answer to "it hurts" during the visit, `skipped` the number of movements that were left out, `ended` is true when the visit was stopped before its movements were over. Lists, plans and trends read only this.
 
 ### Series
 

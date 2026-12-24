@@ -68,4 +68,6 @@
 /* the bobs of the models hang where the figure stood */
 .start-models{position:absolute;left:46%;right:56px;top:50%;transform:translateY(-50%);animation:start-in .4s .2s both}
 .start-models .set-lead{display:none}
+.start-nick{display:block;max-width:300px;margin-top:28px}
+.start-block .start-nick+.btn.big{margin-top:16px}
 .start-links{display:flex;flex-wrap:wrap;gap:0 4px;margin:18px 0 0 -12px}

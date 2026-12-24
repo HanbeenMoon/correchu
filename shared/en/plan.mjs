@@ -96,7 +96,7 @@ export default {
   '달력으로': 'To the calendar',
   '달력 보기': 'open the calendar',
   '오늘 할 운동': 'Today\'s session',
-  '{0} 님, ': '{0}, ',
+  '{0}님, ': '{0}, ',
   '오늘은 쉬는 날': 'A day off today',
   '그래도 하기': 'Exercise anyway',
   '아직 넣은 동작이 없어요': 'No moves in it yet',

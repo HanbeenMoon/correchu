@@ -6,24 +6,33 @@ Apple 칩 맥, macOS 13 이상이 필요해요.
 
 ## 1. 받고 확인하기
 
-[Releases](https://github.com/HanbeenMoon/correchu/releases/latest)에서 `correchu-mac-arm64.dmg`와 `SHA256SUMS`를 받으세요. 터미널에서 다음을 실행하세요.
+[Releases](https://github.com/HanbeenMoon/correchu/releases/latest)에서 `Correchu-<버전>-arm64.dmg`와 `SHA256SUMS`를 받으세요. 터미널에서 다음을 실행하세요.
 
 ```sh
 cd ~/Downloads
-grep correchu-mac-arm64.dmg SHA256SUMS | shasum -a 256 -c
+grep arm64.dmg SHA256SUMS | shasum -a 256 -c
 ```
 
-`correchu-mac-arm64.dmg: OK`가 나오면 릴리스에 올라온 파일과 같아요. 다르게 나오면 열지 말고 지우세요.
+`Correchu-3.0.0-arm64.dmg: OK`가 나오면 릴리스에 올라온 파일과 같아요. 다르게 나오면 열지 말고 지우세요.
 
 GitHub CLI가 있으면 이 파일이 저장소의 자동 빌드에서 나왔는지도 확인할 수 있어요.
 
 ```sh
-gh attestation verify correchu-mac-arm64.dmg --repo HanbeenMoon/correchu
+gh attestation verify Correchu-3.0.0-arm64.dmg --repo HanbeenMoon/correchu
 ```
+
+3.0.0보다 앞선 릴리스는 옛 저장소 이름으로 확인해요. 파일 이름은 `juchu-mac-arm64.dmg`, 마지막은 `--repo HanbeenMoon/juchu`예요.
 
 ## 2. 설치하기
 
 dmg를 열고 **코렉추**를 **응용 프로그램** 폴더로 끌어다 놓으세요. macOS를 영어로 쓰면 이름이 **Correchu**로 보여요.
+
+### 2 버전(주추)을 쓰고 있었다면
+
+1. 주추를 끄세요.
+2. 코렉추를 위처럼 설치해요. 처음 켤 때 앱이 기록 폴더(`Juchu`)의 이름을 `Correchu`로 바꿔 이어서 써요. 복사하거나 지우지 않아요.
+3. 옛 `Juchu.app`은 휴지통으로 옮기세요. 터미널 설치 스크립트를 쓰면 새 앱을 확인한 뒤 스스로 지워요.
+4. 폰은 홈 화면의 옛 아이콘을 지우고 맥의 QR을 다시 찍어요.
 
 ## 3. 처음 열기
 

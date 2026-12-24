@@ -6,10 +6,13 @@
 
 코렉추는 혼자 있는 방에서 카메라를 켜는 앱이에요. 그래서 **카메라 화면, 몸을 잰 값, 메모가 내 기기 밖으로 나가지 않게 하는 것**이 첫째예요.
 
-- **인터넷**: 계정도 업로드도 없어요. 앱 화면은 앱 자신하고만 통신할 수 있어요. 직접 누른 모델 내려받기와 링크, 켜 둔 새 버전 확인만 밖으로 나가요.
+- **인터넷**: 계정도 업로드도 없어요. 앱 화면은 앱 자신하고만 통신할 수 있어요. 직접 누른 모델 내려받기와 링크, 허락한 유튜브 영상, 켜 둔 새 버전 확인만 밖으로 나가요.
 - **내가 여는 웹사이트**: 맥 앱은 웹 주소나 HTTP 포트를 열지 않아서, 웹사이트가 부를 곳이 없어요.
 - **같은 와이파이의 다른 사람**: 폰 연결이 켜진 동안에만 포트 하나가 열려요. 한 번 연결한 폰이 있으면 앱을 열 때 저절로 켜져요. QR을 본 적 없는 기기에는 답하지 않아요. QR의 비밀번호는 한 번만, 5분 동안만 쓸 수 있고, 주고받는 내용은 암호화돼요.
 - **가려진 창**: 운동 중에 창이 가려지면 바로 멈추고, 3초가 지나면 카메라를 놓아요. 등·얼굴 사진도 3초 뒤에 그만둬요.
+- **유튜브**: 내가 허락하고 영상을 띄운 동안에만 `youtube-nocookie.com`의 재생기가 별도 프레임에서 돌아요. 그때 유튜브는 내 인터넷 주소와 본 영상을 알게 돼요. 그 프레임은 앱 화면과 기록을 읽을 수 없어요.
+- **내가 넣은 영상**: 파일은 기록 폴더에 복사해 둬요. 다른 기록처럼 암호화하지 않아요.
+- **폰의 수첩**: 루틴, 운동 목록, 최근 운동한 날이 폰 브라우저에 남아요. 폰이 잠겨 있지 않으면 볼 수 있어요.
 - **모델과 앱 파일**: 모델은 크기와 해시가 목록과 같을 때만 써요. 앱은 공개된 코드에서 자동으로 만들고, 만든 기록을 확인할 수 있어요.
 
 **지키지 못하는 것**
@@ -34,7 +37,7 @@ Correchu turns on a camera in a room where somebody is alone. The first goal is 
 
 | Who | What stops them |
 | --- | --- |
-| A company, or us | There is no account, no statistics and no upload. The page rules (`connect-src 'self'`) refuse other addresses, and the app cancels any page request that is not to itself. Video is saved only if you turn it on. |
+| A company, or us | There is no account, no statistics and no upload. The page rules (`connect-src 'self'`) refuse other addresses, and the app cancels any page request that is not to itself, apart from YouTube's player (below). Video of you is saved only if you turn it on. |
 | A website you visit | The Mac app opens no HTTP port. Its screens live under `app://`, which a browser cannot reach. The development server checks the host name, the origin and a custom header. |
 | Somebody on the same Wi-Fi | One UDP port is open only while the phone link is on, and it answers no device that does not know a QR code of this Mac. The phone checks the Mac's certificate against the code, and traffic is encrypted (DTLS). The secret in a code works once, for five minutes. The Mac keeps only a hash of each phone's key. |
 | Somebody looking at the room through a hidden window | A covered, minimised or locked window pauses a session at once and lets go of the camera after 3 seconds. A back or face photo ends after 3 seconds too, and the page that finds the place for the camera goes back one step. |
@@ -42,12 +45,31 @@ Correchu turns on a camera in a room where somebody is alone. The first goal is 
 | A crafted import, file name or answer | Imports keep numbers and dates only. Record names allow letters, digits, `-` and `_`. Text is shown as text, and the page rules forbid inline scripts. |
 | A stranger's pull request | It is built without secrets and with read-only rights. Actions are pinned to a commit and packages by the lock file. |
 
+### YouTube's player
+
+It is the one part of the internet the window can show, and only after you have allowed it (`config.youtube`).
+
+- The page rules name one frame source, `https://www.youtube-nocookie.com`. The app lets only `/embed/<video id>` into that frame (`app/player.mjs`, `isPlayer` in `shared/source.mjs`), and the window itself never leaves the app.
+- While a player is on screen the app uses the system's proxy settings, so the player and what it loads can reach the internet. When the player goes, the app points its network at a dead address again, closes the connections and clears the cache.
+- The frame is sandboxed and, where the browser supports it, loaded without cookies (`credentialless`). The app talks to it with messages and runs none of YouTube's scripts in its own page.
+- YouTube learns your IP address, the video and the name of the app. The app sends it no records.
+- **Not protected:** YouTube's player is somebody else's code. It can track what is watched in it as YouTube's policies say.
+
+### Videos you add
+
+A file is copied to `moves/` in the data folder, under the name of its movement; only video types are accepted, up to 2 GB, and one JPEG picture up to 1 MB. It is not encrypted and not sent to the phone. The copy goes when the movement or its video is deleted; a copy that belongs to no movement is removed at the next start. A link stores only the address.
+
+### The notebook on the phone
+
+<!-- check: compare with phone/ and server/phone/sync.mjs when the phone app is finished -->
+The phone keeps your book (routines, moves, calendar), the days of the last 100 with the moves done, the suggested moves for the next days and your nickname, so that it works without the Mac. What the Mac sends holds no measurements, pain or answers about the body. A visit done on the phone keeps its pain numbers on the phone. The notebook is in the browser's storage of the phone page, unencrypted: anyone who can open your unlocked phone can read it, and so can other pages of the same origin (below). Deleting all records on the Mac tells a linked phone to clear it.
+
 ### The phone link, step by step
 
 - It opens when you open the phone screen. It stays on until you quit or turn it off on the phone screen (**Turn this off**, or **Disconnect** while a phone is connected).
 - When a phone is already known, it also comes on by itself at start, without a code: only known phones get in.
 - A link opened on the phone is asked about first when it names another Mac than the one the phone knows, or an address outside the local network. A first link to an address on the local network, and a code scanned inside the phone page, connect without asking.
-- A connected phone can send joint positions, tilt, and the buttons next, pause, redo, skip, pain and stop. It receives what the current screen says. It cannot read your records.
+- A connected phone can send joint positions, tilt, the buttons next, pause, redo, skip, pain and stop, changes to your routines, moves and calendar, and visits done on it. These are checked field by field before they are written. It receives what the current screen says and the notebook above. It cannot read your measurements or your answers about yourself.
 - A lost phone keeps its key. On the Mac's phone screen open **Phones you've linked** and delete it; **Not my phone** does the same for the one connected.
 
 ### The phone page shares its web origin
@@ -56,7 +78,7 @@ The page is at `hanbeenmoon.github.io/correchu/phone/`. To a browser every page 
 
 ### What "delete everything" removes
 
-**Settings > Privacy > All records > Delete** removes sessions, curves, video, next-day answers, the health summary and your answers about yourself in the settings. It keeps settings about the computer, phone pairings (`phone/`), downloaded models, `update.json`, `window.json` and `Shell/`, where the browser inside the app keeps its own files. It does not reach exported files or backups, and it is not a secure wipe of the disk. To remove the rest, quit the app and delete the data folder.
+**Settings > Privacy > All records > Delete** removes sessions, curves, video, the videos and moves you added, routines and the calendar, next-day answers, the health summary and your answers about yourself in the settings. It keeps settings about the computer, phone pairings (`phone/`), downloaded models, `update.json`, `window.json` and `Shell/`, where the browser inside the app keeps its own files. It does not reach exported files or backups, and it is not a secure wipe of the disk. To remove the rest, quit the app and delete the data folder.
 
 ### How a release is made
 
@@ -76,10 +98,10 @@ A tag `v*` starts [the release workflow](../.github/workflows/release.yml). Test
 ### Check it yourself
 
 - **No listening port:** `lsof -nP -a -c Correchu -iTCP -sTCP:LISTEN` prints nothing. `lsof -nP -a -c Correchu -iUDP:47820` shows something only while the phone link is on.
-- **No connection needed:** turn Wi-Fi off. Exercises, camera and records keep working.
+- **No connection needed:** turn Wi-Fi off. Exercises, camera, records and your own video files keep working; YouTube videos do not.
 - **Camera:** the green dot in the macOS menu bar shows when any app uses it. Check that it goes out when you finish.
 - **Your files:** Settings > Privacy > Open folder shows everything that is kept.
-- **Your download:** `gh attestation verify correchu-mac-arm64.dmg --repo HanbeenMoon/correchu`
+- **Your download:** `gh attestation verify Correchu-3.0.0-arm64.dmg --repo HanbeenMoon/correchu`
 - **The attacks we try on ourselves:** `node --test tests/security.test.mjs`.
 
 Found a hole? Please report it privately; see [SECURITY.md](../SECURITY.md).

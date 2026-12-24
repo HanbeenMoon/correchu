@@ -1,6 +1,7 @@
 // Every number, for who wants them: one value large at a time, and the plumb line, the feelings and the days.
 import { EXERCISE } from '../../../shared/exercises.mjs';
 import { t } from '../../../shared/i18n.mjs';
+import { placeName } from '../../../shared/places.mjs';
 import { STEADY_DAYS, compareToBaseline, dayValue, placeChange, sessionName } from '../../../shared/insight.mjs';
 import { GOAL, goalHistory } from '../../../shared/goals.mjs';
 import { METRICS, REACTION_KEYS, SCORES, TIER_TEXT, metricLabel } from '../../../shared/metric-defs.mjs';
@@ -59,7 +60,7 @@ function plumbLevels(sessions, shown) {
   return { date: latest.date, levels };
 }
 
-function valueDetail(x, sessions, shown, asTable, goalWeight) {
+function valueDetail(x, sessions, shown, asTable) {
   const { key, rows, error, current } = x, d = METRICS[key], unit = t(d.unit);
   const points = [], joins = []; let start;
   const usual = d.tier !== 'C' && new Set(sessions.filter((s) => dayValue(s, key) !== null).map((s) => s.date)).size > 3 ? compareToBaseline(sessions, key) : null; // from the fourth day on, as in 내 몸
@@ -76,7 +77,6 @@ function valueDetail(x, sessions, shown, asTable, goalWeight) {
   const effects = prePostEffect(shown, key, sessions).effects.filter((e) => !e.low);
   const [before, after] = ['pre', 'post'].map((phase) => (effects.length ? sized(key, mean(effects.map((e) => e[phase]))) : null));
   const both = effects.length ? t`운동 전후 평균 ${before.reverse().join(' ')} → ${before[0] === after[1] ? after[0] : after.reverse().join(' ')}` : '';
-  const goal = key === 'weight' && Number.isFinite(goalWeight) ? t`목표까지 ${Math.abs(current.v - goalWeight).toFixed(1)}kg` : '';
   // A cell has no room for the side in words: an arrow stands for it, and the line above the table says which.
   const cell = (v) => { const [size, side] = sized(key, v); return `${d.plus && side === t(d.plus) ? '↑ ' : d.minus && side === t(d.minus) ? '↓ ' : ''}${size}`; };
   const table = () => el('div', {}, d.signed ? el('p.dt-key', { text: `↑ ${t(d.plus ?? '')}   ↓ ${t(d.minus ?? '')}` }) : null,
@@ -84,7 +84,7 @@ function valueDetail(x, sessions, shown, asTable, goalWeight) {
       el('tbody', {}, [...rows].reverse().map((row) => el('tr', {}, el('th', { scope: 'row', text: shortDay(row.date) }), PHASES.map(([phase]) => el('td', { text: row[phase] ? cell(row[phase].v) : '–' })))))));
   return [
     el('div.dt-title', {}, el('h2', { text: t(metricLabel(key)) }), el('button.chip', { type: 'button', 'data-table': true, 'aria-pressed': String(asTable) }, t`표`)),
-    el('p.dt-say', { text: [verdict, goal].filter(Boolean).join(' · ') }),
+    el('p.dt-say', { text: verdict }),
     asTable ? table() : chart({ name: t(metricLabel(key)), points, joins, start, unit, top: d.signed ? t(d.plus ?? '') : '', bottom: d.signed ? t(d.minus ?? '') : '', band: usual ? [usual.base - usual.mdc, usual.base + usual.mdc] : null }),
     asTable || !(rows.some((r) => r.pre) && rows.some((r) => r.post)) ? null : el('p.dt-key', {}, el('span.dt-ringmark', { text: t`운동 전` }), el('span.dt-solidmark', { text: t`운동 후` })),
     both ? el('p.dt-say', { text: both }) : null,
@@ -148,12 +148,12 @@ export function mount(root, ctx) {
     let body;
     if (tab === 'values') {
       const groups = [...Map.groupBy(metrics, (m) => METRICS[m.key].group)].map(([group, items]) => [t(group), items.map((m) => ({ id: m.key, label: t(metricLabel(m.key)), value: sized(m.key, m.current.v)[0], mark: changed(m) ? t`처음과 달라요` : '' }))]);
-      body = x ? el('div.dt-split', {}, picker(groups, selected, (id) => { selected = id; render(`[data-id="${id}"]`); }, t`측정 값`), el('div.dt-detail', {}, valueDetail(x, all, shown, asTable, config.goalWeight)))
+      body = x ? el('div.dt-split', {}, picker(groups, selected, (id) => { selected = id; render(`[data-id="${id}"]`); }, t`측정 값`), el('div.dt-detail', {}, valueDetail(x, all, shown, asTable)))
         : el('p.dt-say', { text: t`이 기간에는 잰 값이 없어요.` });
     } else if (tab === 'plumb') {
-      const plumb = plumbLevels(all, shown), place = placeChange(all);
+      const plumb = plumbLevels(all, shown), place = placeChange(all, undefined, (id) => placeName(config, id));
       body = plumb ? el('div.nums-plumb', {}, plumbChart(plumb.levels), el('p.dt-key', {}, el('span.dt-ringmark', { text: t`처음` }), el('span.dt-solidmark', { text: t`최근 ${shortDay(plumb.date)}` })),
-        why(t`뒤에서 본 모습이고 발 가운데가 0이에요.`, t`띠는 잴 때마다 흔들리는 폭이에요.`, place ? t`처음과 다른 자리에서 재서 값이 조금 다를 수 있어요.` : ''))
+        why(t`뒤에서 본 모습이고 발 가운데가 0이에요.`, t`띠는 잴 때마다 흔들리는 폭이에요.`, place ? (place.from && place.here ? t`처음은 ${place.from}, 이번은 ${place.here}에서 재서 값이 조금 다를 수 있어요.` : t`처음과 다른 자리에서 재서 값이 조금 다를 수 있어요.`) : ''))
         : el('p.dt-say', { text: t`서서 재면 여기에 그려져요.` });
     } else body = el('div.nums-stack', {}, tab === 'feel' ? feelings(all, shown, reactions, from, config.goals) : days(shown, api, from));
 

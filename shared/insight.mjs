@@ -54,9 +54,9 @@ export function compareToBaseline(sessions, key) {
 }
 
 /** Another room is another camera position. The places of the baseline and of the latest value when these differ, else null. */
-export function placeChange(sessions, key = 'pelvis_shift') {
+export function placeChange(sessions, key = 'pelvis_shift', nameOf = (id) => id) {
   const here = sessions.findLast((s) => dayValue(s, key) !== null)?.env?.place, from = [...new Set(baselineSessions(sessions, key).map((s) => s.env?.place).filter(Boolean))];
-  return here && from.length && !from.includes(here) ? { from: from.join(', '), here } : null;
+  return here && from.length && !from.includes(here) ? { from: from.map(nameOf).filter(Boolean).join(', '), here: nameOf(here) } : null;
 }
 
 /** Before and after inside one session, most telling first. */

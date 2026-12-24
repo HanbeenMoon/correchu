@@ -76,7 +76,7 @@ export function mount(root, ctx) {
     const { plan, picked, routine, done, trained } = day, count = plan.exercises.length;
     if (day.open && !trained) return ask(day.open);
     if (!routine && !day.off && !trained) { if (day.asks.length) return drop(day.asks[0]); if (plan.readyFor) return harder(plan.readyFor); }
-    const run = picked && picked.key !== 'auto' ? `#/run?plan=${encodeURIComponent(picked.key)}` : '#/run', go = (text, main = true) => el(`button.btn.big${main ? '.main' : ''}`, { type: 'button', 'data-start': true, onclick: () => { void ctx.audio.unlock(); ctx.navigate(run); } }, text), hello = config.nick ? t`${config.nick} 님, ` : '';
+    const run = picked && picked.key !== 'auto' ? `#/run?plan=${encodeURIComponent(picked.key)}` : '#/run', go = (text, main = true) => el(`button.btn.big${main ? '.main' : ''}`, { type: 'button', 'data-start': true, onclick: () => { void ctx.audio.unlock(); ctx.navigate(run); } }, text), hello = config.nick ? t`${config.nick}님, ` : '';
     if (day.off) { words.replaceChildren(el('h1', { text: t`오늘은 쉬는 날` }), el('p.sub', { text: hello + nextText(book.now, day.date) }), el('button.btn.big', { type: 'button', onclick: () => { wish = 'auto'; plan_(); words.querySelector('[data-start]')?.focus({ preventScroll: true }); } }, t`그래도 하기`)); return; }
     if (plan.kind === 'rest') {
       words.replaceChildren(el('h1', { text: t`오늘은 쉬어요` }), el('p.sub', { text: t(plan.why[0] ?? '') }), el('a.btn.big', { href: '#/moves/breath_lying' }, t`숨만 고르기`));

@@ -18,7 +18,12 @@
 .set-number{max-width:96px;text-align:right}
 .set-unit{color:var(--ink-2)}
 .set-tables{display:grid;grid-template-columns:repeat(2,minmax(132px,auto));gap:8px}
-.set-goals{display:grid;gap:8px;width:100%;max-width:320px}
+.set-goals,.set-places{display:grid;gap:8px;width:100%;max-width:320px}
+.set-place{display:flex;align-items:center;gap:8px}
+.set-place .field{flex:1;min-width:0}
+.set-place .chip,.set-place .icon-btn,.set-place .btn{flex:none;min-height:44px}
+.set-place .chip:not([aria-pressed=true]){background:var(--press)}
+.set-nick{max-width:240px}
 .set-gap{height:28px}
 .set-lead{margin-bottom:16px;font-size:18px;font-weight:600;text-wrap:balance}
 .set-note{margin-top:28px;color:var(--ink-2)}

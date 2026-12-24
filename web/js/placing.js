@@ -2,6 +2,7 @@
 // in words that can be read from the mat and are spoken as well. At the end the place is remembered, so that every later day is seen the same way.
 import { t } from '../../shared/i18n.mjs';
 import { LM, framing } from '../../shared/landmarks.mjs';
+import { readPlaces } from '../../shared/places.mjs';
 import { lightCheck, lightHint, switchPicture } from './camera.js';
 import { gateHint } from './capture.js';
 import { covered, onCover } from './cover.js';
@@ -33,8 +34,8 @@ export function placing(host, ctx, { onready, onskip }) {
 
   /** Somebody with more than one room says which one this is. */
   function places() {
-    if (!(config.places?.length > 1)) return null;
-    const chips = config.places.map((name) => el('button.chip', { type: 'button', 'aria-pressed': String(name === config.place), onclick: () => { void ctx.setConfig({ place: name }); chips.forEach((c, k) => c.setAttribute('aria-pressed', String(config.places[k] === name))); waived.clear(); restart(); } }, name));
+    const { list, place } = readPlaces(config); if (list.length < 2) return null;
+    const chips = list.map(({ id, name }) => el('button.chip', { type: 'button', 'aria-pressed': String(id === place), onclick: () => { void ctx.setConfig({ place: id }); chips.forEach((c, k) => c.setAttribute('aria-pressed', String(list[k].id === id))); waived.clear(); restart(); } }, name));
     return el('div.placing-places', { role: 'group', 'aria-label': t`어느 곳` }, chips);
   }
   const waived = new Set(); // what could not be had here: light, a hand that is seen
