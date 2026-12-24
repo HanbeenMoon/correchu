@@ -13,7 +13,8 @@ export const spot = (page, joint, here = HERE) => figureIn(page, `(() => { const
 
 export default ({ KNOWN, assert, wait, scene, press, title, key }) => {
 const mouse = (p, type, [x, y], more = {}) => p.send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' && !more.buttons ? 'none' : 'left', clickCount: type === 'mouseMoved' ? 0 : 1, ...more });
-const drag = async (p, from, by, { steps = 12, hold = 0, drop = true } = {}) => { await mouse(p, 'mouseMoved', from); await mouse(p, 'mousePressed', from, { buttons: 1 }); for (let i = 1; i <= steps; i++) { await mouse(p, 'mouseMoved', [from[0] + by[0] * i / steps, from[1] + by[1] * i / steps], { buttons: 1 }); await wait(12); } if (hold) await wait(hold); if (drop) await mouse(p, 'mouseReleased', [from[0] + by[0], from[1] + by[1]]); };
+/** The events carry the times of a hand that moves evenly, however long this computer takes to hand them over. */
+const drag = async (p, from, by, { steps = 12, hold = 0, drop = true } = {}) => { const t = Date.now() / 1000, at = (ms) => ({ buttons: 1, timestamp: t + ms / 1000 }); await mouse(p, 'mouseMoved', from); await mouse(p, 'mousePressed', from, at(0)); for (let i = 1; i <= steps; i++) { await mouse(p, 'mouseMoved', [from[0] + by[0] * i / steps, from[1] + by[1] * i / steps], at(i * 14)); await wait(12); } if (hold) await wait(hold); if (drop) await mouse(p, 'mouseReleased', [from[0] + by[0], from[1] + by[1]], { ...at(steps * 14 + 6 + hold), buttons: 0 }); };
 const tap = async (p, at) => { await mouse(p, 'mouseMoved', at); await mouse(p, 'mousePressed', at, { buttons: 1 }); await wait(60); await mouse(p, 'mouseReleased', at); };
 /** A computer that is busy with other tests must not make the figure do less. */
 const steady = (p) => figureIn(p, `(() => { const g = f.hands.guard; g.level = 0; g.__picture = g.picture; g.picture = () => false; return 1; })()`);
@@ -25,7 +26,8 @@ return {
   friend_home: scene({}, async (app) => {
     const p = await app.page({ sim: false }); await ready(p, '#/'); await press(p, await p.eval(`document.querySelector('.strip-show').title`)); await far(p); await wait(400); const home = await view(p); // a movement that was chosen by hand stays
     const from = await spot(p, 'spine03'), end = [from[0] + 120, from[1] + 30]; await drag(p, from, [120, 30], { drop: false }); let now = await view(p); assert.ok(now[0] < home[0] - 40 && now[1] > home[1] + 4, `${home} ${now}`); assert.equal(await figureIn(p, 'getComputedStyle(f.canvas).cursor'), 'grabbing'); await app.shot(p, 'friend-home-turned');
-    await mouse(p, 'mouseReleased', end); await far(p); await until(p, '!f.hands.turn.away'); await drag(p, from, [120, 30]); now = await figureIn(p, 'f.hands.turn.track.at(-1)[1]'); await wait(600); assert.ok((await view(p))[0] - home[0] < now - 5, 'it runs out'); assert.equal(await figureIn(p, 'f.busy'), true); await far(p);
+    await mouse(p, 'mouseReleased', end); await far(p); await until(p, '!f.hands.turn.away'); await drag(p, from, [120, 30]); now = await figureIn(p, 'f.hands.turn.track.at(-1)[1]'); await until(p, `f.view[0] - ${home[0]} < ${now - 5}`, { timeout: 2400 }); // it runs out
+    assert.equal(await figureIn(p, 'f.busy'), true); await far(p);
     await until(p, '!f.hands.turn.away && !f.hands.turn.moving'); assert.deepEqual((await view(p)).map(Math.round), home.map(Math.round), 'it comes home');
     // a drag that begins far from the figure does nothing
     await drag(p, [600, 560], [60, 0]); await wait(300); assert.deepEqual((await view(p)).map(Math.round), home.map(Math.round)); assert.notEqual(await figureIn(p, 'getComputedStyle(f.canvas).cursor'), 'grab');
@@ -74,7 +76,7 @@ return {
 
   /** Handed the times of a slow computer, it does less: no looking, a coarser picture, then only answers. Turning always works. */
   friend_guard: scene({}, async (app) => {
-    const p = await app.page({ sim: false }); await ready(p, '#/'); await figureIn(p, '(f.hands.guard.picture = f.hands.guard.__picture, 0)'); await figureIn(p, `(f.hands.guard.clear(), f.pause(), 0)`); const slow = () => figureIn(p, `(() => { f.hands.guard.clear(); for (let i = 0; i < 42; i++) f.hands.guard.picture(50, false); return f.hands.guard.level; })()`), wide = await figureIn(p, 'f.canvas.width'), head = await spot(p, 'head');
+    const p = await app.page({ sim: false }); await ready(p, '#/'); await figureIn(p, '(f.pause(), 0)'); const slow = () => figureIn(p, `(() => { f.hands.guard.clear(); for (let i = 0; i < 42; i++) f.hands.guard.__picture(50, false); return f.hands.guard.level; })()`), wide = await figureIn(p, 'f.canvas.width'), head = await spot(p, 'head');
     // times of one frame with everybody there
     const ms = await figureIn(p, `(() => { const h = f.hands, m = f.move; h.friend.look(m, [1, 1.6, 1.5], 1); const mid = (l) => l.sort((a, b) => a - b)[l.length >> 1], one = [], two = []; for (let i = 0; i < 600; i++) { const a = performance.now(); h.pointer = { x: ${head[0] + 60}, y: ${head[1]}, at: a, until: Infinity, fresh: true }; h.step(1 / 60, a); h.friend.fit(m, m.apply(f.time, { add: h.add })); one.push(performance.now() - a); const b = performance.now(); m.apply(f.time); two.push(performance.now() - b); } return [mid(one), mid(two)]; })()`);
     console.log(`     with everything ${ms[0].toFixed(3)} ms, the movement alone ${ms[1].toFixed(3)} ms`); assert.ok(ms[0] - ms[1] < (process.env.CI ? 1.5 : .3), String(ms));
