@@ -53,7 +53,7 @@ export async function createDemo() {
   /** The app is in the hands of the person: it was touched, or the film is over. */
   function hand() { root.dataset.demo = 'hand'; say.replaceChildren(el('div.demo-do', {}, button(t`앱 시작하기`, start, 'main'), button(t`다시 보기`, again))); }
   async function play() {
-    await later(500); root.dataset.demo = 'playing';
+    await later(200); root.dataset.demo = 'playing'; // with it, the last step ends inside ten seconds after the button
     const began = performance.now(), show = autoplay({ taken: hand }), page = document.getElementById('page');
     /** To the end of the screen, so that what comes next can be seen before it is pressed. */
     function glide() { const from = page.scrollTop, since = performance.now(); (function step() { const part = calm.matches ? 1 : Math.min(1, (performance.now() - since) / 380); page.scrollTop = from + (page.scrollHeight - page.clientHeight - from) * (1 - (1 - part) ** 3); if (part < 1 && !show.over) requestAnimationFrame(step); })(); }

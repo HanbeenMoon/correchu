@@ -79,6 +79,21 @@ const front = async ({ page, look }) => {
   }
 };
 
+/** The demo plays itself to its end, and a card is drawn that can be kept. */
+const demo = async ({ page, look }) => {
+  const at = name => page.waitForFunction(name => document.documentElement.dataset.demo === name, name, { timeout: 90_000 });
+  await page.goto(home + 'phone/#demo');
+  await at('cover');
+  await look('cover');
+  await page.locator('.demo-go .main').tap();
+  await at('hand');
+  assert.ok(await page.locator('.days-marks [data-color="3"]').count() >= 3, 'the new routine is in the calendar');
+  await look('end', false);
+  await page.locator('.days-card').tap();
+  await page.waitForSelector('.card-give:not([aria-disabled]), img.card-preview[src]', { timeout: 60_000 });
+  await look('card');
+};
+
 /** Everything a phone goes through: no code yet, the first connection, its three jobs, a reload, and a Mac that was away. */
 const phone = async ({ page, look, screen }) => {
   const mac = () => page.locator('[data-tab=mac]').tap();
@@ -140,6 +155,8 @@ try {
   await visit('front-mac', { viewport: { width: 1280, height: 800 }, locale: 'ko-KR' }, front);
   await visit('phone-iphone', { ...devices['iPhone 17'], locale: 'ko-KR' }, phone);
   await visit('phone-small-dark', small, phone);
+  await visit('demo-iphone', { ...devices['iPhone 17'], locale: 'ko-KR' }, demo);
+  await visit('demo-small-dark', small, demo);
 } finally {
   await browser.close();
   await link.close();

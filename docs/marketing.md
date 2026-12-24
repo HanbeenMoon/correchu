@@ -11,7 +11,7 @@ For people who write or post about Correchu: which files are ready, which screen
 | 화면 | 보여 주는 것 | 여는 곳 | 준비된 파일 |
 | --- | --- | --- | --- |
 | 10초 데모 | 저장해 둔 영상 하나가 오늘 루틴이 되고 달력에 들어가요 | 폰: [데모 주소](https://hanbeenmoon.github.io/correchu/phone/#demo) · 맥: 메뉴 막대 **코렉추 > 샘플로 둘러보기** | `demo-phone-story.mp4` `demo-phone-post.mp4` `demo-mac-wide.mp4` |
-| 공유 카드 | 오늘 한 운동, 잰 값, 이번 달에 한 날 | 운동을 마친 화면, 내 몸, 달력에 있는 **카드** | `card-done-…` `card-measure-…` `card-month-…` |
+| 공유 카드 | 오늘 한 운동, 잰 값, 이번 달에 한 날 | 맥: 운동을 마친 화면, 내 몸, 달력에 있는 **카드** · 폰: 운동을 마친 화면과 한 달을 편 달력에 있는 **카드 만들기** | `card-done-…` `card-measure-…` `card-month-…` |
 | 오늘 | 3D 몸이 오늘 할 동작을 보여 줘요 | 앱을 열면 나오는 화면 | `screen-phone-today.jpg` `screen-mac-today.jpg` |
 | 달력 | 루틴마다 색이 다르고, 한 날에는 표시가 남아요 | 달력 | `screen-phone-calendar.jpg` `screen-mac-calendar.jpg` |
 | 영상 보며 따라 하기 | 내가 넣은 영상이 크게 나오고 시간이나 횟수가 옆에 있어요 | 운동 > 내가 넣은 운동 | `screen-mac-video.jpg` |
