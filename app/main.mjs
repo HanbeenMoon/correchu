@@ -29,7 +29,7 @@ if (!launchAllowed({ packaged: app.isPackaged, argv: process.argv }) ||
     if (hidden) console.error(error.stack ?? error.message);
     else {
       await speak(null);
-      dialog.showErrorBox(t`앱을 시작할 수 없어요.`, t(error.message) + (error.code === 'already_running' ? '' : '\n\n' + t`컴퓨터를 껐다 켠 뒤 다시 열어 보세요.`));
+      dialog.showErrorBox(t`앱을 시작할 수 없어요.`, t(error.message) + (error.folder ? '\n\n' + error.folder : error.code === 'already_running' ? '' : '\n\n' + t`컴퓨터를 껐다 켠 뒤 다시 열어 보세요.`));
     }
     app.exit(1);
   });

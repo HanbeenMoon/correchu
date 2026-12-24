@@ -2,7 +2,7 @@
 // node tests/electron/adopt.mjs [the packaged app's program]   Without it, Electron runs this folder.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { access, lstat, mkdir, mkdtemp, readFile, readdir, readlink, rm, writeFile } from 'node:fs/promises';
+import { access, lstat, mkdir, mkdtemp, readFile, readdir, readlink, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,5 +32,9 @@ try {
   const config = JSON.parse(await readFile(join(to, 'config.json'), 'utf8')); assert.equal(config.heightCm, 171); assert.equal(config.look, 'dark');
   assert.ok((await readdir(join(to, 'sessions'), { recursive: true })).some((n) => n.includes('s-old'))); assert.equal((await lstat(join(to, 'models', 'half.gguf.part'))).size, 1000); assert.deepEqual((await readdir(join(to, '..'))).filter((n) => /ch(u|yu)/i.test(n)).sort(), [from, to].map((p) => p.split('/').at(-1)).sort(), 'one folder and its old name, no copy');
   assert.equal(await there(join(to, '.writer.lock')), false, 'the folder is free again'); await run(() => there(join(to, '.writer.lock'))); // and it opens a second time, now under the new name
+  // The same records on another disk, which version 2 reached through a link. Without the disk the app says so and ends; it does not begin anew.
+  const disk = join(home, 'disk'); await rm(from); await rename(to, disk); await symlink(disk, from); await run(() => there(join(to, '.writer.lock')));
+  assert.equal(await readlink(to), disk); assert.equal(await readlink(from), to); assert.ok((await readdir(join(to, 'sessions'), { recursive: true })).some((n) => n.includes('s-old')));
+  await rename(disk, `${disk} away`); await assert.rejects(run(() => there(join(to, 'sessions')), 6000)); assert.equal(await there(disk), false, 'nothing new was begun'); assert.equal(await readlink(to), disk);
   console.log('The records of version 2 were taken over.');
 } finally { await rm(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); }
