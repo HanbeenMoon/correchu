@@ -96,7 +96,7 @@ function tick(at) {
   if (far < .0008) { Object.assign(now, goal); still++; } else still = 0;
   paint();
   if (still > 3 && !intro) { if (mode === 'story') figure.pause(); return; }
-  raf = requestAnimationFrame(tick);
+  if (!raf) raf = requestAnimationFrame(tick); // aim() may have asked already; asking twice would double the pictures with every one
 }
 function wake() {
   if (!figure || !visible || mode !== 'story') return;
