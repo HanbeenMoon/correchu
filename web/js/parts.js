@@ -38,10 +38,10 @@ export function moveThumb(e, options = {}) {
   return { node: box, ready, free() { gone = true; pic?.free(); } };
 }
 
-/** showFigure measures its canvas, so it waits until the canvas is on the page and has a size. */
+/** showFigure measures its canvas, so it waits until the canvas is on the page and has a size. No canvas and no 3D on this computer: null. */
 export async function showFigureWhenSized(canvas, options) {
   for (let i = 0; i < 40 && !canvas.clientWidth; i++) await new Promise((r) => requestAnimationFrame(r));
-  return canvas.isConnected ? showFigure(canvas, options) : null;
+  return canvas.isConnected ? showFigure(canvas, options).catch((e) => { if (e.message === 'no WebGL2') return null; throw e; }) : null;
 }
 
 /** One question with a few large answers. Resolves with nothing; calls pick(value). */

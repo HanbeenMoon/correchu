@@ -114,7 +114,7 @@ async function launch() {
     window.webContents.on('did-navigate', () => void gate.set(false)); // the page was loaded anew, and its player is gone
     const answer = { leave: false }; // of the self-test
     const ask = hidden ? async () => answer.leave : async () => (await dialog.showMessageBox(window, {
-      type: 'question', message: t`여기서 끝낼까요?`, detail: t`지금까지 한 것은 저장돼 있어요.`, buttons: [t`끝내기`, t`계속하기`], defaultId: 1, cancelId: 1,
+      type: 'question', message: t`여기서 끝낼까요?`, detail: t`하던 것은 여기서 멈춰요. 이미 저장한 기록은 그대로 있어요.`, buttons: [t`끝내기`, t`계속하기`], defaultId: 1, cancelId: 1,
     })).response === 0;
     askBeforeLeaving({ window, ask, leave: () => opened.save().then(() => window.destroy()) });
     if (!hidden) show = outliveWindow({ app, window, ask, powerMonitor, powerSaveBlocker, loading: handler.loading });

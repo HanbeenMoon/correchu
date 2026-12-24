@@ -16,7 +16,7 @@ export default {
   '이 데이터 폴더를 쓰는 앱이 이미 켜져 있어요.': 'The app is already running with this data folder.',
   '앱을 시작할 수 없어요.': 'The app couldn\'t start.',
   '컴퓨터를 껐다 켠 뒤 다시 열어 보세요.': 'Restart the computer, then open it again.',
-  '지금까지 한 것은 저장돼 있어요.': 'What you\'ve done so far is saved.',
+  '하던 것은 여기서 멈춰요. 이미 저장한 기록은 그대로 있어요.': 'What you are doing stops here. What is saved stays saved.',
   '요청을 확인하세요.': 'Check the request.',
   '앱에서 다시 시도하세요.': 'Try again in the app.',
   '폰 연결을 열 수 없어요.': 'Couldn\'t open the phone connection.',

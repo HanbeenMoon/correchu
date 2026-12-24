@@ -56,9 +56,12 @@ export async function launch({ args = [], fakeVideo = null, fakeDevices = 1, den
       m.error ? reject(new Error(`${m.error.message} ${m.error.data ?? ''}`)) : resolve(m.result);
     } else for (const l of listeners) l(m);
   };
+  // A Chrome that is gone answers nothing any more, not even that it closes: whoever still waits is told, or the test would stand still for ever.
+  ws.onclose = () => { for (const x of pending.values()) x.reject(new Error('Chrome is gone')); pending.clear(); };
   const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
-    const n = ++id;
-    pending.set(n, { resolve, reject });
+    if (ws.readyState !== 1) { reject(new Error('Chrome is gone')); return; }
+    const n = ++id, late = setTimeout(() => { pending.delete(n); reject(new Error(`Chrome did not answer ${method} for two minutes`)); }, 120000), done = (fn) => (x) => { clearTimeout(late); fn(x); };
+    pending.set(n, { resolve: done(resolve), reject: done(reject) });
     ws.send(JSON.stringify({ id: n, method, params, sessionId }));
   });
 
