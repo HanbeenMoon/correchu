@@ -38,7 +38,7 @@ const shots = process.env.SHOTS && resolve(process.env.SHOTS);
 if (shots) await mkdir(shots, { recursive: true });
 const browser = await webkit.launch();
 
-/** One visitor with an empty browser. Fails when the page throws, asks another server for something, is wider than the window or has a button below it. */
+/** One visitor with an empty browser. Fails when the page throws, asks another server for something, is wider than the window or has a button below it; behind an open dialog there are none. */
 async function visit(name, options, walk) {
   // At single density and with the figure at rest a machine without a graphics card keeps up.
   const context = await browser.newContext({ deviceScaleFactor: 1, reducedMotion: 'reduce', ...options });
@@ -52,7 +52,7 @@ async function visit(name, options, walk) {
     if (shots) await page.screenshot({ path: join(shots, `${name}-${String(++count).padStart(2, '0')}-${what}.png`), timeout: 60_000 });
     const layout = await page.evaluate(() => ({
       wide: document.documentElement.scrollWidth > innerWidth,
-      below: [...document.querySelectorAll('button')].filter(b => b.offsetHeight && b.getBoundingClientRect().bottom > innerHeight + 1).map(b => b.textContent),
+      below: [...(document.querySelector('dialog:modal') ?? document).querySelectorAll('button')].filter(b => b.offsetHeight && b.getBoundingClientRect().bottom > innerHeight + 1).map(b => b.textContent),
     }));
     assert.deepEqual(layout, { wide: false, below: buttons ? [] : layout.below });
   };

@@ -426,7 +426,7 @@ try {
   }
   }
   for (const [name, scene] of Object.entries(phoneScenes)) if (wanted(name)) {
-    mac.book = emptyBook(); mac.sessions = []; mac.config = {}; await link.forget();
+    mac.book = emptyBook(); mac.sessions = []; mac.config = {}; for (const { id } of link.info().known) await link.forget(id); // also one that is not connected any more
     const used = [], began = performance.now();
     const own = async options => { const x = await phone({ ios: true, ...options }); used.push(x); x.home = base + '/' + name + used.length + '/phone/'; return x; };
     try { await scene({ phone: own, link, mac, sync, changeBook, codeNow, matrixOf, wait, assert, playVideos, addDays, newMove }); } catch (error) {

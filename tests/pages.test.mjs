@@ -9,12 +9,12 @@ import changes from '../docs/changes.mjs';
 import { made } from '../docs/make-changes.mjs';
 import { buildPages, withAccounts } from '../scripts/build-pages.mjs';
 
-/** The built site in a folder of its own: { page: text } for all that is not the phone page. */
+/** The built site in a folder of its own: { page: text } for all that is not the phone page or its demo. */
 async function built(t, social) {
   const dist = await mkdtemp(join(tmpdir(), 'site-pages-'));
   t.after(() => rm(dist, { recursive: true, force: true }));
   await buildPages(dist, social);
-  const at = pathToFileURL(join(dist, 'pages') + '/'), names = (await readdir(at, { recursive: true })).filter((name) => name.endsWith('.html') && !name.startsWith('phone'));
+  const at = pathToFileURL(join(dist, 'pages') + '/'), names = (await readdir(at, { recursive: true })).filter((name) => name.endsWith('.html') && !/^(phone|demo)/.test(name));
   return { at, pages: Object.fromEntries(await Promise.all(names.map(async (name) => [name, await readFile(new URL(name, at), 'utf8')]))) };
 }
 
