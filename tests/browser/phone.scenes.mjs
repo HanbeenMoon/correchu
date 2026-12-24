@@ -39,6 +39,7 @@ export const phoneScenes = {
       // All phones of these scenes share one browser: this one's copy is the one with its own path in the name.
       const copy = await page.eval(`(async () => { const own = (await caches.keys()).filter((k) => k.startsWith(new URL('./', location.href).pathname + ':')), files = own.length === 1 ? await (await caches.open(own[0])).keys() : []; return [files.length, files.filter((r) => r.url.includes('/vendor/models/')).length]; })()`);
       assert.ok(copy[0] > 30, `the copy holds ${copy[0]} files`); assert.equal(copy[1], 0, 'no 25 MB for a camera nobody uses');
+      assert.deepEqual(await page.eval(`(async () => { const r = await fetch('./icon.svg', { headers: { range: 'bytes=0-3' } }); return [r.status, await r.text(), r.headers.get('content-range').split('/')[0]]; })()`), [206, '<svg', 'bytes 0-3'], 'the copy gives pieces, as films need them');
     }
   },
 

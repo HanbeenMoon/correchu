@@ -31,6 +31,15 @@ self.addEventListener('message', event => {
   })());
 });
 
+/** A film is asked for piece by piece, and Safari plays none that comes as a whole. What is kept here is always the whole. */
+async function piece(request, whole) {
+  const asked = /^bytes=(\d+)-(\d*)$/.exec(request.headers.get('range') ?? '');
+  if (!asked || whole.status !== 200) return whole;
+  const bytes = await whole.blob(), from = Number(asked[1]), to = Math.min(asked[2] ? Number(asked[2]) : Infinity, bytes.size - 1);
+  if (from > to) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${bytes.size}` } });
+  return new Response(bytes.slice(from, to + 1), { status: 206, headers: { 'Content-Type': whole.headers.get('content-type') ?? '', 'Content-Length': String(to + 1 - from), 'Content-Range': `bytes ${from}-${to}/${bytes.size}` } });
+}
+
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
@@ -39,9 +48,9 @@ self.addEventListener('fetch', event => {
   const asset = key === home ? new URL('index.html', home).href : key;
   event.respondWith((async () => {
     const cache = await caches.open(cacheName), kept = await cache.match(asset);
-    if (kept) return kept;
+    if (kept) return piece(event.request, kept);
     const answer = await fetch(asset); // without the question in the address: what somebody shared to the app is nobody else's business
     if (answer.ok && large.has(asset)) await cache.put(asset, answer.clone());
-    return answer;
+    return piece(event.request, answer);
   })());
 });
