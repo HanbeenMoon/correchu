@@ -13,7 +13,9 @@ export const TROUBLE = { gone: '영상이 없어졌거나 비공개예요.', shu
 function filePlayer(host, { src, start, tell }) {
   const video = el('video.pl-video', { playsinline: true, preload: 'auto', src });
   host.replaceChildren(video); video.muted = true;
-  video.addEventListener('loadedmetadata', () => { video.currentTime = start; tell({ state: 'ready', duration: video.duration, tall: video.videoHeight > video.videoWidth }); });
+  // A video that a browser recorded does not say how long it is until somebody asked for its end.
+  const known = (then) => { if (Number.isFinite(video.duration)) return then(); video.addEventListener('durationchange', () => { if (Number.isFinite(video.duration)) then(); }, { once: true }); video.currentTime = 1e7; };
+  video.addEventListener('loadedmetadata', () => { if (!video.videoWidth) { tell({ state: 'trouble', trouble: 'file' }); return; } known(() => { video.currentTime = start; tell({ state: 'ready', duration: video.duration, tall: video.videoHeight > video.videoWidth, ratio: video.videoWidth / video.videoHeight }); }); }); // sound without a picture is nothing to follow
   for (const [name, state] of [['playing', 'playing'], ['pause', 'paused'], ['ended', 'ended'], ['waiting', 'loading']]) video.addEventListener(name, () => tell({ state }));
   video.addEventListener('timeupdate', () => tell({ time: video.currentTime }));
   video.addEventListener('error', () => tell({ state: 'trouble', trouble: 'file' }));
@@ -56,15 +58,16 @@ function youtubePlayer(host, { source, inApp, tell, gate }) {
 
 /**
  * Plays the part of a video that belongs to a movement, over and over.
- * source: see shared/source.mjs. file: the address of an own video. inApp: inside the Mac app. onChange(now): { state, time, duration, title, tall, trouble }.
+ * source: see shared/source.mjs. file: the address of an own video. inApp: inside the Mac app. onChange(now): { state, time, duration, title, tall, ratio, trouble }.
+ * roam: whoever goes past the end of the part by hand may stay there, for choosing another end.
  * state: 'loading' | 'ready' | 'playing' | 'paused' | 'ended' | 'tap' (the device wants a tap on the video first) | 'trouble'.
  */
-export function createPlayer(host, source, { file = null, inApp = Boolean(globalThis.shell?.player), loop = true, onChange = () => {} } = {}) {
-  const now = { state: 'loading', time: source.start ?? 0, duration: null, title: '', tall: Boolean(source.tall), trouble: null }, start = source.start ?? 0, end = source.end ?? null;
+export function createPlayer(host, source, { file = null, inApp = Boolean(globalThis.shell?.player), loop = true, roam = false, onChange = () => {} } = {}) {
+  const now = { state: 'loading', time: source.start ?? 0, duration: null, title: '', tall: Boolean(source.tall), ratio: null, trouble: null }; let start = source.start ?? 0, end = source.end ?? null;
   let wanted = false, freed = false, asked = 0;
   const tell = (more) => {
-    if (freed) return; Object.assign(now, more);
-    if (loop && wanted && (more.state === 'ended' || (end !== null && now.state === 'playing' && now.time >= end))) { back.seek(start); back.play(); now.time = start; now.state = 'playing'; }
+    if (freed) return; const was = now.time; Object.assign(now, more);
+    if (loop && wanted && (more.state === 'ended' || (end !== null && now.state === 'playing' && now.time >= end && (!roam || (was < end && now.time - was < 2))))) { back.seek(start); back.play(); now.time = start; now.state = 'playing'; }
     if (now.state === 'playing') { asked = 0; now.trouble = null; }
     onChange(now);
   };
@@ -78,7 +81,9 @@ export function createPlayer(host, source, { file = null, inApp = Boolean(global
     play() { wanted = true; asked = performance.now(); back.play(); }, pause() { wanted = false; asked = 0; back.pause(); },
     /** To the beginning of the part, and on. */
     restart() { back.seek(start); this.play(); },
-    seek: (s) => back.seek(s), rate: (r) => back.rate(r), mute: (m) => back.mute(m), time: () => back.time(),
+    /** Another part of the same video. */
+    part(next) { start = next.start ?? 0; end = next.end ?? null; },
+    seek(s) { now.time = s; back.seek(s); }, rate: (r) => back.rate(r), mute: (m) => back.mute(m), time: () => back.time(),
     free() { if (freed) return; freed = true; clearInterval(watch); document.removeEventListener('visibilitychange', hidden); back.free(); host.replaceChildren(); },
   };
 }

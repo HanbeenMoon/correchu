@@ -17,6 +17,15 @@
 .moves-pic{display:block;aspect-ratio:1/1}
 .moves-pic canvas{width:100%;height:100%;animation:moves-in .4s var(--ease)}
 @keyframes moves-in{from{opacity:0}}
+.moves-pic{position:relative}
+.moves-pic img{display:block;width:100%;height:100%;border-radius:var(--r);object-fit:cover}
+.moves-play{position:absolute;left:8px;bottom:8px;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--ground);color:var(--ink)}
+.moves-list h2{margin-top:32px}
+.moves-own .moves-grid,.moves-list h2+.moves-grid{margin-top:16px}
+.moves-own+h2{margin-top:52px}
+.moves-item[data-own] .moves-name{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.moves-add .moves-pic{display:grid;place-items:center;border-radius:var(--r);background:var(--paper);transition:background .16s var(--ease)}
+.moves-add:hover .moves-pic{background:var(--raise)}
 .moves-name{display:block;margin-top:8px;font-size:16px;font-weight:620;letter-spacing:-.01em}
 .moves-note{display:block;margin-top:2px;color:var(--ink-2);font-size:14px}
 .moves-item[data-quiet] .moves-name{color:var(--ink-2);font-weight:500}

@@ -92,6 +92,7 @@ test('IPC and permissions are limited to the local main frame', () => {
   assert.equal(allowPermission('media', contents, origin + '.example', {}), false);
   assert.equal(allowPermission('media', contents, origin, { isMainFrame: false }), false);
   assert.equal(allowPermission('notifications', contents, origin, {}), false);
+  assert.equal(allowPermission('clipboard-read', contents, origin, {}), true, 'the button that pastes a link'); assert.equal(allowPermission('clipboard-read', contents, 'https://www.youtube-nocookie.com', {}), false, 'not for the player'); assert.equal(allowPermission('clipboard-read', contents, origin, { isMainFrame: false }), false);
   assert.equal(allowPermission('media', null, origin, {}), false);
   assert.equal(authorizedFrame({ sender: contents, senderFrame: frame }, { webContents: contents }), true);
   assert.equal(authorizedFrame({ sender: contents, senderFrame: { ...frame } }, { webContents: contents }), false);
