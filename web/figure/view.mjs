@@ -61,7 +61,7 @@ vec3 upright(mat3x4 m,vec3 p,vec3 n){ // the true normal: two directions along t
 void main(){
   mat3x4 m=J(joint.x)*weight.x+J(joint.y)*weight.y+J(joint.z)*weight.z+J(joint.w)*weight.w;
   vec2 w=wear(at);vr=at;vec3 p=at,n=normal;if(slot>0u) flesh(p,n);
-  if(dent.w!=0.){vec3 d=at-dent.xyz;float g=dent.w*exp(-dot(d,d)/.00097)*smoothstep(-.1,.5,dot(normal,dentIn));p-=dentIn*g;n=normalize(n-(d-dentIn*dot(d,dentIn))*g/.00048);} // skin that gives way under a finger, three centimetres wide
+  if(dent.w!=0.){vec3 d=at-dent.xyz;float g=dent.w*exp(-dot(d,d)/.00097)*smoothstep(-.1,.5,dot(normal,dentIn));p-=dentIn*g;n=normalize(n-(d-dentIn*dot(d,dentIn))*g/.00036);} // skin that gives way under a finger, three centimetres wide
   vp=vec4(p+breathe*breath+n*worn*.004*smoothstep(-.006,.006,max(w.x,w.y)),1.)*m;vn=normalize(vec4(n,0.)*m);if(seam>0.) vn=normalize(mix(vn,upright(m,p,n),seam));
   vs=vec3(mix(1.,open(vp+vn*.004,vn),.92)*mix(.55,1.,smoothstep(-.02,.22,vp.y+max(vn.y,0.)*.2)),lit(vp+vn*.01,1.35),0.);
   vh=heat;gl_Position=view*vec4(vp,1.);
@@ -224,7 +224,7 @@ export class Painter{
   #figure(body,scene,caps,o){
     const gl=this.gl,{cam,look}=scene,{p,at}=this.body;
     gl.useProgram(p);gl.uniformMatrix4fv(at.view,false,cam.m);gl.uniform3fv(at.eye,cam.eye);this.#light(at,o.ghost?[]:caps,look,cam);
-    gl.uniform4fv(at.bone,body.rows(this.rows));body.pull.forEach((p,i)=>this.pull.set(p,i*SHAPES));gl.uniform4fv(at.pull,this.pull);gl.bindTexture(gl.TEXTURE_2D,this.shape);gl.uniform1f(at.breath,body.breath);{const d=o.ghost?null:scene.dent;gl.uniform4f(at.dent,...(d?.at??[0,0,0]),d?d.x*.012:0);gl.uniform3f(at.dentIn,...(d?.in??[0,0,1]));}gl.uniform3fv(at.clay,o.color);gl.uniform3fv(at.hot,o.ghost&&scene.trace?look.trace:look.hot);
+    gl.uniform4fv(at.bone,body.rows(this.rows));body.pull.forEach((p,i)=>this.pull.set(p,i*SHAPES));gl.uniform4fv(at.pull,this.pull);gl.bindTexture(gl.TEXTURE_2D,this.shape);gl.uniform1f(at.breath,body.breath);{const d=o.ghost?null:scene.dent;gl.uniform4f(at.dent,...(d?.at??[0,0,0]),d?d.x*d.deep*.012:0);gl.uniform3f(at.dentIn,...(d?.in??[0,0,1]));}gl.uniform3fv(at.clay,o.color);gl.uniform3fv(at.hot,o.ghost&&scene.trace?look.trace:look.hot);
     gl.uniform1f(at.alpha,o.alpha);gl.uniform1f(at.glass,o.glass);gl.uniform1f(at.flat_,o.ghost?.55:0);
     gl.uniform1f(at.worn,o.ghost?0:1-o.glass);gl.uniform3fv(at.top,look.top);gl.uniform3fv(at.shorts,look.shorts);
     const heat=this.heat(o.focus);

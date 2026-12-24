@@ -53,8 +53,9 @@ export class Turn{
 
 /** The skin under a finger: it gives way, and springs back with one small wobble. */
 export class Dent{
-  constructor(){this.at=[0,0,0];this.in=[0,0,1];this.x=0;this.v=0;this.to=0;}
-  press(at,inwards){this.at=at;this.in=inwards;this.to=1;this.x*=.3;this.v=0;}
+  constructor(){this.at=[0,0,0];this.in=[0,0,1];this.x=0;this.v=0;this.to=0;this.deep=1;}
+  /** deep: 1 for flesh, less where bone lies under the skin. */
+  press(at,inwards,deep=1){this.deep=deep;this.at=at;this.in=inwards;this.to=1;this.x*=.3;this.v=0;}
   leave(){this.to=0;}
   get still(){return !this.to&&!this.x&&!this.v;}
   step(dt){
@@ -138,7 +139,7 @@ export class Hands{
     const at=this.#place(e.clientX,e.clientY),touch=e.pointerType==='touch',v=at&&this.on.skin(e.clientX,e.clientY,Math.max(touch?14:6,at.metre*.03));
     if(!at||(v===null&&this.home&&at.far>.22)) return;
     this.grip={id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp,touch,v,turning:false};this.used=performance.now();
-    if(v!==null&&!this.calm.matches&&this.guard.level<2){const d=this.on.body.data,of=(l)=>[l[v*3],l[v*3+1],l[v*3+2]];this.dent.press(of(d.at),of(d.normal));}
+    if(v!==null&&!this.calm.matches&&this.guard.level<2){const d=this.on.body.data,of=(l)=>[l[v*3],l[v*3+1],l[v*3+2]];this.dent.press(of(d.at),of(d.normal),/^(head|jaw)$/.test(d.meta.regions[d.region[v]])?.3:1);}
     if(!touch){this.canvas.setPointerCapture(e.pointerId);this.canvas.style.cursor='grabbing';}
     this.on.wake();
   }
