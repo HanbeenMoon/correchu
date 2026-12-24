@@ -166,7 +166,7 @@ function one(root, ctx, e) {
       el('a.btn.big.main.move-go', { href: `#/run?only=${e.id}`, onclick: () => void ctx.audio.unlock() }, t`해보기`), e.stop && el('p.move-stop', { text: t(e.stop) }), more)));
   paintOut(); paintPlay();
 
-  showFigureWhenSized(canvas, { move: e.id, line: e.place === 'stand', lineFrom: 20, drag: true, pad: [.1, .09, .1, .08] }).then((f) => {
+  showFigureWhenSized(canvas, { move: e.id, line: e.place === 'stand', lineFrom: 20, friendly: 'page', pad: [.1, .09, .1, .08] }).then((f) => {
     if (!alive || !f) { f?.free(); return; }
     figure = f; f.on('frame', paintMoment); if (still()) f.seek(keyTime(f.move)); else { f.seek(0); f.play(); f.poke(24); } paintPlay();
   }).catch((err) => { if (alive) ctx.toast(err.message, 'warn'); });
@@ -209,11 +209,12 @@ function mine(root, ctx, e) {
       el('div.move-more', {}, past, el('div.mine-more-acts', {}, page && source.kind === 'youtube' ? act(t`원본 보기`, () => ctx.openLink(page)) : null, e.learned ? act(t`세는 법 다시 가르치기`, forget) : null, act(t`고치기`, () => ctx.navigate(`#/mine/${e.id}`)), act(t`지우기`, out))))));
   if (source) shown = showFilm(host, source, { ctx, file: source.kind === 'file' ? api.moveFile(e.id, 'video') : null });
   if (film) { line = filmLine(shown, { part: { start: source.start ?? 0, end: source.end ?? null } }); show.append(line.box); }
-  if (!source) void showFigureWhenSized(host, { move: placeFigure(e.place), line: true, lineFrom: 20, drag: true, pad: [.1, .09, .1, .08] }).then((f) => { if (!alive || !f) { f?.free(); return; } figure = f; f.poke(24); });
+  if (!source) void showFigureWhenSized(host, { move: placeFigure(e.place), line: true, lineFrom: 20, friendly: 'page', pad: [.1, .09, .1, .08] }).then((f) => { if (!alive || !f) { f?.free(); return; } figure = f; f.poke(24); });
 
   const onKey = (ev) => {
     if (ev.metaKey || ev.ctrlKey || ev.altKey || document.querySelector('dialog[open]')) return;
     if (ev.key === 'Escape') { ev.preventDefault(); ctx.navigate(left.hash); } else if (ev.key === ' ' && !ev.repeat && !ev.target.closest('button,a,[role=slider]')) { ev.preventDefault(); shown?.toggle(); }
+    else if (figure && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') && !ev.target.closest('button,a,input,[role=slider]')) { ev.preventDefault(); figure.turn(ev.key === 'ArrowLeft' ? 20 : -20); }
   };
   document.addEventListener('keydown', onKey);
   const hear = (b) => { const now = b.moves.find((x) => x.id === e.id); if (!now) location.replace('#/moves'); else if (JSON.stringify(now) !== told) ctx.navigate(location.hash, true); };

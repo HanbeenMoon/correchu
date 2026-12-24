@@ -11,7 +11,7 @@ export const files = [
   'shared/brand.mjs', 'shared/en.mjs', 'shared/en/app.mjs', 'shared/en/count.mjs', 'shared/en/demo.mjs', 'shared/en/exercises.mjs', 'shared/en/measure.mjs', 'shared/en/own.mjs', 'shared/en/phone.mjs', 'shared/en/plan.mjs', 'shared/en/server.mjs', 'shared/en/setup.mjs', 'shared/en/share.mjs', 'shared/i18n.mjs', 'shared/landmarks.mjs',
   'shared/timesync.mjs', 'shared/sensor.mjs', 'web/css/tokens.css', 'web/js/lib.js', 'web/js/icons.js', 'web/js/card.js',
   'web/css/player.css', 'web/css/mark.css', 'web/js/player.js', 'web/js/cover.js',
-  'web/figure/index.mjs', 'web/figure/body.mjs', 'web/figure/body.bin', 'web/figure/math.mjs', 'web/figure/plumb.mjs',
+  'web/figure/index.mjs', 'web/figure/body.mjs', 'web/figure/body.bin', 'web/figure/math.mjs', 'web/figure/plumb.mjs', 'web/figure/friend.mjs', 'web/figure/answers.mjs', 'web/figure/hands.mjs',
   'web/figure/pose.mjs', 'web/figure/shapes.mjs', 'web/figure/things.mjs', 'web/figure/view.mjs',
   'web/figure/moves/index.mjs', 'web/figure/moves/place.mjs', 'web/figure/moves/base.mjs', 'web/figure/moves/stand.mjs', 'web/figure/moves/seated.mjs', 'web/figure/moves/floor.mjs',
   'vendor/fonts/PretendardVariable.woff2', 'vendor/fonts/LICENSE.txt',

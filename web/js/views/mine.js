@@ -148,7 +148,7 @@ export function mount(root, ctx) {
         el('div.chips.mine-does', { role: 'group', 'aria-label': t`얼마나 해요?` }, does), amount, el('div.mine-places', { role: 'group', 'aria-label': t`어디서 해요?` }, places), more, el('div.mine-go', {}, go), going,
         alone ? el('p.mine-care', { text: t`앱이 확인한 동작이 아니에요. 아프면 멈추고, 걱정되면 전문가에게 먼저 물어보세요.` }) : null));
     root.replaceChildren(page); const under = page.querySelector('.mine-under'); paintAmount(); paintPlace(); paintAreas();
-    if (!source) void showFigureWhenSized(canvas, { move: placeFigure(m.place), line: true, lineFrom: 20, drag: true, pad: [.1, .09, .1, .08] }).then((f) => { if (!f || !page.isConnected) { f?.free(); return; } person = f; f.poke(24); later(() => f.free()); if (m.place !== 'stand') paintPlace(); });
+    if (!source) void showFigureWhenSized(canvas, { move: placeFigure(m.place), line: true, lineFrom: 20, friendly: 'page', pad: [.1, .09, .1, .08] }).then((f) => { if (!f || !page.isConnected) { f?.free(); return; } person = f; f.poke(24); later(() => f.free()); if (m.place !== 'stand') paintPlace(); });
     else {
       let heard = false;
       shown = showFilm(host, source, { ctx, file: source.kind === 'file' ? url ?? api.moveFile(m.id, 'video') : null, roam: true, onChange(now) {

@@ -13,7 +13,7 @@ import { figureOf, pictures, stage } from './stage.mjs';
 const RESTS = ['rest', 'stop', 'ask'];
 
 export function mount(host, ctx, entry) {
-  const { notebook, tabs } = ctx, canvas = el('canvas.now-figure', { 'aria-hidden': 'true' }), body = el('div.now-words'), bar = el('div.now-bar'), figure = stage(canvas, { line: true, pad: [.06, .13, .06, .09], lineFrom: 0 }), pics = pictures(); let shown = '', sign = '';
+  const { notebook, tabs } = ctx, canvas = el('canvas.now-figure', { 'aria-hidden': 'true' }), body = el('div.now-words'), bar = el('div.now-bar'), figure = stage(canvas, { line: true, pad: [.06, .13, .06, .09], lineFrom: 0, friendly: 'home' }), pics = pictures(); let shown = '', sign = '';
   host.replaceChildren(el('section.now', {}, bar, canvas, body));
 
   /** Everything the screen says, as plain data: when nothing of it changed, nothing is drawn. */

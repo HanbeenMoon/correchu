@@ -41,7 +41,7 @@ export function pick(host, ctx, entry) {
 
 /** The video of a movement in its frame, or a figure where there is none to show. Returns what ends it. */
 function show(host, ctx, e, { title = null } = {}) {
-  const film = ctx.film(e.source), source = film ?? e.source, canvas = el('canvas.move-figure', { 'aria-hidden': 'true' }), figure = () => { host.replaceChildren(canvas); const s = stage(canvas, { line: !e.own }); s.show(figureOf(e), e.sides === 'each' ? 'right' : null); return () => s.free(); };
+  const film = ctx.film(e.source), source = film ?? e.source, canvas = el('canvas.move-figure', { 'aria-hidden': 'true' }), figure = () => { host.replaceChildren(canvas); const s = stage(canvas, { line: !e.own, friendly: 'page' }); s.show(figureOf(e), e.sides === 'each' ? 'right' : null); return () => s.free(); };
   if (!film) {
     if (source?.kind === 'link') { host.replaceChildren(linkCard(source, { site: siteText(source), open: ctx.openLink })); return () => {}; }
     if (source?.kind !== 'youtube') return figure();

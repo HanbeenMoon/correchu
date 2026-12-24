@@ -172,11 +172,11 @@ export function mount(root, ctx) {
   async function load() {
     if (!(await read())) return;
     plan_();
-    stage = await showFigureWhenSized(canvas, { move: day.plan.exercises.length ? figureOf(EXERCISE[day.plan.exercises[0].id]) : 'breath_lying', pad: [.41, .165, .05, .1], line: true, lineFrom: 56 });
+    stage = await showFigureWhenSized(canvas, { move: day.plan.exercises.length ? figureOf(EXERCISE[day.plan.exercises[0].id]) : 'breath_lying', pad: [.41, .165, .05, .1], line: true, lineFrom: 56, friendly: 'home' });
     if (!alive || !stage) { stage?.free(); return; } // a computer that cannot draw the figure still has its plan
     stage.on('frame', ({ time }) => { strip.children[chosen]?.style.setProperty('--done', String(time / stage.duration)); });
     let loops = 0, last = 0;
-    stage.on('step', (s) => { if (s.step < last) { loops++; if (!held && loops >= 1 && day.plan.exercises.length > 1) { loops = 0; last = 0; show(chosen + 1); return; } } last = s.step; });
+    stage.on('step', (s) => { if (s.step < last) { loops++; if (!held && !stage.busy && loops >= 1 && day.plan.exercises.length > 1) { loops = 0; last = 0; show(chosen + 1); return; } } last = s.step; });
     show(0); stage.poke(34);
   }
   load().catch((e) => { if (alive) root.replaceChildren(failed(ctx, e)); });

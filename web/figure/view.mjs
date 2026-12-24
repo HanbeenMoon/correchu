@@ -45,7 +45,7 @@ vec2 wear(vec3 p){ // a T-shirt and shorts, cut out in the resting position: met
 const BODY_V=`#version 300 es
 precision highp float;precision highp int;
 layout(location=0) in vec3 at;layout(location=1) in vec3 normal;layout(location=2) in uvec4 joint;layout(location=3) in vec4 weight;layout(location=4) in vec3 breathe;layout(location=5) in float heat;layout(location=6) in uint slot;layout(location=7) in vec4 slopeU;layout(location=8) in vec4 slopeV;layout(location=9) in float seam;
-uniform vec4 bone[${JOINTS*3}],pull[${SHAPES/2}];uniform highp sampler2D shape;uniform mat4 view;uniform float breath,worn;${LIGHT}${WEAR}
+uniform vec4 bone[${JOINTS*3}],pull[${SHAPES/2}];uniform highp sampler2D shape;uniform mat4 view;uniform float breath,worn;uniform vec4 dent;uniform vec3 dentIn;${LIGHT}${WEAR}
 centroid out vec3 vp,vn,vs,vr;centroid out float vh;
 mat3x4 J(uint j){int i=int(j)*3;return mat3x4(bone[i],bone[i+1],bone[i+2]);}
 void flesh(inout vec3 p,inout vec3 n){ // what the joints cannot do for a shoulder, see Body.settle; the right side is the mirror image
@@ -61,6 +61,7 @@ vec3 upright(mat3x4 m,vec3 p,vec3 n){ // the true normal: two directions along t
 void main(){
   mat3x4 m=J(joint.x)*weight.x+J(joint.y)*weight.y+J(joint.z)*weight.z+J(joint.w)*weight.w;
   vec2 w=wear(at);vr=at;vec3 p=at,n=normal;if(slot>0u) flesh(p,n);
+  if(dent.w!=0.){vec3 d=at-dent.xyz;float g=dent.w*exp(-dot(d,d)/.00097)*smoothstep(-.1,.5,dot(normal,dentIn));p-=dentIn*g;n=normalize(n-(d-dentIn*dot(d,dentIn))*g/.00048);} // skin that gives way under a finger, three centimetres wide
   vp=vec4(p+breathe*breath+n*worn*.004*smoothstep(-.006,.006,max(w.x,w.y)),1.)*m;vn=normalize(vec4(n,0.)*m);if(seam>0.) vn=normalize(mix(vn,upright(m,p,n),seam));
   vs=vec3(mix(1.,open(vp+vn*.004,vn),.92)*mix(.55,1.,smoothstep(-.02,.22,vp.y+max(vn.y,0.)*.2)),lit(vp+vn*.01,1.35),0.);
   vh=heat;gl_Position=view*vec4(vp,1.);
@@ -194,7 +195,7 @@ export class Painter{
   }
   /**
    * Paints one picture into the lower left w x h pixels of the canvas.
-   * scene: {body, ghost, solids:[{kind,size,m,color,alpha}], shade:[capsules], focus:[], look, cam, glass, beads, spot}
+   * scene: {body, ghost, solids:[{kind,size,m,color,alpha}], shade:[capsules], focus:[], look, cam, glass, beads, spot, dent}
    */
   paint(scene,w,h){
     const gl=this.gl,{cam,look}=scene;
@@ -223,7 +224,7 @@ export class Painter{
   #figure(body,scene,caps,o){
     const gl=this.gl,{cam,look}=scene,{p,at}=this.body;
     gl.useProgram(p);gl.uniformMatrix4fv(at.view,false,cam.m);gl.uniform3fv(at.eye,cam.eye);this.#light(at,o.ghost?[]:caps,look,cam);
-    gl.uniform4fv(at.bone,body.rows(this.rows));body.pull.forEach((p,i)=>this.pull.set(p,i*SHAPES));gl.uniform4fv(at.pull,this.pull);gl.bindTexture(gl.TEXTURE_2D,this.shape);gl.uniform1f(at.breath,body.breath);gl.uniform3fv(at.clay,o.color);gl.uniform3fv(at.hot,o.ghost&&scene.trace?look.trace:look.hot);
+    gl.uniform4fv(at.bone,body.rows(this.rows));body.pull.forEach((p,i)=>this.pull.set(p,i*SHAPES));gl.uniform4fv(at.pull,this.pull);gl.bindTexture(gl.TEXTURE_2D,this.shape);gl.uniform1f(at.breath,body.breath);{const d=o.ghost?null:scene.dent;gl.uniform4f(at.dent,...(d?.at??[0,0,0]),d?d.x*.012:0);gl.uniform3f(at.dentIn,...(d?.in??[0,0,1]));}gl.uniform3fv(at.clay,o.color);gl.uniform3fv(at.hot,o.ghost&&scene.trace?look.trace:look.hot);
     gl.uniform1f(at.alpha,o.alpha);gl.uniform1f(at.glass,o.glass);gl.uniform1f(at.flat_,o.ghost?.55:0);
     gl.uniform1f(at.worn,o.ghost?0:1-o.glass);gl.uniform3fv(at.top,look.top);gl.uniform3fv(at.shorts,look.shorts);
     const heat=this.heat(o.focus);

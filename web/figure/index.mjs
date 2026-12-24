@@ -2,6 +2,8 @@
 //
 //   const figure = await showFigure(canvas, {move:'box_squat'});
 //   figure.play(); figure.seek(1.2); figure.set({mirror:true, wrong:true, az:40}); figure.free();
+//
+//   friendly: 'home' | 'page'   people may turn and touch it (hands.mjs); without it a figure takes no notice of anybody
 import{readBody,Body}from'./body.mjs';
 import{Move}from'./pose.mjs';
 import{Painter,LOOKS,camera,frame}from'./view.mjs';
@@ -9,13 +11,14 @@ import{add,dot,mul}from'./math.mjs';
 import{things}from'./things.mjs';
 import{MOVES,BASES}from'./moves/index.mjs';
 import{Plumb}from'./plumb.mjs';
+import{Hands}from'./hands.mjs';
 
 let studio=null;
 /** Loads the body once and keeps one painter for the whole page. */
 export function openStudio(url=new URL('./body.bin',import.meta.url)){
   return studio??=(async()=>{
     const r=await fetch(url);if(!r.ok) throw new Error('figure file missing');
-    const data=readBody(await r.arrayBuffer()),canvas=document.createElement('canvas'),s={data,painter:new Painter(canvas,data),canvas,shown:new Map()};
+    const data=readBody(await r.arrayBuffer()),canvas=document.createElement('canvas'),s={data,painter:new Painter(canvas,data),canvas,shown:new Map(),friends:new Set()};
     // The graphics can be taken away, by sleep or by a restart of their driver. The browser gives them back only to who asks, and empty.
     canvas.addEventListener('webglcontextlost',(e)=>e.preventDefault());
     canvas.addEventListener('webglcontextrestored',()=>{s.painter=new Painter(canvas,data);for(const again of s.shown.keys()) again();});
@@ -53,8 +56,8 @@ function hangAt(b,points){
 
 export async function showFigure(canvas,options={}){
   const studio=await openStudio(),{data,canvas:source}=studio,ctx=canvas.getContext('2d');
-  const o={move:null,pose:null,mirror:false,wrong:false,trace:false,glass:0,beads:false,focus:null,aim:null,loop:true,speed:1,az:null,el:null,zoom:1,pad:[.06,.07,.06,.09],floor:true,look:null,line:false,lineAt:null,lineFrom:0,drag:false,...options};
-  const body=new Body(data),plumb=new Plumb();let double=null,first=null,move=null,lens=null,scenery=null,time=0,playing=false,last=0,raf=0,alive=true,w=0,h=0,dirty=true,hang=null;
+  const o={move:null,pose:null,mirror:false,wrong:false,trace:false,glass:0,beads:false,focus:null,aim:null,loop:true,speed:1,az:null,el:null,zoom:1,pad:[.06,.07,.06,.09],floor:true,look:null,line:false,lineAt:null,lineFrom:0,friendly:null,...options};
+  const body=new Body(data),plumb=new Plumb();let double=null,first=null,move=null,lens=null,scenery=null,time=0,playing=false,last=0,raf=0,alive=true,w=0,h=0,dirty=true,hang=null,hands=null;
   const events={};
 
   function load(){
@@ -68,7 +71,7 @@ export async function showFigure(canvas,options={}){
     const v={az:0,el:6,fov:18,...(move.data.view??{})};if(o.mirror) v.az=-v.az;
     const reach=reachOf(move,scenery.points);
     lens=frame(reach,{az:v.az,el:v.el,fov:v.fov},w,h,o.pad);
-    lens.home=[v.az,v.el];move.apply(0);lens.bob=hangAt(body,reach);
+    lens.home=[v.az,v.el];if(hands) hands.turn.own=[o.az??v.az,o.el??v.el];move.apply(0);lens.bob=hangAt(body,reach);
     lens.pivot=[0,1,2].map((i)=>{let a=Infinity,b=-Infinity;for(const p of reach){a=Math.min(a,p[i]);b=Math.max(b,p[i]);}return(a+b)/2;});
     if(v.near){ // small movements: one part of the body fills the picture, within the margins
       const[part,span]=v.near,[l,t,r,b]=o.pad,far=span/2/Math.tan(v.fov*Math.PI/360)/Math.min(1,Math.min(1-t-b,(1-l-r)*w/h)/.84),c=camera({...lens,far},w,h),px=2*c.tan[1]*far;
@@ -77,24 +80,24 @@ export async function showFigure(canvas,options={}){
   }
   /** The camera now. Seen from another side, the body turns about its own middle and keeps its place in the picture. */
   function lensNow(){
-    const az=o.az??lens.home[0],el=o.el??lens.home[1];let at=o.aim??lens.at;
+    const t=hands?.turn,az=(o.az??lens.home[0])+(t?.az.x??0),el=(o.el??lens.home[1])+(t?.el.x??0);let at=o.aim??lens.at;
     if(!o.aim&&(az!==lens.home[0]||el!==lens.home[1])){const a=camera({...lens,az:lens.home[0],el:lens.home[1]},w,h),b=camera({...lens,az,el},w,h),d=lens.at.map((x,i)=>x-lens.pivot[i]);at=['x','y','z'].reduce((p,k)=>add(p,mul(b[k],dot(d,a[k]))),lens.pivot);}
     return camera({...lens,at,az,el,far:lens.far/o.zoom},w,h);
   }
   function size(){
-    const r=Math.min(2,devicePixelRatio||1),W=Math.round(canvas.clientWidth*r),H=Math.round(canvas.clientHeight*r);
+    const d=Math.min(2,devicePixelRatio||1),r=hands?.guard.level?Math.max(.75,d*.6):d,W=Math.round(canvas.clientWidth*r),H=Math.round(canvas.clientHeight*r);
     if(W===w&&H===h) return;
     w=W;h=H;if(w&&h){canvas.width=w;canvas.height=h;fit();}dirty=true;
   }
   function draw(){
     if(!alive||!w||!h||!move) return;
     const wrong=o.wrong&&Boolean(move.data.wrong),itself=wrong&&Boolean(move.data.view?.line); // beside a line of its own the figure makes the mistake itself; a jaw behind a jaw would not show
-    const state=move.apply(time,{wrong:itself}),look=o.look??LOOKS[dark()?'dark':'light'];
-    let ghost=null;
+    const state=move.apply(time,{wrong:itself,add:hands?.add??null}),look=o.look??LOOKS[dark()?'dark':'light'];
+    hands?.friend.fit(move,state);let ghost=null;
     if(wrong&&!itself){double??=new Move(new Body(data),move.data,{mirror:o.mirror,bases:BASES});double.apply(time,{wrong:true});ghost=double.body;}
     else if(o.trace){first??=new Move(new Body(data),move.data,{mirror:o.mirror,bases:BASES});first.apply(0);ghost=first.body;}
     const cam=lensNow(),set=scenery.at(move);
-    studio.painter.paint({body,ghost,trace:!wrong||itself,cam,look,solids:set.solids,shade:set.shade,focus:o.focus??(move.data.focus??[]).map((n)=>o.mirror?n.replace(/_(L|R)$/,(m,s)=>s==='L'?'_R':'_L'):n),glass:o.glass,beads:o.beads,spot:o.floor?[lens.at[0],lens.at[2],set.spot,set.floor]:null},w,h);
+    studio.painter.paint({body,ghost,trace:!wrong||itself,cam,look,solids:set.solids,shade:set.shade,focus:o.focus??(move.data.focus??[]).map((n)=>o.mirror?n.replace(/_(L|R)$/,(m,s)=>s==='L'?'_R':'_L'):n),glass:o.glass,beads:o.beads,dent:hands&&!hands.dent.still?hands.dent:null,spot:o.floor?[lens.at[0],lens.at[2],set.spot,set.floor]:null},w,h);
     ctx.clearRect(0,0,w,h);
     const view=move.data.view??{},before=view.line,hang=(p,size=1)=>{const[x,y]=cam.to(p),[,y1]=cam.to([p[0],p[1]+.1,p[2]]);plumb.draw(ctx,{x,floor:y,soft:!o.line,from:o.lineFrom*h/canvas.clientHeight,unit:(y-y1)/10*size,color:look.line,width:1.6*Math.min(2,devicePixelRatio||1)});}; // some movements follow a line that hangs in front of the body
     if(o.line&&!before) hang(o.lineAt??lens.bob);
@@ -107,64 +110,79 @@ export async function showFigure(canvas,options={}){
     dirty=false;
     return state;
   }
-  let step=-1;
+  let step=-1,running=false; // running: the picture before was only a moment ago
   function tick(now){
     raf=0;if(!alive) return;
-    const dt=Math.max(0,Math.min(.3,(now-last)/1000));last=now;size();
+    const gap=now-last,dt=Math.max(0,Math.min(.3,gap/1000));last=now;
+    if(hands){if(running) hands.guard.picture(gap,!hands.friend.still||hands.turn.away||Boolean(hands.grip));if(w&&hands.step(dt,now)) dirty=true;}
+    size();
     if(playing&&move.duration){
-      time+=dt*o.speed;
+      time+=dt*o.speed*(hands?.friend.pace??1);
       if(time>=move.duration){if(o.loop) time%=move.duration;else{time=move.duration;playing=false;events.end?.();}}
       dirty=true;
     }
     if((o.line||move.data.view?.line)&&!plumb.still){plumb.step(Math.min(.1,dt));dirty=true;}
     if(dirty){const s=draw();if(s&&s.step!==step){step=s.step;events.step?.(s);}}
-    if(playing||o.live||(o.line&&!plumb.still)) ask(false);
+    running=playing||o.live||(o.line&&!plumb.still)||hands?.moving;if(running) ask(false);else hands?.rest(now);
   }
   // Going on, the clock runs from picture to picture: started anew each time, it would lose whatever the page did in between.
-  const ask=(fresh=true)=>{if(!raf&&alive){if(fresh) last=performance.now();raf=requestAnimationFrame(tick);}};
+  const ask=(fresh=true)=>{if(!raf&&alive){if(fresh){last=performance.now();running=false;}raf=requestAnimationFrame(tick);}};
   const watch=new ResizeObserver(()=>{size();if(!playing) draw();});watch.observe(canvas);
   const theme=matchMedia('(prefers-color-scheme: dark)'),retint=()=>{dirty=true;ask();};theme.addEventListener('change',retint);studio.shown.set(retint,()=>[w,h]);
-  if(o.drag){
-    let from=null;canvas.style.touchAction='pan-y';canvas.style.cursor='grab';
-    canvas.addEventListener('pointerdown',(e)=>{from=[e.clientX,e.clientY,o.az??lens.home[0],o.el??lens.home[1]];canvas.setPointerCapture(e.pointerId);canvas.style.cursor='grabbing';});
-    canvas.addEventListener('pointermove',(e)=>{if(!from) return;o.az=from[2]-(e.clientX-from[0])*.5;o.el=Math.max(-4,Math.min(80,from[3]+(e.clientY-from[1])*.3));dirty=true;ask();});
-    for(const n of['pointerup','pointercancel']) canvas.addEventListener(n,()=>{from=null;canvas.style.cursor='grab';});
+  /** The skin under a point of the screen: a vertex, or null. */
+  function skin(clientX,clientY,reach=15){
+    const box=canvas.getBoundingClientRect(),c=lensNow(),X=(clientX-box.left)/box.width*w,Y=(clientY-box.top)/box.height*h,near=reach*w/box.width;
+    let best=null,score=Infinity;
+    for(let v=0;v<data.count;v+=2){
+      const k=data.region[v];if(!k) continue;
+      const p=body.vertex(v),[x,y]=c.to(p),d=Math.hypot(x-X,y-Y);if(d>near) continue;
+      const s=Math.hypot(p[0]-c.eye[0],p[1]-c.eye[1],p[2]-c.eye[2])*60+d; // the skin nearest to the eye wins
+      if(s<score){score=s;best=v;}
+    }
+    return best;
   }
-  size();load();draw();
-  return{
+  if(o.friendly) hands=new Hands(canvas,o.friendly,{body,move:()=>move,lens:lensNow,size:()=>[w,h],skin,wake:()=>ask(),swing:(v)=>{if(o.line) plumb.poke(v);}});
+  size();load();draw();if(hands?.moving) ask();
+  const figure={
     canvas,get move(){return move;},get time(){return time;},get duration(){return move.duration;},get playing(){return playing;},
     on(name,fn){events[name]=fn;return this;},
     play(){if(matchMedia('(prefers-reduced-motion: reduce)').matches&&!o.always) return;playing=true;if(!o.loop&&time>=move.duration) time=0;ask();},
     pause(){playing=false;},
     seek(t){time=Math.max(0,Math.min(move.duration,t));dirty=true;if(!playing) return draw();},
     set(next){
-      const reload='move'in next||'pose'in next||('mirror'in next&&next.mirror!==o.mirror);Object.assign(o,next);
-      if(reload) load();dirty=true;if(!playing) draw();
+      const before=lens?.home,reload='move'in next||'pose'in next||('mirror'in next&&next.mirror!==o.mirror);Object.assign(o,next);
+      if(reload) load();
+      if(hands){const t=hands.turn;
+        if(reload&&hands.home) t.reset(); // another movement begins on the side that shows it best
+        else if(reload&&t.away&&o.az===null&&before&&lens) t.az.x+=before[0]-lens.home[0]; // the other way round, but seen from where it was seen
+        if(!hands.home&&('az'in next||'el'in next)) t.reset();
+        if(reload||'az'in next) hands.was=null; // that was no hand
+        if(lens) t.own=[o.az??lens.home[0],o.el??lens.home[1]];
+      }
+      dirty=true;if(!playing) draw();
     },
     refresh(){dirty=true;if(!playing) draw();},
     /** Lets the plumb line swing. */
     poke(v=26){if(!o.line||matchMedia('(prefers-reduced-motion: reduce)').matches) return;plumb.poke(v);ask();},
     /** The part of the body under a point of the screen: a region name of the body file, or null. */
-    part(clientX,clientY){
-      const box=canvas.getBoundingClientRect(),c=lensNow(),X=(clientX-box.left)/box.width*w,Y=(clientY-box.top)/box.height*h,near=15*w/box.width;
-      let best=null,score=Infinity;
-      for(let v=0;v<data.count;v+=2){
-        const k=data.region[v];if(!k) continue;
-        const p=body.vertex(v),[x,y]=c.to(p),d=Math.hypot(x-X,y-Y);if(d>near) continue;
-        const s=Math.hypot(p[0]-c.eye[0],p[1]-c.eye[1],p[2]-c.eye[2])*60+d; // the skin nearest to the eye wins
-        if(s<score){score=s;best=v;}
-      }
-      return best===null?null:data.meta.regions[data.region[best]];
-    },
+    part(clientX,clientY){const v=skin(clientX,clientY);return v===null?null:data.meta.regions[data.region[v]];},
     /** World point -> CSS pixels on the canvas, for labels and dimension lines. */
     at(p){const c=lensNow(),[x,y]=c.to(p);return[x/w*canvas.clientWidth,y/h*canvas.clientHeight];},
     /** The graphics were taken away: what was drawn since then is empty. */
     get lost(){return studio.painter.gl.isContextLost();},
-    body,free(){
-      alive=false;cancelAnimationFrame(raf);watch.disconnect();theme.removeEventListener('change',retint);studio.shown.delete(retint);
+    /** How it is seen now, turned by hand or not. */
+    get view(){return[(o.az??lens.home[0])+(hands?.turn.az.x??0),(o.el??lens.home[1])+(hands?.turn.el.x??0)];},
+    /** Whether somebody is busy with it. */
+    get busy(){return hands?.busy??false;},
+    /** So many degrees round, for keys. */
+    turn(by){if(!hands) return;hands.turn.by(by,hands.calm.matches);dirty=true;ask();},
+    hands,body,free(){
+      alive=false;hands?.free();studio.friends.delete(figure);cancelAnimationFrame(raf);watch.disconnect();theme.removeEventListener('change',retint);studio.shown.delete(retint);
       // One large picture, such as a card, would leave a large canvas behind, and every small figure pays for it.
       const need=[1,1];for(const size of studio.shown.values()) size().forEach((x,i)=>{need[i]=Math.max(need[i],x);});
       if(source.width*source.height>2*need[0]*need[1]) [source.width,source.height]=need;
     },
   };
+  if(hands) studio.friends.add(figure);
+  return figure;
 }
