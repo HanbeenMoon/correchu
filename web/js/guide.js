@@ -1,5 +1,6 @@
 // What the figure does next to the person: the movement of an exercise, or where to stand for a measuring step.
 import { MOVES } from '../figure/moves/index.mjs';
+import { placeFigure } from '../figure/moves/place.mjs';
 
 /**
  * Standing and sitting moves face the viewer, so the figure behaves like a mirror: the person's right is on the right of the screen. The
@@ -11,6 +12,9 @@ export function exerciseGuide(id, side = null) {
   const facing = !m.hold && !m.things?.some((x) => (Array.isArray(x) ? x[0] : x) === 'mat');
   return { move: id, pose: null, az: null, el: null, mirror: facing ? side !== 'L' : side === 'L' };
 }
+
+/** A movement of the person's own that has no video to show: somebody who waits where it is done. */
+export const placeGuide = (place) => ({ move: placeFigure(place), pose: null, az: null, el: null, mirror: false });
 
 /** Seen from behind the person's right is on the right anyway. */
 const away = (move, side) => ({ move, pose: null, az: null, el: null, mirror: side === 'L' });

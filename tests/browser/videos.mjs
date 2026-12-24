@@ -11,9 +11,11 @@ addEventListener('message', (e) => { let m; try { m = JSON.parse(e.data); } catc
 
 /** From here on the page finds this player instead of the real one. error: a code the real one sends, 100 gone, 150 not allowed elsewhere. */
 export async function playVideos(page, { duration = 120, title = 'A video', error = null } = {}) {
+  page.playsVideos = true;
   page.onEvent('Fetch.requestPaused', ({ requestId, request }) => {
+    if (!request.url.startsWith('https:')) return; // the synthetic person of sim.mjs
     const answer = request.url.startsWith('https://www.youtube-nocookie.com/embed/') ? { requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'text/html' }], body: Buffer.from(PAGE({ duration, title, error })).toString('base64') } : null;
     void page.send(answer ? 'Fetch.fulfillRequest' : 'Fetch.failRequest', answer ?? { requestId, errorReason: 'BlockedByClient' }).catch(() => {});
   });
-  await page.send('Fetch.enable', { patterns: [{ urlPattern: 'https://*' }] });
+  page.caught = [...(page.caught ?? []), { urlPattern: 'https://*' }]; await page.send('Fetch.enable', { patterns: page.caught });
 }

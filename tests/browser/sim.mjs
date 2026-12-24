@@ -34,7 +34,7 @@ function scene(t) {
   go('bend', says(big, '숙이기') ? 75 : 0, 0.9);
   go('gap', ['벌리기 {0} / 3', '{0} / {1} 벌리기'].some((k) => k.includes('{1}') ? counts(big, k) : [1, 2, 3].some((n) => big === word(k, n))) ? habit.gap : 3, 0.3); go('deep', step === 'breath_deep' && big.startsWith(word('들이쉬기')) ? habit.deep : 0, 0.8);
   let squat = 0, yaw = 0, shift = 0;
-  if (/^(squat|box_squat|hip_hinge)$/.test(step) && /^\\d+ \\/ \\d+$/.test(big) && !paused) {
+  if (/^(squat|box_squat|hip_hinge|my_\\w+)$/.test(step) && /^\\d+ \\/ \\d+$/.test(big) && !paused) {
     squatT += dt; const u = squatT % 3.4;
     const d = u < 0.6 ? 0 : u < 1.6 ? (1 - Math.cos(Math.PI * (u - 0.6))) / 2 : u < 1.9 ? 1 : u < 2.9 ? (1 + Math.cos(Math.PI * (u - 1.9))) / 2 : 0;
     squat = 0.3 * d; if (u >= 1.9 && u < 2.9) { yaw = habit.risingYaw * Math.sin(Math.PI * (u - 1.9)); shift = 0.02 * Math.sin(Math.PI * (u - 1.9)); }
@@ -91,10 +91,10 @@ export async function simulatePhone(page, { side = 'right', lean = 6, tilt = nul
 const simFile = async (f) => (await readFile(new URL(f, here), 'utf8')).replaceAll("'../../shared/", "'/shared/");
 async function replaceFiles(page, texts) {
   page.onEvent('Fetch.requestPaused', ({ requestId, request }) => {
-    const body = texts[new URL(request.url).pathname];
+    const body = texts[new URL(request.url).pathname]; if (body === undefined && page.playsVideos && request.url.startsWith('https:')) return; // videos.mjs answers that one
     void (body === undefined ? page.send('Fetch.continueRequest', { requestId }) : page.send('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'text/javascript' }], body: Buffer.from(body).toString('base64') })).catch(() => {});
   });
-  await page.send('Fetch.enable', { patterns: Object.keys(texts).map((p) => ({ urlPattern: `*${p}*` })) });
+  page.caught = [...(page.caught ?? []), ...Object.keys(texts).map((p) => ({ urlPattern: `*${p}*` }))]; await page.send('Fetch.enable', { patterns: page.caught }); // a second list would take the place of the first
 }
 
 /** Runs the page's clock \`speed\` times faster, camera frames included. */

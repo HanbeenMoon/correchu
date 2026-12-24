@@ -1,12 +1,24 @@
 // Runs one exercise: explain, get into place, take the person's own start position, coach, stop it when words do not help, count, rest.
 import { RULES, STOP_RULES, createCoach, createRepCounter, liveExtras, personalBands, usualKey, usualOf } from '../../shared/coach-rules.mjs';
+import { TEACH_TEXT, createCounter, createTeacher, isLearned, wholeBody } from '../../shared/count.mjs';
 import { median, quantile } from '../../shared/geometry.mjs';
-import { t } from '../../shared/i18n.mjs';
+import { countWord } from '../../shared/heel.mjs';
+import { getLang, t } from '../../shared/i18n.mjs';
 import { sideTilt } from '../../shared/sensor.mjs';
 import { serverTime } from './api.js';
 import { DIR_TEXT, bodySeries, faceSeries, gateHint, keptFace, quiet, sayWhole, waitReady } from './capture.js';
-import { exerciseGuide } from './guide.js';
+import { exerciseGuide, placeGuide } from './guide.js';
 import { round } from './lib.js';
+
+/** The name a person gave stays as it is in every language. */
+export const nameOf = (ex) => (ex.own ? ex.name : t(ex.name));
+/** Whether the camera counts a movement of the person's own. */
+export const cameraCounts = (ex) => Boolean(ex.own) && ex.does === 'count' && isLearned(ex.learned);
+/** What stands beside the words: the video of a movement of one's own, else a figure. Returns the video. env.film(ex) says how to get at it. */
+function picture(ex, side, { stage, film }, { alone = false } = {}) {
+  if (ex.own && ex.source) return stage.film(film(ex)) ?? null;
+  void stage.guide(ex.own ? placeGuide(ex.place) : exerciseGuide(ex.id, side), { alone }); return null;
+}
 
 const SIDE_NAME = { R: '오른쪽', L: '왼쪽' };
 /**
@@ -40,17 +52,19 @@ function handsUp(tracker, control) {
 /** Time to get into place after the words, when nobody raises a hand or presses anything: getting down on the mat takes longer. */
 const SETTLE = Object.freeze({ stand: 7000, sit: 10000, mat: 16000 });
 
+/** A question about the video, or a link that has to be opened first, is given this long. */
+const ASKED = 30000;
 /** The movement on its own, large, while its name and one sentence are said. It goes on by itself, so nobody has to walk back to the computer. */
 export async function introduce(ex, sets, env) {
   const { stage, audio, control, tracker } = env; stage.now({ step: ex.id, side: '', live: false });
   const off = tracker ? handsUp(tracker, control) : () => {}, total = SETTLE[ex.place] ?? SETTLE.stand;
-  void stage.guide(exerciseGuide(ex.id, ex.sides === 'each' ? env.firstSide : null), { alone: true });
-  stage.view(ex.view ?? 'front'); stage.title(''); stage.big(t(ex.name)); stage.sub(doseText(ex, sets)); stage.timer(null); stage.meters([]); stage.draw({});
-  stage.hint(tracker ? t`두 손을 들면 바로 시작` : ''); stage.awaitNext(t`시작`);
-  let spoken = false; const words = sayWhole(`${t(ex.name)}. ${t(ex.say)}`, env); void words.done.then(() => { spoken = true; });
+  const film = picture(ex, ex.sides === 'each' ? env.firstSide : null, env, { alone: true }), asks = () => ['ask', 'card'].includes(film?.state); film?.play();
+  stage.view(ex.view ?? 'front'); stage.title(''); stage.big(nameOf(ex)); stage.sub(doseText(ex, sets)); stage.timer(null); stage.meters([]); stage.draw({});
+  stage.hint(tracker ? t`두 손을 들면 바로 시작` : ''); stage.awaitNext(t`시작`); stage.offer(ex.own && ex.does === 'count' && !isLearned(ex.learned) && env.camera ? t`카메라로 세기` : null);
+  let spoken = false; const words = sayWhole(ex.own ? ex.name : `${t(ex.name)}. ${t(ex.say)}`, env); void words.done.then(() => { spoken = true; });
   await tracker?.setTask({ kind: 'body', view: ex.view === 'back' ? 'back' : 'front', need: 'upper', turning: true }); // to see the raised hands
   let from = null;
-  try { await control.until((ms) => { if (!spoken && ms < 20000) return false; from ??= ms; return ms - from >= total; }, { accept: ['next'], onTick: (ms) => { if (from !== null) stage.timer(Math.max(0, total - (ms - from)) / 1000, total / 1000); } }); } finally { off(); words.stop(); stage.timer(null); stage.awaitNext(null); stage.hint(''); stage.sub(''); audio.hush(); }
+  try { const how = await control.until((ms) => { if ((!spoken && ms < 20000) || (asks() && ms < ASKED)) { from = null; return false; } from ??= ms; return ms - from >= total; }, { accept: ['next', 'teach'], onTick: (ms) => { if (from === null) stage.timer(null); else stage.timer(Math.max(0, total - (ms - from)) / 1000, total / 1000); } }); if (how.type === 'teach') env.teach = true; } finally { off(); words.stop(); stage.timer(null); stage.awaitNext(null); stage.offer(null); stage.hint(''); stage.sub(''); audio.hush(); }
 }
 /** "6번 3세트", "30초 2세트, 한쪽씩" */
 export function doseText(ex, sets) {
@@ -62,7 +76,7 @@ export function doseText(ex, sets) {
 export async function runExercise(ex, { sets, sensitivity = 1, speakShare = 1, stopRule = 'repeat', firstSide = 'R', usual = {} }, env) {
   const { stage, audio, control, tracker, session, phone } = env;
   const started = serverTime(), t0 = control.time(), sides = ex.sides !== 'each' ? [null] : firstSide === 'L' ? ['L', 'R'] : ['R', 'L'];
-  const entry = { exerciseId: ex.id, side: ex.sides === 'each' ? 'both' : ex.sides, startedAt: started, durationMs: 0, sets: 0, reps: 0, tracked: ['live', 'reps', 'turn', 'jaw'].includes(ex.mode), inBandPct: null, cues: [], holds: [], cut: 0, rules: [], sensitivity, pain: null, stopped: false, reason: '' };
+  const entry = { exerciseId: ex.id, ...(ex.own ? { name: ex.name } : {}), side: ex.sides === 'each' ? 'both' : ex.sides, startedAt: started, durationMs: 0, sets: 0, reps: 0, tracked: ['live', 'reps', 'turn', 'jaw'].includes(ex.mode), inBandPct: null, cues: [], holds: [], cut: 0, rules: [], sensitivity, pain: null, stopped: false, reason: '' };
   const usesCamera = entry.tracked, blocks = [], limit = STOP_RULES[stopRule] ?? STOP_RULES.repeat, options = { sensitivity, speakShare, ...limit.options };
   let coach = null, unseen = 0, watching = false, pulse = null; const strayed = {}, watched = new Set(), angles = { R: [], L: [] }; // today's bouts, per rule and leg; the legs whose first set is over; how far each turn went
 
@@ -270,7 +284,70 @@ export async function runExercise(ex, { sets, sensitivity = 1, speakShare = 1, s
     },
   };
 
+  // ---- a movement of the person's own ----
+  let film = null, cam = null, blind = false, known = ex.own && isLearned(ex.learned) ? ex.learned : null;
+  /** The clock starts with the video. Without one it starts all the same, and says so. */
+  async function rolling() {
+    if (!film) return; film.restart(); if (['ask', 'card'].includes(film.state)) return;
+    const runs = () => film.state === 'playing'; if (!runs()) stage.hint(t`영상을 불러오고 있어요`); stage.awaitNext(t`바로 하기`);
+    let how; try { how = await control.until(() => runs() || film.state === 'trouble', { timeout: 15000, accept: ['next'] }); } finally { stage.awaitNext(null); }
+    if (runs() || how.type === 'next') stage.hint(''); else { if (film.state !== 'trouble') stage.hint(t`영상 없이 할게요`, 'warn'); void audio.say(t`이번 세트는 시간만 잴게요`, { interrupt: true }); }
+  }
+  /** Three times in front of the camera. Returns { counter } when it can count from here on, else { found }: how many were seen all the same. */
+  async function teach() {
+    film?.show(false); if (!film) void stage.guide(null); stage.draw({}); stage.timer(null); let found = 0;
+    try {
+      for (let turn = 0; turn < 2; turn++) {
+        const upright = ex.place === 'stand', place = upright ? t(TEACH_TEXT.unseen) : t`온몸이 보이게 해 주세요`; stage.big('0 / 3'); if (!turn) { stage.hint(place); void audio.say(t`머리부터 발까지 보이게요. 세 번 해요.`, { interrupt: true }); }
+        let since = null; await control.until((ms) => { const x = cam.recent(300).at(-1), there = x && wholeBody(x.lm); since = there ? since ?? ms : null; return (there && ms - since > 1200) || (ms > 15000 && Boolean(x?.lm)); }, { timeout: 40000 }); // on the mat a hand or a foot may stay hidden
+        const teacher = createTeacher(); let now = teacher.now, seenAt = control.time(), told = 0; stage.hint(t`세 번 천천히 해 주세요`);
+        const off = cam.onFrame((x) => { if (control.paused || now.state !== 'show') return; now = teacher.push(x); if (x.lm) seenAt = control.time(); if (now.found > told) { told = now.found; stage.big(`${told} / 3`); audio.tick(); } });
+        try { await control.until((ms) => now.state !== 'show' || control.time() - seenAt > 8000 || (ms > 45000 && !told), { timeout: 120000 }); } finally { off(); }
+        if (now.state === 'done') { stage.big('3 / 3'); audio.done(); known = now.learned; void env.learn?.(ex, known); return { counter: teacher.counter(), found: 3 }; }
+        found = now.found; const missing = t(TEACH_TEXT[control.time() - seenAt > 3000 ? 'unseen' : now.why] ?? TEACH_TEXT.small); stage.hint(missing, 'warn'); audio.fix(); void audio.say(missing, { interrupt: true }); await control.sleep(4000, { accept: ['next'] });
+      }
+      return { found };
+    } finally { if (film) { film.show(true); film.restart(); } else void picture(ex, null, env); }
+  }
+  /** A camera that does not open is no reason not to do the movement. */
+  async function eyes() {
+    if (cam) return true; stage.big(''); stage.hint(t`카메라를 켜는 중`);
+    cam = await control.race(env.camera?.() ?? null).catch((e) => { if (e?.type) throw e; return null; }); stage.hint('');
+    if (cam) await cam.setTask({ kind: 'body', view: 'front', need: 'upper', average: false }); // any way they stand, sit or lie is fine here
+    blind = !cam; return Boolean(cam); // asked once for all sets
+  }
+  async function counting(side, dose) {
+    const reps = dose?.reps ?? ex.reps, base = entry.reps; let n = 0, full = null, ended = false, counter = null, hinted = 0, last = 0; const show = () => { stage.lift(0); stage.big(`${n} / ${reps}`); };
+    const add = (k, aloud = false) => {
+      n = Math.max(0, Math.min(500, n + k)); entry.reps = base + n; full = n >= reps ? full ?? control.time() : null; show(); if (k < 0) return;
+      if (n === reps - 1 && n > 0) void audio.say(t`마지막 한 번`, { interrupt: true }); else if (aloud && audio.speaks && n <= 25) void audio.say(getLang() === 'ko' ? countWord(n) : String(n), { interrupt: true }); else audio.tick();
+    };
+    if (env.teach || (known && !blind)) {
+      const again = env.teach; env.teach = false;
+      if (await eyes()) { if (again || !known) { const got = await teach(); counter = got.counter ?? null; n = Math.min(got.found, 500); entry.reps = base + n; } else counter = createCounter(known); } else stage.hint(t`카메라가 안 켜져요. 직접 셀게요`, 'warn');
+    }
+    const hand = !counter; stage.tally(true, { hand }); stage.teach(env.camera ? (known ? t`다시 가르치기` : t`카메라로 세기`) : null); if (n >= reps) full = control.time(); show(); if (hand) { stage.hint(t`하나 할 때마다 눌러 주세요`); stage.awaitNext(t`하나`); } else { entry.tracked = true; stage.hint(''); }
+    const say = (text, ms = 5000, tone = '') => { hinted = control.time() + ms; stage.hint(text, tone); }, began = control.time(); let lost = false, small = 0;
+    const offKeys = control.on((type) => { if (control.paused) return; if (type === 'more' || (type === 'next' && hand && full === null)) add(1); else if (type === 'less') add(-1); else if (type === 'enough') ended = true; });
+    const offCam = counter ? cam.onFrame((x) => {
+      if (control.paused || ended) return; const s = counter.push(x);
+      if (!s.seen) { if (!lost) { lost = true; stage.lift(0); say(t`몸이 잘 안 보여요`, Infinity, 'warn'); } return; } if (lost) { lost = false; hinted = 0; stage.hint(''); }
+      stage.lift(s.p); if (s.small && ++small >= 2) { small = 0; say(t`작은 움직임은 세지 않아요. 편한 만큼만 해요`); }
+      if (!s.counted) return; small = 0; last = control.time(); add(1, true); const pace = counter.pace(); if (pace && control.time() > hinted + 6000) say(pace === 'fast' ? t`보여 준 것보다 빨라요` : t`처음보다 작아졌어요`);
+    }) : () => {};
+    try {
+      await control.until(() => ended || (full !== null && control.time() - full > 900), { onTick: () => { const at = control.time(); if (hand) return; if (hinted && at > hinted) { hinted = 0; stage.hint(''); } if (!hinted && !last && at - began > 20000) { last = at; say(t`안 세어지면 더하기를 눌러 주세요`, 8000); } } });
+    } finally { offKeys(); offCam(); stage.tally(false); stage.teach(null); stage.lift(0); stage.awaitNext(null); }
+    return { reps: n };
+  }
+  MODES.own = async (side, dose) => {
+    if (side && side !== sides[0]) await control.sleep(6000, { accept: ['next'] }); // turning over takes a moment
+    if (ex.does === 'count') { film?.restart(); audio.start(); return counting(side, dose); }
+    await rolling(); audio.start(); big(side ? t(SIDE_NAME[side]) : ''); return { sec: await counted(dose?.sec ?? ex.holdSec) };
+  };
+
   const wrapUp = () => {
+    film?.pause(); if (ex.own) { stage.tally(false); stage.teach(null); }
     offLog(); offNext(); logging = false;
     entry.durationMs = Math.round(control.time() - t0);
     const seen = blocks.filter((b) => b.inBandPct !== null);
@@ -282,18 +359,18 @@ export async function runExercise(ex, { sets, sensitivity = 1, speakShare = 1, s
     stage.timer(null); stage.meters([]); stage.draw({}); stage.follow(null); stage.cue(null); stage.awaitNext(null); stage.rest(false); stage.overlay.lock(false);
   };
 
-  const face = (side) => void stage.guide(exerciseGuide(ex.id, side), { alone: !usesCamera });
-  await tracker.setTask(usesCamera ? (ex.view === 'face' ? { kind: 'face', average: false } : { kind: 'body', view: ex.view, need: ex.need, average: env.average !== false, head: ex.turn === 'neck', turning: ex.mode === 'turn' || Boolean(ex.overhead) }) : null);
+  const face = (side) => { film = picture(ex, side, env, { alone: !usesCamera }); };
+  await tracker?.setTask(usesCamera ? (ex.view === 'face' ? { kind: 'face', average: false } : { kind: 'body', view: ex.view, need: ex.need, average: env.average !== false, head: ex.turn === 'neck', turning: ex.mode === 'turn' || Boolean(ex.overhead) }) : null);
   stage.view(ex.view ?? 'front'); stage.sub('');
   try {
     for (let s = 1; s <= sets; s++) {
       let dose = null; // both legs do the same: the second one no more than the first really did
       for (const side of sides) {
         stage.big(''); stage.timer(null); stage.hint(''); stage.rest(false); stage.overlay.lock(false); face(side); stage.now({ step: ex.id, side, live: true });
-        stage.title(side ? `${t(ex.name)}, ${t(SIDE_NAME[side])}` : t(ex.name)); if (side) void audio.say(t(SIDE_NAME[side]), { interrupt: true });
+        stage.title(side ? `${nameOf(ex)}, ${t(SIDE_NAME[side])}` : nameOf(ex)); if (side) void audio.say(t(SIDE_NAME[side]), { interrupt: true });
         Object.assign(hold, { on: false, ms: 0, count: 0, cut: '' }); Object.assign(tag, { set: s, side: side ?? '', phase: 'hold' }); logging = true;
         const did = await MODES[ex.mode](side, dose), other = sides[sides.indexOf(side) + 1];
-        logging = false; audio.done(); finishCoach(); stage.cue(null); stage.now({ live: false });
+        logging = false; audio.done(); film?.pause(); finishCoach(); stage.cue(null); stage.now({ live: false });
         if (hold.cut && other && did) dose = { sec: Math.round(did.sec ?? 0), reps: did.reps ?? 0 };
         const leave = dose !== null && other && dose.sec < LEAST.sec && dose.reps < LEAST.reps, next = leave ? undefined : other, lastBlock = s === sets && !next;
         if (hold.cut) {

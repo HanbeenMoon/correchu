@@ -46,9 +46,28 @@
 .st-progress li[data-state=done]{background:var(--ink)}
 .st-progress li[data-state=now]{background:var(--ink-2)}
 .st-progress span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.stage.paused:not([data-mode=guide]) .st-you,.stage.paused:not([data-mode=you]) .st-guide{opacity:.3}
+.stage.paused:is([data-mode=you],[data-mode=both]) .st-you,.stage.paused:is([data-mode=guide],[data-mode=both]) .st-guide{opacity:.3}
 .stage[data-rest] .st-you{opacity:.22}
 .stage[data-rest] .st-word{color:var(--ink-2)}
+
+/* ---- a movement of one's own: its video stands where the figure stands, and nothing lies over it ---- */
+.st-film{position:absolute;left:38%;right:56px;top:92px;bottom:92px;display:grid;place-items:center}
+.st-film .pl{width:100%;max-height:100%;aspect-ratio:16/9}
+.st-film .pl[data-shape=tall]{width:auto;height:100%;max-width:100%;aspect-ratio:9/16}
+.st-film .pl[data-card]{width:min(560px,100%);aspect-ratio:auto;overflow:auto;background:var(--paper)}
+.stage[data-mode=film] .st-you,.stage[data-mode=film][data-rest] .st-you{opacity:0}
+.stage[data-mode=film] .st-words{width:calc(38% - 92px)}
+.stage[data-mode=film] .st-far{width:100%}
+.stage[data-mode=film] .st-hint{font-size:clamp(22px,2.1vw,34px)}
+.stage[data-mode=film] .st-word{font-size:clamp(44px,6.4vh,64px)}
+.stage[data-mode=film][data-next] .st-word{width:auto;max-width:100%;line-height:1.12;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+.stage[data-mode=film] .btn.big{padding:0 34px}
+.st-tally{display:flex;gap:8px;margin-top:20px}
+.st-tally:not([hidden])~.btn.main{min-width:clamp(190px,30vh,268px)}
+.st-tally .btn{min-height:52px;padding:0 22px;font-size:18px}
+.st-tally .st-round{width:52px;padding:0}
+.st-offer,.st-teach{min-height:52px;margin-top:12px;padding:0 26px;font-size:18px}
+.stage.paused :is(.st-offer,.st-tally),.stage:not(.paused) .st-teach{display:none}
 
 /* ---- questions before and after: the body is the question ---- */
 .question{position:relative;height:100dvh;overflow:hidden}
