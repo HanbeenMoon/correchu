@@ -14,6 +14,7 @@ import { RED_FLAGS, addDays } from '../../shared/plan.mjs';
 import { PROTOCOLS } from '../../shared/protocols.mjs';
 import { launch } from './cdp.mjs';
 import { simulate } from './sim.mjs';
+import { playVideos } from './videos.mjs';
 
 const shots = process.env.APP_SHOTS ?? null, HEADERS = { 'X-App': '1', 'Content-Type': 'application/json' };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -562,6 +563,9 @@ const SCENARIOS = {
     app.clean(/odml|Content Security Policy|ERR_BLOCKED_BY_CSP|play\.googleapis|INFO: Created/);
   }),
 };
+/** Scenarios of one part each, in files of their own: they get the same tools. */
+const tools = { KNOWN, SHORT_DAY, SHELL, SOUNDS, CAMERA, Skip, assert, wait, today, addDays, scene, press, key, names, words, title, asks, slide, body, look, sees, hurry, point, visit, result, seed, everySize, nothing, dark, answerNothing, plan, working, person, playVideos };
+for (const part of ['own', 'calendar', 'follow', 'setup']) Object.assign(SCENARIOS, (await import(`./${part}.scenes.mjs`)).default(tools));
 const drawn = new Set(), seenNew = (step) => !drawn.has(step) && Boolean(drawn.add(step));
 
 const wanted = process.argv.slice(2), unknown = wanted.filter((n) => !SCENARIOS[n]); if (unknown.length) { console.log(`no scenario ${unknown.join(', ')}; there are: ${Object.keys(SCENARIOS).join(' ')}`); process.exit(2); }

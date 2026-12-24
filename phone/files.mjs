@@ -6,7 +6,7 @@ export const files = [
   'phone/camera.mjs', 'phone/connection.mjs', 'phone/sensor.mjs', 'phone/scanner.mjs',
   'phone/storage.mjs', 'phone/sw.js', 'phone/files.mjs', 'phone/manifest.webmanifest', 'phone/manifest-android.webmanifest',
   'phone/icon.svg', 'phone/icon-180.png', 'phone/icon-192.png', 'phone/icon-512.png',
-  'shared/brand.mjs', 'shared/en.mjs', 'shared/en/app.mjs', 'shared/en/exercises.mjs', 'shared/en/measure.mjs', 'shared/en/server.mjs', 'shared/i18n.mjs', 'shared/landmarks.mjs',
+  'shared/brand.mjs', 'shared/en.mjs', 'shared/en/app.mjs', 'shared/en/count.mjs', 'shared/en/exercises.mjs', 'shared/en/measure.mjs', 'shared/en/own.mjs', 'shared/en/phone.mjs', 'shared/en/plan.mjs', 'shared/en/server.mjs', 'shared/en/setup.mjs', 'shared/i18n.mjs', 'shared/landmarks.mjs',
   'shared/timesync.mjs', 'shared/sensor.mjs', 'web/css/tokens.css', 'web/js/lib.js', 'web/js/icons.js',
   'web/figure/index.mjs', 'web/figure/body.mjs', 'web/figure/body.bin', 'web/figure/math.mjs', 'web/figure/plumb.mjs',
   'web/figure/pose.mjs', 'web/figure/shapes.mjs', 'web/figure/things.mjs', 'web/figure/view.mjs',
