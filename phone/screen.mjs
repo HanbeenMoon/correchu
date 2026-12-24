@@ -30,7 +30,7 @@ export const row = ({ before = null, name, sub = '', after = null, ...more }, on
 export function sheet({ title, text = '', body = null, rows = [], buttons = [] }) {
   return new Promise((resolve) => {
     const node = el('dialog.sheet-up', { 'aria-label': title }), done = (value) => { if (!node.isConnected) return; node.close(); node.remove(); resolve(value); };
-    node.append(el('h2', { text: title }), ...[text && el('p', { text }), typeof body === 'function' ? body(done) : body].filter(Boolean),
+    node.append(el('h2', { text: title, tabindex: -1, autofocus: true }), ...[text && el('p', { text }), typeof body === 'function' ? body(done) : body].filter(Boolean),
       ...rows.filter(Boolean).map(({ value, ...more }) => row(more, () => done(value))), el('div.sheet-buttons', {}, buttons.filter(Boolean).map(([label, value, kind]) => button(label, () => done(value), kind)), button(t`닫기`, () => done(null), 'bare')));
     node.addEventListener('cancel', (e) => { e.preventDefault(); done(null); }); node.addEventListener('click', (e) => { if (e.target === node) done(null); });
     document.body.append(node); node.showModal();

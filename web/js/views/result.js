@@ -14,7 +14,7 @@ import { dayLabel, el, josa } from '../lib.js';
 import { ownBody } from '../ownbody.js';
 import { failed, moveThumb, showFigureWhenSized } from '../parts.js';
 import { adviceFor, flagAdvice } from '../scores.js';
-import { nextText } from './plan.js';
+import { colourOf, mark, nextText } from './plan.js';
 
 /** What a part's distance from the plumb line is made of, from the feet up. */
 const PARTS = {
@@ -128,7 +128,7 @@ export function mount(root, ctx) {
     const generic = !now && !list.length && !flags.length; // a photo, or one leg against the other: nothing to stand up from it
     view.dataset.kind = flags.length ? 'flags' : now || generic ? 'figure' : 'plain';
 
-    view.toggleAttribute('data-short', !list.length || flags.length > 0); paintStrip(flags.length ? [] : list); paintWords({ doc, sessions, flags, list, felt, today, change, two, now, marked, generic });
+    view.toggleAttribute('data-short', !list.length || flags.length > 0); paintStrip(flags.length ? [] : list, ctx.book.now.routines.find((r) => r.id === doc.plan?.routine), doc.date); paintWords({ doc, sessions, flags, list, felt, today, change, two, now, marked, generic });
     canvas.hidden = !now && !generic; if (canvas.hidden) return;
     const pad = [.1, .17, .1, .055]; // even left and right: the camera turns about the middle of the canvas
     if (generic) { still = await showFigureWhenSized(canvas, { ...(legs(doc) ? { move: 'one_leg' } : { pose: { from: 'stand' }, az: 180 }), focus: [], pad, line: true, lineFrom: 56 }); if (!alive) still?.free(); return; }
@@ -224,9 +224,9 @@ export function mount(root, ctx) {
     area.focus();
   }
 
-  function paintStrip(list) {
+  function paintStrip(list, routine = null, date = '') {
     strip.hidden = !list.length; if (!list.length) return;
-    strip.replaceChildren(...[list.some((x) => x.pct !== null) ? el('p.result-key', { text: t`원은 자세를 지킨 시간` }) : null, el('div.result-moves', { role: 'group', 'aria-label': t`오늘 한 동작` }, list.map(({ id: move, name, quiet, skipped, pct }) => {
+    strip.replaceChildren(...[routine || list.some((x) => x.pct !== null) ? el('p.result-key', {}, routine && el('a', { href: `#/plan?day=${date}` }, mark('done', colourOf(ctx.book.now, routine.id)), routine.name), list.some((x) => x.pct !== null) && el('span', { text: t`원은 자세를 지킨 시간` })) : null, el('div.result-moves', { role: 'group', 'aria-label': t`오늘 한 동작` }, list.map(({ id: move, name, quiet, skipped, pct }) => {
       const e = EXERCISE[move], label = skipped ? t`${name}, 건너뛰었어요` : quiet ? t`${name}, 중간에 멈췄어요` : pct === null ? name : t`${name}, 자세를 지킨 시간 ${pct}%`;
       const a = el('a.result-move', { href: e ? `#/moves/${move}` : null, title: label, 'aria-label': label, 'data-quiet': quiet }), pic = moveThumb(e ?? { own: true }, { host: a }); thumbs.push(pic);
       a.append(el('div.pic', {}, pic.node, quiet || pct === null ? null : ring(pct)), el('span', { text: name })); return a;
