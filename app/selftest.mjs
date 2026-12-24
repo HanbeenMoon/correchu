@@ -17,6 +17,9 @@ export async function selfTest({ window, extended, answer }) {
   assert.equal(await run("Boolean(document.querySelector('main'))"), true);
   assert.equal(await run('typeof window.shell.version'), 'string');
   assert.equal(await run("typeof require"), 'undefined');
+  assert.equal(await run("navigator.permissions.query({ name: 'clipboard-write' }).then(answer => answer.state)"), 'granted', 'a card can be copied');
+  assert.equal(await run("window.shell.saveCard(new Uint8Array(64)).then(() => 'taken', error => /not a picture/.test(error.message))"), true);
+  assert.equal(await run('typeof window.shell.shareCard'), process.platform === 'darwin' ? 'function' : 'undefined');
   assert.ok(await run(`(async () => {
     const src = '/vendor/mediapipe/wasm/vision_wasm_internal.wasm';
     const res = await fetch(src);

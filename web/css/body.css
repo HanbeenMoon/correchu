@@ -39,6 +39,7 @@
 
 .body-act{position:absolute;left:var(--read);bottom:70px}
 .body-act p{margin-bottom:12px;font-weight:550}
+.body-also{display:flex}
 .body-links{position:absolute;left:var(--read);bottom:26px;display:flex;gap:22px}
 .body-links :is(a,button){padding:4px 0;border:0;background:none;color:var(--ink-2);font-size:14.5px;font-weight:550;text-decoration:none;white-space:nowrap;transition:color .16s var(--ease)}
 .body-links :is(a,button):hover{color:var(--ink)}

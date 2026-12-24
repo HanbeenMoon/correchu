@@ -174,7 +174,7 @@ export function mount(root, ctx) {
     card.hidden = !theDay().length; const quick = '#/run?only=measure', full = `${quick}&kind=weekly`, first = due && days.length > 0;
     const now = t`지금 재기, ${minutes('look')}분`, whole = t`자세히 재기, ${minutes('weekly')}분`;
     act.replaceChildren(...[first ? el('p', { text: t`이번 주에 한 번 자세히 재 볼까요?` }) : null,
-      el('div.row', {}, el('a.btn.main.big', { href: first ? full : quick }, first ? whole : now), el('a.btn.bare', { href: first ? quick : full }, first ? now : whole), card)].filter(Boolean));
+      el('div.row', {}, el('a.btn.main.big', { href: first ? full : quick }, first ? whole : now), el('div.body-also', {}, el('a.btn.bare', { href: first ? quick : full }, first ? now : whole), card))].filter(Boolean));
   }
   function paintFoot() {
     const grows = days.length && (extra ? EXTRA[extra].grows : view !== 'side');

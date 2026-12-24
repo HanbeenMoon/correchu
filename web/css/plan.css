@@ -107,6 +107,8 @@ a.cal-name:hover{text-decoration:underline;text-underline-offset:4px;text-decora
 @media (max-width:1240px){
   .cal{grid-template-columns:minmax(0,1fr) 372px}
   .cal-main{padding-left:24px}
+  .cal-head:lang(en){gap:8px}.cal-head:lang(en) h1{font-size:36px}.cal-week:lang(en){font-size:15px}
+  .cal-head .card-open>span{position:absolute;clip-path:inset(50%)}
   .cal-side{padding-right:28px}
   .cal-chip{gap:5px;padding-left:9px;font-size:12.5px;letter-spacing:-.01em}
 }

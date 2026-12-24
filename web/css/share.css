@@ -10,6 +10,8 @@
 .card-frame::before{content:"";grid-area:1/1;height:var(--tall);aspect-ratio:4/5;background:var(--card-ground)}
 .card-frame[data-size=story]::before{aspect-ratio:9/16}
 .card-frame[data-drawn]::before,.card-frame[data-broken]::before{visibility:hidden}
+.card-frame>p{grid-area:1/1;color:var(--ink-2)}
+.card-frame[data-broken] canvas{display:none}
 .card-frame canvas{grid-area:1/1;height:var(--tall);aspect-ratio:4/5;opacity:0;transition:opacity .3s var(--ease)}
 .card-frame[data-size=story] canvas{aspect-ratio:9/16}
 .card-frame[data-drawn] canvas{opacity:1}

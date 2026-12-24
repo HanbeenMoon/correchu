@@ -13,12 +13,13 @@ function picture(bytes) {
 export function createCards({ window, dialog, ShareMenu, folder = tmpdir() }) {
   let kept = null, menu = null; // the menu is held, or it could be collected while it is open
   // Whoever receives the picture may still read it when the menu has closed, so it stays until the next one or the end of the app.
-  async function close() {
-    const old = kept; kept = menu = null;
+  async function keep(fresh) {
+    const old = kept;
+    kept = fresh;
     if (old) await rm(old, { recursive: true, force: true });
   }
   return {
-    close,
+    close: () => keep(null),
     async save(bytes) {
       picture(bytes);
       const { canceled, filePath } = await dialog.showSaveDialog(window, { defaultPath: NAME, filters: [{ name: 'PNG', extensions: ['png'] }] });
@@ -29,9 +30,8 @@ export function createCards({ window, dialog, ShareMenu, folder = tmpdir() }) {
     async share(bytes) {
       picture(bytes);
       const fresh = await mkdtemp(join(folder, 'correchu-card-')), file = join(fresh, NAME);
-      await close();
-      kept = fresh;
       await writeFile(file, bytes, { mode: 0o600 });
+      await keep(fresh);
       menu = new ShareMenu({ filePaths: [file] });
       menu.popup({ browserWindow: window });
       return true;

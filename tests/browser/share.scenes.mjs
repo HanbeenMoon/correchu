@@ -68,8 +68,11 @@ export default ({ FITS, KNOWN, assert, wait, today, addDays, scene, press, key, 
         }
         await p.close();
       }
+      // the longest month of the calendar's title, with the button that leads back to today
+      const y = Number(today().slice(0, 4)) - (today().slice(5) < '09-10' ? 1 : 0), old = `${y}-09-08`; await seed(app, { days: [Math.round((Date.parse(today()) - Date.parse(old)) / 86400000)] }); const q = await app.page({ sim: false });
+      for (const [w, h] of [[1280, 820], [1241, 800], [1040, 700]]) { await q.size(w, h); await q.open(`#/plan?day=${old}`); await q.waitFor(`document.querySelector('.card-open:not([hidden])') && !document.querySelector('.cal-now').hidden`); await wait(700); await app.shot(q, `share-september-${w}`); assert.ok(await q.eval(`(() => { const all = [...document.querySelector('.cal-head').children].map((x) => x.getBoundingClientRect()), b = document.querySelector('.cal-main').getBoundingClientRect(); return all.every((x, i) => (!i || x.left >= all[i - 1].right) && x.right <= b.right); })()`), `the head of the calendar at ${w}`); }
       const p = await app.page({ sim: false, script: `for (const C of [HTMLCanvasElement, globalThis.OffscreenCanvas]) { const real = C.prototype.getContext; C.prototype.getContext = function (type, ...a) { return type.startsWith('webgl') ? null : real.call(this, type, ...a); }; }` });
-      await p.open(`#/result/${id}`); await press(p, 'Card'); await p.waitFor(`document.querySelector('.card-says').textContent === 'This computer cannot draw the picture'`); assert.equal(await p.eval(`document.querySelectorAll('.card-give .btn:not(:disabled)').length`), 0); await app.shot(p, 'share-no-figure'); nothing(found);
+      await p.open(`#/result/${id}`); await press(p, 'Card'); await p.waitFor(`document.querySelector('.card-frame p').textContent === 'This computer cannot draw the picture'`); assert.equal(await p.eval(`document.querySelectorAll('.card-give .btn:not(:disabled)').length`), 0); await app.shot(p, 'share-no-figure'); nothing(found);
     }),
   };
 };

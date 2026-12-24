@@ -17,7 +17,7 @@ export function cardsOf(ctx, visit, sessions) {
   return [mayShare(visit) ? knownOfVisit({ ...about, book: ctx.book.now }) : null, knownOfMeasure({ ...about, sessions })].filter(Boolean);
 }
 /** The quiet button that leads here. known: asked when it is pressed. */
-export const cardButton = (known, text = t`카드`) => el('button.btn.bare.card-open', { type: 'button', onclick: () => void shareCard(known()) }, icon('card'), text);
+export const cardButton = (known) => el('button.btn.bare.card-open', { type: 'button', title: t`카드 만들기`, onclick: () => void shareCard(known()) }, icon('card'), el('span', { text: t`카드` }));
 
 /** Everything the picture says, for who cannot see it. */
 const said = (card) => [card.title, card.big && `${card.big.value}${card.lang === 'ko' ? '' : ' '}${card.big.unit}`, card.month && t`한 날: ${card.month.days.filter((d) => d.done).map((d) => d.n).join(', ')}`, card.streak?.text, ...card.facts, ...card.list,
@@ -25,7 +25,7 @@ const said = (card) => [card.title, card.big && `${card.big.value}${card.lang ==
 
 /** known: one of the knownOf… results of shared/card.mjs, or several between which can be switched. */
 export function shareCard(known) {
-  const all = [known].flat(), canvas = el('canvas', { role: 'img' }), frame = el('div.card-frame', {}, canvas), choices = el('div.card-choices'), says = el('p.card-says', { role: 'status' });
+  const all = [known].flat(), canvas = el('canvas', { role: 'img' }), fault = el('p', { role: 'status' }), frame = el('div.card-frame', {}, canvas, fault), choices = el('div.card-choices'), says = el('p.card-says', { role: 'status' });
   let now = null, chosen = new Set(), figure = 0, job = null, broken = false;
   const card = () => cardOf(now, [...chosen], { figure });
 
@@ -38,7 +38,7 @@ export function shareCard(known) {
         const what = card(); if (!await drawCard(canvas, what, { size, look })) return;
         frame.dataset.size = size; canvas.setAttribute('aria-label', said(what)); frame.toggleAttribute('data-drawn', true); broken = false;
       } catch { if (mine === job) broken = true; }
-      if (mine === job) { frame.toggleAttribute('data-broken', broken); for (const b of give) b.disabled = broken; if (broken) says.textContent = t`이 컴퓨터에서는 그림을 그릴 수 없어요`; }
+      if (mine === job) { frame.toggleAttribute('data-broken', broken); for (const b of give) b.disabled = broken; fault.textContent = broken ? t`이 컴퓨터에서는 그림을 그릴 수 없어요` : ''; }
     })();
     says.textContent = '';
   }
