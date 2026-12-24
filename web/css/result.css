@@ -48,12 +48,12 @@
 .result-move:hover{color:var(--ink)}
 .result-move:focus-visible{outline-offset:-2px}
 .result-move .pic{position:relative;width:84px;max-width:100%;aspect-ratio:1}
-.result-move .pic>:is(canvas,img,.own-pic){position:absolute;inset:11%;width:78%;height:78%}
-.result-move img{border-radius:50%;object-fit:cover}
+.result-move .pic>:is(canvas,.own-pic){position:absolute;inset:11%;width:78%;height:78%}
+.result-move .own-pic>img{border-radius:50%}
 .result-move svg{position:absolute;inset:0;overflow:visible;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round}
 .result-move circle:first-child{stroke:var(--line)}
-.result-move span{display:-webkit-box;margin-top:8px;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;word-break:keep-all}
-.result-move[data-quiet] :is(canvas,img){opacity:.4}
+.result-move>span{display:-webkit-box;margin-top:8px;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;word-break:keep-all}
+.result-move[data-quiet] .pic>:is(canvas,.own-pic){opacity:.4}
 
 @media (max-width:1179px){.result-controls{width:min(250px,24vw)}}
 

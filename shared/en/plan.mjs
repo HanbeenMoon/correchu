@@ -70,7 +70,6 @@ export default {
   '세트 늘리기': 'More sets',
   '동작 {0}가지, 약 {1}분': '{0} moves, about {1} min',
   '아래에서 동작을 눌러 넣으세요': 'Press moves below to add them',
-  '내가 넣은 것': 'My own',
   '도구가 필요해요': 'Needs equipment',
   '언제 할까요?': 'When?',
   '요일마다': 'On weekdays I pick',

@@ -1,6 +1,7 @@
 // Pieces that more than one screen uses.
 import { t } from '../../shared/i18n.mjs';
 import { api } from './api.js';
+import { placeFigure } from './film.js';
 import { icon } from './icons.js';
 import { keyTime, showFigure } from '../figure/index.mjs';
 import { el } from './lib.js';
@@ -26,14 +27,15 @@ export function thumb(move, { host = null, trace = true, pad = [.05, .06, .05, .
   return { canvas, ready, free() { gone = true; figure?.free(); }, get figure() { return figure; } };
 }
 
-const WHERE = { stand: 'tall_stand', sit: 'breath_seated', mat: 'breath_lying' };
 /** The figure that stands for a movement: its own, or for one of the person's own a quiet one in the same place. */
-export const figureOf = (e) => (e?.own ? WHERE[e.place] : e?.id) ?? 'tall_stand';
-/** The small picture of any movement: the figure that does it, or for one of the person's own the still of its video, else a quiet figure in its place. Returns { node, ready, free }. */
+export const figureOf = (e) => (e?.own ? placeFigure(e.place) : e?.id ?? 'tall_stand');
+/** The small picture of any movement: the figure that does it, or for one of the person's own the still of its video, else the quiet figure with a sign that a video plays. Returns { node, ready, free }. */
 export function moveThumb(e, options = {}) {
   if (!e?.own) { const pic = thumb(e?.id ?? 'tall_stand', options); return { node: pic.canvas, ready: pic.ready, free: pic.free }; }
-  if (e.source?.kind === 'file') { const img = el('img.own-still', { src: api.moveFile(e.id, 'picture'), alt: '', loading: 'lazy' }); return { node: img, ready: Promise.resolve(), free() {} }; }
-  const pic = thumb(figureOf(e), { ...options, trace: false }); return { node: el('span.own-pic', {}, pic.canvas, icon('play', 16)), ready: pic.ready, free: pic.free };
+  const box = el('span.own-pic'); let pic = null, gone = false;
+  const figure = () => { if (gone) return null; pic = thumb(figureOf(e), { ...options, host: null, trace: false, ...(e.place === 'mat' && { pad: [.02, .2, .02, .07] }) }); box.replaceChildren(pic.canvas, ...(e.source ? [icon('play', 16)] : [])); return pic.ready; };
+  const ready = e.source?.kind !== 'file' ? figure() : new Promise((done) => { const img = el('img', { alt: '', onload: done, onerror: () => done(figure()), src: `${api.moveFile(e.id, 'picture')}?${e.source.bytes}-${e.source.start ?? 0}-${e.source.end ?? ''}` }); box.append(img); });
+  return { node: box, ready, free() { gone = true; pic?.free(); } };
 }
 
 /** showFigure measures its canvas, so it waits until the canvas is on the page and has a size. */

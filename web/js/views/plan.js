@@ -64,9 +64,13 @@ function calendar(root, ctx) {
   const stamps = new Map();
   function stamp(id, state) {
     const e = EXERCISE[id]; if (!e || !['done', 'part', 'open', 'later'].includes(state)) return null;
-    if (e.own && e.source?.kind === 'file') return el('img.cal-pic', { src: api.moveFile(id, 'picture'), alt: '', 'data-state': state });
     if (!stamps.has(id)) { const pic = moveThumb(e, { trace: false }); store.append(pic.node); stamps.set(id, pic); }
-    const pic = stamps.get(id), copy = el('canvas.cal-pic', { 'data-state': state }); void pic.ready.then(() => { const from = pic.node.matches('canvas') ? pic.node : pic.node.querySelector('canvas'); if (!from?.width) return; copy.width = from.width; copy.height = from.height; copy.getContext('2d').drawImage(from, 0, 0); });
+    const pic = stamps.get(id), copy = el('canvas.cal-pic', { 'data-state': state });
+    void pic.ready.then(() => {
+      const from = pic.node.matches('canvas') ? pic.node : pic.node.querySelector('canvas,img'), w = from?.naturalWidth ?? from?.width, h = from?.naturalHeight ?? from?.height; if (!w) return;
+      const photo = from.matches('img'), side = Math.min(w, h * .875); copy.toggleAttribute('data-photo', photo); copy.width = photo ? 140 : w; copy.height = photo ? 160 : h;
+      if (photo) copy.getContext('2d').drawImage(from, (w - side) / 2, (h - side / .875) / 2, side, side / .875, 0, 0, 140, 160); else copy.getContext('2d').drawImage(from, 0, 0);
+    });
     return copy;
   }
   const firstOf = (p) => p.visit?.summary.exercises[0]?.exerciseId ?? book.now.routines.find((r) => r.id === p.routine)?.items[0]?.id;
@@ -247,11 +251,11 @@ function editor(root, ctx) {
     sum.textContent = items.length ? t`동작 ${items.length}가지, 약 ${minutesOf(items)}분` : t`아래에서 동작을 눌러 넣으세요`; if (focus) line.querySelector(focus)?.focus();
   }
   // ---- the shelf they are taken from ----
-  function paintFilter() { const own = Object.values(EXERCISE).some((e) => e.own); filter.replaceChildren(...[['all', t`전체`], ...Object.entries(PLACES).map(([k, v]) => [k, t(v)]), ...(own ? [['own', t`내가 넣은 것`]] : [])].map(([k, word]) => el('button.chip', { type: 'button', 'aria-pressed': String(k === place), onclick: () => { place = k; paintFilter(); show(); } }, word))); }
+  function paintFilter() { const own = Object.values(EXERCISE).some((e) => e.own); filter.replaceChildren(...[['all', t`전체`], ...Object.entries(PLACES).map(([k, v]) => [k, t(v)]), ...(own ? [['own', t`내가 넣은 운동`]] : [])].map(([k, word]) => el('button.chip', { type: 'button', 'aria-pressed': String(k === place), onclick: () => { place = k; paintFilter(); show(); } }, word))); }
   const fits = (e) => place === 'all' || (place === 'own' ? e.own : e.place === place);
   function paintShelf() {
     const has = ctx.config.gear; shelf = [...Object.values(EXERCISE).filter((e) => e.own), ...EXERCISES].map((e) => { const pic = el('span.rout-pic'), node = el('button', { type: 'button', 'aria-label': t`${t(e.name)} 넣기`, onclick: () => put(e.id) }, pic, el('span', { text: t(e.name) }), has && e.gear.some((g) => !has.includes(g)) ? el('small', { text: t`도구가 필요해요` }) : null); return { e, pic, node, thumb: null }; });
-    shelfBox.replaceChildren(...shelf.map((x) => x.node)); show(); void draw();
+    shelfBox.replaceChildren(el('a.rout-new', { href: '#/mine/new' }, el('span.rout-pic', {}, icon('plus', 28)), el('span', { text: t`영상으로 만들기` })), ...shelf.map((x) => x.node)); show(); void draw();
   }
   function show() { for (const x of shelf) x.node.hidden = !fits(x.e); shelfBox.scrollTo(0, 0); }
   async function draw() { for (;;) { const x = shelf.find((y) => !y.thumb && !y.node.hidden) ?? shelf.find((y) => !y.thumb); if (!x || !alive) return; x.thumb = moveThumb(x.e, { host: x.node }); x.pic.append(x.thumb.node); await x.thumb.ready; await new Promise((r) => requestAnimationFrame(r)); } }
@@ -288,7 +292,7 @@ function editor(root, ctx) {
   }
   const end = el('div.rout-end', {}, el('button.btn.big.main', { type: 'button', onclick: () => void save() }, t`저장`), old && el('button.btn.bare', { type: 'button', onclick: () => void remove() }, t`루틴 지우기`));
   root.replaceChildren(el('section.rout', { 'data-auto': auto }, el('header.rout-head', {}, el('a.icon-btn', { href: '#/plan', onclick: (e) => { if (!dirty) return; e.preventDefault(); void leave(); } }, icon('back'), t`달력`), auto ? el('h1', { text: t`앱이 짠 운동` }) : [el('h1.rout-title', {}, name), colours]),
-    auto ? el('p.rout-sum', { text: t`그날 몸 상태를 보고 앱이 동작을 골라요.` }) : el('div.rout-items', {}, sum, line), el('div.rout-side', {}, when, end), auto ? null : el('div.rout-pick', {}, el('div.rout-pick-head', {}, el('h2', { text: t`동작 넣기` }), filter, el('a.btn.bare', { href: '#/mine/new' }, icon('plus'), t`영상으로 만들기`)), shelfBox)));
+    auto ? el('p.rout-sum', { text: t`그날 몸 상태를 보고 앱이 동작을 골라요.` }) : el('div.rout-items', {}, sum, line), el('div.rout-side', {}, when, end), auto ? null : el('div.rout-pick', {}, el('div.rout-pick-head', {}, el('h2', { text: t`동작 넣기` }), filter), shelfBox)));
   async function leave() { const r = await ask({ title: t`바꾼 것을 저장할까요?`, escape: null, actions: [{ label: t`저장`, primary: true, value: 'save' }, { label: t`저장하지 않기`, value: 'no' }] }); if (r === 'save') void save(); else if (r === 'no') { dirty = false; ctx.navigate('#/plan'); } }
   const body = auto ? standIn('tall_stand') : null; if (body) root.firstChild.append(body.canvas);
   paintWhen(); if (!auto) { paintLine(); paintFilter(); paintShelf(); if (!old) name.focus({ preventScroll: true }); } void api;
