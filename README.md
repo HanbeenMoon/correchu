@@ -2,7 +2,7 @@
 
 **저장만 해둔 운동 영상을 내 몸에 맞는 오늘 루틴으로.** 영상 링크를 넣고 요일을 고르면 달력에 들어가요. 3D 그림이 보여 주는 집 운동 25가지도 있고, 맥에서는 카메라로 내 움직임을 보며 따라 해요.
 
-[웹앱 시작하기](https://hanbeenmoon.github.io/correchu/phone/) · [10초 데모](https://hanbeenmoon.github.io/correchu/phone/#demo) · [맥용 내려받기](https://github.com/HanbeenMoon/correchu/releases/latest)
+[웹앱 시작하기](https://hanbeenmoon.github.io/correchu/phone/) · [10초 데모](https://hanbeenmoon.github.io/correchu/demo/) · [맥용 내려받기](https://github.com/HanbeenMoon/correchu/releases/latest)
 
 **무료예요. 광고도 계정도 없어요. 내 기록과 카메라 영상은 어디로도 보내지 않아요.** 의료기기가 아니에요.
 

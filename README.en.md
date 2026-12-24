@@ -2,7 +2,7 @@
 
 **Saved workout videos, turned into a routine for today.** Add a video link, choose the days, and it is in your calendar. There are also 25 home exercises shown by a 3D figure, and on the Mac the camera watches while you follow.
 
-[Start the web app](https://hanbeenmoon.github.io/correchu/phone/) · [10-second demo](https://hanbeenmoon.github.io/correchu/phone/#demo) · [Download for Mac](https://github.com/HanbeenMoon/correchu/releases/latest)
+[Start the web app](https://hanbeenmoon.github.io/correchu/phone/) · [10-second demo](https://hanbeenmoon.github.io/correchu/demo/) · [Download for Mac](https://github.com/HanbeenMoon/correchu/releases/latest)
 
 **Free. No ads, no account. Your records and camera pictures are not sent anywhere.** This is not a medical device.
 
