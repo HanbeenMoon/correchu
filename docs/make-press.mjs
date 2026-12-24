@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { listen } from '../server/http.mjs';
 import { emptyBook } from '../shared/book.mjs';
+import { BRAND } from '../shared/brand.mjs';
 import { cardOf, knownOfMeasure, knownOfMonth, knownOfVisit, partsOf } from '../shared/card.mjs';
 import { addDays } from '../shared/days.mjs';
 import EN from '../shared/en.mjs';
@@ -32,7 +33,9 @@ const REEL = [
   [.3, 1.2, 'head', .42, .06], [1.3, 1.75, 'upperarm_L', -.09, .04, 'press'], [3, 3.45, 'spine03', -.135, .115, 'press'],
   [4.45, 4.8, 'head', .02, .11, 'press'], [4.95, 5.05, 'head', .02, .11, 'press'], [5.2, 5.3, 'head', .02, .11, 'press'], // the fourth touch within three seconds is one too many
   [6.5, 6.85, 'spine03', .27, 0, 'hold'], [6.95, 7.25, null, -470, 4, 'let go'], [7.3, 7.6, null, 470, -4, 'hold'], [7.65, 7.95, null, -470, 4, 'let go'], // round twice makes dizzy
-], NAME = 9.3; // from this second on the name
+];
+/** From this second on a film shows the name: a demo when the app has finished, just before its button comes back. */
+const NAME = { reel: 9.3, demo: 9.7 };
 
 // ---- the cards ----
 /** A month of somebody who does not exist: three routines, most days. */
@@ -99,7 +102,7 @@ try {
     if (!asked(name)) continue;
     const page = await chrome.newPage(null), out = at(`${name}.mp4`), mac = path ? null : await macApp(lang, !reel); await speak(page, lang); await page.media({ 'prefers-color-scheme': 'light' });
     try {
-      const { ms, same } = await film({ page, url: mac ? mac.url + (reel ?? '') : site.url + path, seconds: 11, ...size, out, each: reel && hand(size.clip ?? [0, 0, size.w, size.h]), async before({ until, run }) {
+      const { ms, same } = await film({ page, url: mac ? mac.url + (reel ?? '') : site.url + path, seconds: 11, ...size, out, each: reel ? hand(size.clip ?? [0, 0, size.w, size.h]) : ({ page, t }) => (Math.round(t * 30) === Math.round(NAME.demo * 30) ? signOff(page, [0, 0, size.w, size.h], mac ? '/figure/plumb.mjs' : '/web/figure/plumb.mjs', lang) : null), async before({ until, run }) {
         if (reel) { await until(`document.querySelector('#view canvas') && document.querySelector('h1')`); await run(200); return; }
         if (!mac) { await until(`document.documentElement.dataset.demo === 'playing'`); return; } // it begins by itself
         await until(`document.querySelector('.demo-go')`); await run(2500); await page.eval(`document.querySelector('.demo-go').click()`);
@@ -120,10 +123,8 @@ function hand([left, top, width, height]) {
   const send = (page, type) => page.send('Input.dispatchMouseEvent', { type, x: last[0], y: last[1], button: type === 'mouseMoved' && !down ? 'none' : 'left', buttons: down ? 1 : 0, clickCount: type === 'mouseMoved' ? 0 : 1 });
   return async ({ page, t }) => {
     if (t === 0) await page.eval(`document.body.insertAdjacentHTML('beforeend', '<svg id="reel" width="34" height="44" viewBox="0 0 26 34"><path d="M2 2v24.5l6-5.6 4 9.6 4.6-1.9-4-9.4h8.4z" fill="#111517" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>'); document.getElementById('reel').style.cssText = 'position:fixed;left:0;top:0;z-index:99;pointer-events:none;transform-origin:3px 3px;transform:translate(-99px,0);filter:drop-shadow(0 1px 2px #0005)'`); // the app takes no style out of markup
-    const step = REEL.findLast(([a]) => t >= a - 1e-6); if (t >= NAME && !done.has('name')) { done.add('name'); await page.eval(`(async () => { const { Plumb } = await import('/figure/plumb.mjs'), [x, y, w, h] = ${JSON.stringify([left, top, width, height])}, r = devicePixelRatio, c = Object.assign(document.createElement('canvas'), { width: w * r, height: h * r }), g = c.getContext('2d'), size = Math.min(w, h) * .17;
-      c.style.cssText = 'position:fixed;z-index:100;left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px'; g.scale(r, r); g.fillStyle = '#c62f12'; g.fillRect(0, 0, w, h); g.fillStyle = '#f5f7f6'; g.font = '760 ' + size + 'px "Pretendard Variable"'; await document.fonts.load(g.font, '코렉추'); g.letterSpacing = -.045 * size + 'px';
-      const wide = g.measureText('코렉추').width, at = (w - wide) / 2 + size * .14, foot = h / 2 + size * .36; g.fillText('코렉추', at, foot); new Plumb().draw(g, { x: at - size * .34, floor: foot + size * .1, unit: size * .17, color: '#f5f7f6', width: size * .07, top: 0 }); document.body.append(c); document.getElementById('reel').remove(); return 1; })()`); }
-    if (!step || t >= NAME) return;
+    const step = REEL.findLast(([a]) => t >= a - 1e-6); if (t >= NAME.reel && !done.has('name')) { done.add('name'); await page.eval(`document.getElementById('reel').remove()`); await signOff(page, [left, top, width, height], '/figure/plumb.mjs', 'ko'); }
+    if (!step || t >= NAME.reel) return;
     const [a, b, joint, right, up, then] = step;
     if (step !== now) { now = step; from = to = last; }
     if (t <= b || to === from) { // on its way the hand follows the joint, then it stays where it is
@@ -137,6 +138,14 @@ function hand([left, top, width, height]) {
     if (down && once('up', then === 'press' ? t >= b + .09 : then === 'let go' && k === 1)) { down = false; await send(page, 'mouseReleased'); }
     await page.eval(`document.getElementById('reel').style.transform = 'translate(${(last[0] - 2.6).toFixed(1)}px,${(last[1] - 2.6).toFixed(1)}px) scale(${down ? .84 : 1})'`);
   };
+}
+
+/** How every film ends: the name on red over all of the picture. plumb: where the page finds web/figure/plumb.mjs. */
+async function signOff(page, [x, y, w, h], plumb, lang) {
+  await page.eval(`(async () => {
+  const { Plumb } = await import('${plumb}'), name = '${lang === 'en' ? BRAND.nameEn : BRAND.name}', r = devicePixelRatio, c = Object.assign(document.createElement('canvas'), { width: ${w} * r, height: ${h} * r, popover: 'manual' }), g = c.getContext('2d'), size = ${Math.min(w, h) * (lang === 'en' ? .14 : .17)};
+  c.style.cssText = 'position:fixed;inset:auto;margin:0;border:0;padding:0;left:${x}px;top:${y}px;width:${w}px;height:${h}px;max-width:none;max-height:none'; g.scale(r, r); g.fillStyle = '#c62f12'; g.fillRect(0, 0, ${w}, ${h}); g.fillStyle = '#f5f7f6'; g.font = '760 ' + size + 'px "Pretendard Variable"'; await document.fonts.load(g.font, name); g.letterSpacing = -.045 * size + 'px';
+  const wide = g.measureText(name).width, at = (${w} - wide) / 2 + size * .14, foot = ${h / 2} + size * .36; g.fillText(name, at, foot); new Plumb().draw(g, { x: at - size * .34, floor: foot + size * .1, unit: size * .17, color: '#f5f7f6', width: size * .07, top: 0 }); document.body.append(c); c.showPopover(); return 1; })()`); // a popover lies above everything the app has open
 }
 
 /** The Mac app in a folder that goes with it: on the records of an invented person, or of somebody who has only just begun. */

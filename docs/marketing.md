@@ -2,7 +2,7 @@
 
 For people who write or post about Correchu: which files are ready, which screens to show, how to take them and what to say. In Korean. The [press page](https://hanbeenmoon.github.io/correchu/press/) has the files and a description in English too.
 
-바로 쓸 그림과 영상은 [소개 자료](https://hanbeenmoon.github.io/correchu/press/)에 있어요. 모두 샘플 데이터로 만들었고, 실제 사람의 기록은 들어 있지 않아요. 직접 찍고 싶을 때 아래를 보세요.
+바로 쓸 그림과 영상은 [소개 자료](https://hanbeenmoon.github.io/correchu/press/)에 있어요. 모두 샘플 데이터로 만들었고, 실제 사람의 기록은 들어 있지 않아요. 영상은 모두 1초쯤 나오는 이름 화면으로 끝나요. 직접 찍고 싶을 때 아래를 보세요.
 
 ## 보여 줄 화면
 

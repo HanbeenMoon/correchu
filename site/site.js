@@ -32,9 +32,9 @@ $('.send').addEventListener('click', async () => {
   told.scrollIntoView({ block: 'nearest' });
 });
 
-// ---- what comes into view. The safety and install words are simply there and never wait for a script.
+// ---- what comes into view. The words of the first screen, of safety and of the installation are simply there and never wait for a script.
 const seen = new IntersectionObserver((list) => { for (const e of list) if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }, { threshold: .08 });
-for (const s of $$('.hero, .pin, .hold, .compare-words, .private-words, .count, .phone-words, .qr, .models-words, .packs li')) {
+for (const s of $$('.pin, .hold, .compare-words, .private-words, .count, .phone-words, .qr, .models-words, .packs li')) {
   [...s.children].filter((x) => !x.matches('.wall, table')).forEach((x, i) => { x.classList.add('rise'); x.style.setProperty('--d', `${i * .08}s`); seen.observe(x); });
 }
 $$('.wall li, tbody tr').forEach((x, i) => { x.classList.add('rise'); x.style.setProperty('--d', `${(i % 5) * .05}s`); seen.observe(x); });

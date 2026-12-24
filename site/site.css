@@ -141,6 +141,7 @@ dl{display:grid;grid-template-columns:9em minmax(0,1fr);gap:14px 0;margin:0}dt{c
   .story{display:block;padding:0}
   .place{height:46svh;z-index:3;background:var(--ground)}
   .stage .still{top:var(--bar);height:calc(100% - var(--bar))}
+  .tug{top:calc(50% + 38px)} /* below the bar, or it would read as one line with the language */
   .story>section{padding-inline:var(--m)}
   h1,html[lang=en] h1{font-size:clamp(27px,8.9vw,60px)}
   .hero{min-height:54svh;justify-content:flex-start;padding-block:20px 56px}.lead{margin-top:18px;line-height:1.5}.acts{margin-top:24px}.note{margin-top:12px}.btn{min-height:56px}

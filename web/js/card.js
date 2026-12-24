@@ -181,9 +181,9 @@ async function drawDone(ctx, m, { H, top, bottom, look }) {
   const dark = look === 'dark', t = TOKENS[look], ink = dark ? t.ink : PAPER;
   ctx.fillStyle = groundOf(m, look); ctx.fillRect(0, 0, W, H);
   const first = drawColumns(ctx, [m.facts, m.list, [m.who, m.place].filter(Boolean)], m.foot, bottom, ink);
-  // the title with the minutes at the end of its last line: in two lines when little else is said, in one when the words below need the room
-  const big = m.big ? `${m.big.value}${m.lang === 'ko' ? '' : ' '}${m.big.unit}` : '', count = bottom - first > 160 ? 1 : 2; let px = 114, l;
-  do { px -= 2; type(ctx, px, TITLE, ink); const free = W - 2 * EDGE - (big ? widthOf(ctx, big) + px * .5 : 0); l = lines(ctx, m.title, free, count); if (l.length <= count && l.every((s) => widthOf(ctx, s) <= free)) break; } while (px > 48);
+  // the title with the minutes at the end of its last line: in two lines when little else is said, a comma ending the first, and in one when the words below need the room
+  const big = m.big ? `${m.big.value}${m.lang === 'ko' ? '' : ' '}${m.big.unit}` : '', count = bottom - first > 160 ? 1 : 2, said = m.title.split(/(?<=,) /); let px = 114, l;
+  do { px -= 2; type(ctx, px, TITLE, ink); const free = W - 2 * EDGE - (big ? widthOf(ctx, big) + px * .5 : 0); l = said.length === count ? said : lines(ctx, m.title, free, count); if (l.length <= count && l.every((s, i) => widthOf(ctx, s) <= (i < l.length - 1 ? W - 2 * EDGE : free))) break; } while (px > 48);
   const lead = Math.round(px * 1.1), base = first - SMALL - 40;
   type(ctx, px, TITLE, ink); l.forEach((s, i) => ctx.fillText(s, EDGE - px * .05, base - (l.length - 1 - i) * lead));
   if (big) { type(ctx, px, TITLE, ink, 'right'); ctx.fillText(big, W - EDGE, base); }
@@ -223,8 +223,8 @@ async function drawMeasure(ctx, m, { H, top, bottom, look }) {
   new Plumb().draw(ctx, { x: X, floor: floor + 34, unit: 24, color: t.accent, width: 9 });
   let low = top;
   for (const v of m.values) {
-    const y = heights[v.part]; ctx.fillStyle = t.accent; ctx.beginPath(); ctx.arc(X, y, 17, 0, 7); ctx.fill();
-    type(ctx, 42, 640, t.ink); ctx.fillText(cut(ctx, `${v.name} ${v.now}`, width), col, y + 15); low = y + 25;
+    const y = heights[v.part]; type(ctx, 42, 640, t.ink); // only words: a dot on the line would say that the part stands on it
+    ctx.fillText(cut(ctx, `${v.name} ${v.now}`, width), col, y + 15); low = y + 25;
     if (v.first) { type(ctx, SMALL, TEXT, t.quiet); ctx.fillText(cut(ctx, v.first, width), col, y + 62); low = y + 72; }
   }
   // the words from the bottom up, beside the legs
