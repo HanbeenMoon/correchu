@@ -22,8 +22,10 @@ function addressAllowed(address) {
 /** Only a computer on the same network can have such an address. Kept in step with server/phone/identity.mjs. */
 const nearby = address => /\.local$/i.test(address) || /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(address) || /^f[cd]/i.test(address);
 
-/** Anybody can send a link. The phone asks before it follows one to another computer than its own, or to one that may be far away. */
-export const needsConsent = (next, known) => known ? known.fp !== next.fp : next.confirm;
+/** Anybody can send a link. The phone asks before it follows one to another computer than its own, or to one that may be far away. holds: something on this phone would go there or be replaced. */
+export const needsConsent = (next, known, holds = false) => known ? known.fp !== next.fp : next.confirm || holds;
+/** What the person can tell a computer by before anything is sent to it: its name on the network, else its address. */
+export const computerOf = pairing => (pairing.addrs.find(address => /\.local$/i.test(address)) ?? pairing.addrs[0]).replace(/\.local$/i, '');
 
 export function parsePairing(fragment) {
   if (typeof fragment !== 'string' || fragment.length > 2048) return null;
@@ -137,13 +139,14 @@ export function connect(pairing, { hello, ready, command, ended }) {
     try { msg = JSON.parse(event.data); } catch { return close('network'); }
     if (!msg || typeof msg !== 'object') return close('network');
     if (!open) {
-      if (msg.ok !== true) return close(msg.reason === 'rate' ? 'rate' : 'auth');
+      if (msg.ok !== true) return close(msg.reason === 'rate' || msg.reason === 'forgotten' && pairing.auth.token ? msg.reason : 'auth'); // only the Mac that knew this phone may say that it forgot it
       const durable = pairing.auth.pair ? durablePairing(pairing, msg) : pairing;
       if (!durable) return close('auth');
       open = true;
       clearTimeout(timeout);
       lastReply = performance.now();
       ready(durable, msg.computer);
+      if (closed) return; // the person has to be asked first
       send(hello());
       askClock();
       ticker = setInterval(tick, 100);
@@ -154,7 +157,7 @@ export function connect(pairing, { hello, ready, command, ended }) {
       lastReply = performance.now();
       if (++syncCount < 4) askClock();
       if (sync.size()) send({ type: 'sync', offset: sync.offset(), rtt: sync.rtt(), unc: sync.uncertainty() });
-    } else if (msg.type === 'bye') close(msg.reason === 'forgotten' ? 'auth' : msg.reason === 'replaced' ? 'replaced' : 'network');
+    } else if (msg.type === 'bye') close(['forgotten', 'replaced'].includes(msg.reason) ? msg.reason : 'network');
     else if (msg.type === 'identify') {
       send(hello());
       askClock();

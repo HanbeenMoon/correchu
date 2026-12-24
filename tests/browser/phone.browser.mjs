@@ -96,6 +96,7 @@ try {
   await link.on();
   // The code exactly as the computer shows it, addresses included. withPart makes the code of somebody else out of it.
   const codeNow = () => new URL(link.info().url).hash.slice(1);
+  const matrixOf = text => { const code = qrcode(0, 'M'); code.addData(text); code.make(); const width = code.getModuleCount(); return Array.from({ length: width }, (_, y) => Array.from({ length: width }, (_, x) => code.isDark(y, x))); };
   const withPart = (fragment, at, value) => fragment.split('~').map((part, i) => i === at ? value : part).join('~');
   const parts = codeNow().split('~');
   const qr = '#' + parts.join('~');
@@ -221,12 +222,7 @@ try {
   assert.equal(await page.eval(`document.querySelector('#scan-video').srcObject.getAudioTracks().length`), 0);
 
   // Scan a real QR from the test feed. jsQR, the browser handshake and UDP are live.
-  const code = qrcode(0, 'M');
-  code.addData(home + qr);
-  code.make();
-  const width = code.getModuleCount();
-  const matrix = Array.from({ length: width }, (_, y) => Array.from({ length: width }, (_, x) => code.isDark(y, x)));
-  await page.eval(`drawTestQr(${JSON.stringify(matrix)})`);
+  await page.eval(`drawTestQr(${JSON.stringify(matrixOf(home + qr))})`);
   await screen('connecting');
   await shot('connecting');
   await screen('install-share');
@@ -424,7 +420,7 @@ try {
     mac.book = emptyBook(); mac.sessions = []; mac.config = {}; await link.forget();
     const used = [], began = performance.now();
     const own = async options => { const x = await phone({ ios: true, ...options }); used.push(x); x.home = base + '/' + name + used.length + '/phone/'; return x; };
-    try { await scene({ phone: own, link, mac, sync, changeBook, codeNow, wait, assert, playVideos, addDays, newMove }); } catch (error) {
+    try { await scene({ phone: own, link, mac, sync, changeBook, codeNow, matrixOf, wait, assert, playVideos, addDays, newMove }); } catch (error) {
       if (shotDir) await used.at(-1)?.page.screenshot(join(shotDir, 'failed-' + name + '.png')).catch(() => {});
       throw new Error(name + ': ' + error.message + ' ' + JSON.stringify(used.map(x => x.page.errors)), { cause: error });
     }

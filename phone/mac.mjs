@@ -4,7 +4,7 @@ import { el } from '../web/js/lib.js';
 import { icon } from '../web/js/icons.js';
 import { picture } from './art.mjs';
 import { createCamera } from './camera.mjs';
-import { modes, needsConsent, parsePairing } from './connection.mjs';
+import { computerOf, modes, needsConsent, parsePairing } from './connection.mjs';
 import { beep, ios, safari, standalone, wayOut } from './device.mjs';
 import { createKeeper } from './keeper.mjs';
 import { painScale } from './pain.mjs';
@@ -14,7 +14,7 @@ import { stage, stills } from './stage.mjs';
 
 const $ = id => document.getElementById(id);
 
-/** ctx: { notebook, store, wakeful, changed(), bring() → may the Mac have the screen now, home() }. seen: { install, camera } what was said before. */
+/** ctx: { notebook, store, toast, wakeful, changed(), bring() → may the Mac have the screen now, home(), holds() → is there anything of the person's own here, wipe() }. seen: { install, camera } what was said before. */
 export function createMac(ctx, { seen, installPrompt: offer = null }) {
 const names = { camera: t`옆에서 보기`, sensor: t`몸에 대고 재기`, remote: t`리모컨` };
 const guide = ['install-share', 'install-add', 'install-open'];
@@ -25,6 +25,7 @@ const causes = [
   () => [t`이 와이파이가 막는 것 같아요`, t`폰의 핫스팟을 켜고 맥을 연결해 보세요.`],
 ];
 let screen = 'scan', mode = 'remote', pairing, known = null, failure, open = false;
+let agreed = '', scanned = false; // agreed: the computer the person said yes to. scanned: its code was read in here, not opened as a link
 let online = false, retries = 0, installPrompt = offer, scanLive = false, scanError = '';
 let filming = false; // the camera ran until the Mac needed the phone for something else
 let battery = null, cue = {}, notice = '', noticeTimer, sequence = 0, slow = false, slowTimer, endStills;
@@ -41,7 +42,7 @@ const enqueue = (...args) => keeper.send(...args);
 const figure = stage($('figure'));
 const camera = createCamera({ enqueue, changed });
 const sensor = createSensor({ enqueue, changed });
-const scan = scanner($('scan-video'), next => { ctx.bring(true); begin(next); }, refused => {
+const scan = scanner($('scan-video'), next => { ctx.bring(true); if (ctx.holds() && needsConsent(next, known, true)) ask(next, true); else begin(next); }, refused => {
   scanLive = false;
   scanError = refused ? wayOut('camera') : t`카메라를 쓰는 다른 앱을 닫으세요.`;
   render(true);
@@ -79,8 +80,9 @@ function view() {
         : [[t`카메라 켜기`, () => { scanLive = true; scanError = ''; render(); void scan.start(); }, 'main']],
     };
     case 'stranger': return {
-      title: known ? t`다른 맥이에요. 바꿀까요?` : t`이 맥에 연결할까요?`, detail: t`맥 화면의 QR을 직접 찍었을 때만 연결하세요.`, picture: 'pair',
-      actions: [[t`연결하기`, () => begin(pairing), 'main'], [t`연결하지 않기`, () => begin(known), 'bare']],
+      title: known ? t`다른 맥이에요. 바꿀까요?` : t`이 맥에 연결할까요?`, picture: 'pair',
+      detail: [ctx.holds() && (notebook.waiting || ctx.run.kept ? t`‘${computerOf(pairing)}’ 맥으로 이 폰의 운동 기록과 아픈 정도, 루틴을 보내요.` : t`이 폰의 달력이 ‘${computerOf(pairing)}’ 맥의 것으로 바뀌어요.`), !scanned && t`맥 화면의 QR을 직접 찍었을 때만 연결하세요.`].filter(Boolean).join(' '),
+      actions: [[t`연결하기`, () => { agreed = pairing.fp; begin(pairing); }, 'main'], [t`연결하지 않기`, () => begin(known), 'bare']],
     };
     case 'connecting': return { title: t`맥에 연결해요`, picture: 'connecting', actions: slow ? [rescan] : [] };
     case 'trouble': {
@@ -211,6 +213,9 @@ function installedGuide() {
 }
 const mayInstall = () => !standalone() && Boolean(safari || installPrompt);
 
+/** Nothing is tried and nothing is sent before the answer. */
+function ask(next, inHere = false) { reset(); pairing = next; scanned = inHere; show('stranger'); }
+
 function begin(next, user = true) {
   if (!next) return scanAgain();
   reset();
@@ -231,6 +236,8 @@ function remember(durable) {
 }
 
 function ready(durable, again) {
+  // The phone was empty when it began to look for this computer, and is not any more.
+  if (agreed !== durable.fp && ctx.holds() && needsConsent(durable, known, true)) { ask(durable, scanned); ctx.bring(); ctx.changed(); return; }
   online = true;
   retries = 0;
   remember(durable);
@@ -249,7 +256,7 @@ function lost({ reason, tries, was }) {
   forgetAcks();
   failure = reason;
   retries = tries;
-  if (reason === 'forgotten') notebook.forget();
+  if (reason === 'forgotten') { notebook.forget(); ctx.wipe(); if (!open || screen.startsWith('install')) ctx.toast(t`맥에서 이 폰을 지워서, 폰의 기록도 지웠어요.`); }
   if (reason === 'forgotten' || reason === 'auth') {
     history.replaceState(history.state, '', location.pathname + location.search);
     if (!pairing.auth.token) failure = 'code'; // it says nothing about the Mac this phone knows
@@ -394,7 +401,7 @@ return {
     known = parsePairing(kept);
     // An icon on the home screen keeps the address it was made with for ever; what was scanned since then counts more.
     const first = known && initial?.auth.token && standalone() ? known : initial;
-    if (first && first !== known && needsConsent(first, known)) { pairing = first; show('stranger'); return true; }
+    if (first && first !== known && needsConsent(first, known, ctx.holds())) { ask(first); return true; }
     if (first || known) { begin(first || known); return Boolean(first && !first.auth.token); }
     show('scan'); return false;
   },

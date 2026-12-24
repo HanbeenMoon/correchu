@@ -40,7 +40,7 @@ async function keep(key, value) {
 const store = { load, save: keep, drop };
 let mac = null, tabs = null;
 const notebook = createNotebook({ send: message => mac?.send(message) ?? false, store,
-  cleared() { if (tabs?.awake()) return; ctx.run.clear(); ctx.draft(null); }, // what was left half done goes too; a visit that runs right now goes on
+  cleared: () => ctx.wipe(),
   changed() { useMoves(notebook.book.moves); changed(); } });
 function changed() { if (!tabs) return; tabs.dot('mac', Boolean(mac?.online)); tabs.paint(); }
 
@@ -64,6 +64,10 @@ const ctx = {
   },
   /** What is being typed, for the case that the page is closed in the middle. */
   draft(what) { if (what) void keep('draft', { page: 'routine', ...what, state: structuredClone(what.state) }); else void drop('draft'); },
+  /** Everything was deleted on the Mac, or it let go of this phone: what was left half done goes too. A visit that runs right now goes on. */
+  wipe() { if (tabs?.awake()) return; ctx.run.clear(); ctx.draft(null); },
+  /** Whether the phone has something of the person's own: then another computer is asked about first. */
+  holds: () => Boolean(notebook.waiting || ctx.run.kept || notebook.visits.length || notebook.book.routines.length || notebook.book.moves.length),
   changed, bare: () => tabs?.bare(), home: () => tabs.go('today'),
   /** The Mac wants the screen. It gets it unless the person is in the middle of something here. */
   bring(force = false) { if (!tabs) return true; if (!force && (tabs.depth > 1 && tabs.tab !== 'mac' || document.querySelector('dialog[open]'))) return false; tabs.go('mac', { focus: false }); return true; },

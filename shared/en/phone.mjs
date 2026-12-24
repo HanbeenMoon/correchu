@@ -79,6 +79,8 @@ export default {
   '바꾼 것을 저장할까요?': 'Save your changes?',
   '버리기': 'Discard',
   '맥과 다시 잇고 있어요': 'Reconnecting to the Mac',
+  '‘{0}’ 맥으로 이 폰의 운동 기록과 아픈 정도, 루틴을 보내요.': 'Your exercise records, pain levels and routines on this phone go to the Mac ‘{0}’.',
+  '이 폰의 달력이 ‘{0}’ 맥의 것으로 바뀌어요.': 'The calendar of the Mac ‘{0}’ takes the place of the one on this phone.',
   '맥과 이으면 자세도 함께 봐요.': 'With the Mac app, a camera watches your posture too.',
   '맥에서 이 폰을 지워서, 폰의 기록도 지웠어요.': 'The Mac removed this phone, so its records here are gone too.',
   '다른 창에서 이어졌어요': 'Connected in another window',

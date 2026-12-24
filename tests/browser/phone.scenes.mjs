@@ -10,6 +10,18 @@ const figures = (page) => page.waitFor(`[...document.querySelectorAll('#page can
 const noon = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10); };
 const pair = async (p, codeNow) => { await p.page.goto('about:blank'); await p.page.goto(p.home + '#' + codeNow()); await p.screen('install-share'); await p.clickText('나중에'); await p.screen('remote'); };
 
+/** What the page has written down. */
+const kept = (page, key) => page.eval(`(async () => { const { name } = (await indexedDB.databases()).find((d) => d.name.includes('-phone:' + new URL('.', location.href).pathname)); return new Promise((done) => { const open = indexedDB.open(name); open.onsuccess = () => { const ask = open.result.transaction('settings').objectStore('settings').get('${key}'); ask.onsuccess = () => { open.result.close(); done(ask.result ?? null); }; }; }); })()`);
+const waits = async (page) => (await kept(page, 'notebook'))?.out ?? [];
+const until = async (fn) => { for (let i = 0; i < 100; i++) { const x = await fn(); if (x) return x; await new Promise((ok) => setTimeout(ok, 50)); } return fn(); };
+/** The screen lock of a phone, written down. */
+const watchLock = (page) => page.send('Page.addScriptToEvaluateOnNewDocument', { source: `globalThis.__lock = 0; Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async () => { __lock++; const lock = { released: false, addEventListener() {}, async release() { if (!lock.released) { lock.released = true; __lock--; } } }; return lock; } } });` });
+/** The page's clock says the same time tomorrow. */
+const tomorrow = (page) => page.eval(`(() => { const Real = Date, now = () => Real.now() + 864e5; globalThis.Date = class extends Real { constructor(...x) { if (x.length) super(...x); else super(now()); } static now() { return now(); } }; })()`);
+const begin = async (p, pain = 0) => { await p.page.waitFor(`document.querySelector('.visit-before')`); await setPain(p.page, pain); await p.click('.visit-actions .main'); };
+/** Begins with the first movement and puts it aside after some seconds of it. */
+const putAside = async (p) => { const { page } = p; await begin(p); await page.waitFor(`document.querySelector('.visit-main .btn')`); await p.click('.visit-main .btn'); await hurry(page, 12); await new Promise((ok) => setTimeout(ok, 900)); await p.click('.topbar button'); await page.waitFor(`document.querySelector('dialog[open]')`); await hurry(page, 1); await p.click('dialog[open] .sheet-buttons .btn:nth-child(3)'); await page.waitFor(`document.querySelector('.now')`); };
+
 export const phoneScenes = {
   /** Somebody who only has a phone: the page is of use at once, and stays so without the internet. */
   async alone({ phone, assert }) {
@@ -74,7 +86,7 @@ export const phoneScenes = {
       const day = noon(), next = addDays(day, 1); await p.click('.plan .line'); await page.waitFor(`document.querySelector('dialog[open]')`); await p.shot('plan-sheet'); await pressIn(page, ko ? '다른 날로 옮기기' : 'Move to another day'); await page.waitFor(`document.querySelector('.pick-day')`); if (next.slice(0, 7) !== day.slice(0, 7)) await page.eval(`document.querySelectorAll('.pick-day .icon-btn')[1].click()`); await p.shot('plan-move'); await p.click(`.pick-day [data-k="${next}"]`);
       await page.waitFor(`document.querySelector('.days-grid [aria-pressed="true"]').dataset.k === '${next}'`); assert.ok(await page.eval(`Boolean(document.querySelector('.plan[data-state="later"]'))`)); await p.tab('today'); await page.waitFor(h1); assert.equal(await page.eval(h1), ko ? '오늘 운동' : "Today's session", 'nothing is left of it today');
       if (ko) { // and the Mac gets all of it
-        await pair(p, codeNow); for (let i = 0; i < 100 && !mac.book.routines.length; i++) await wait(50); await wait(300); assert.equal(mac.book.routines[0].name, '저녁 스트레칭'); assert.deepEqual(mac.book.routines[0].items, [{ id: 'neck_turn' }, { id: 'breath_lying' }, { id: 'open_book', sets: 3 }]); assert.equal(mac.book.rules[0].every, 2); assert.equal(mac.book.rules[0].time, '19:30'); assert.equal(Object.values(mac.book.days)[0].to, next); await link.forget();
+        await page.goto('about:blank'); await page.goto(p.home + '#' + codeNow()); await p.screen('stranger'); await p.clickText('연결하기'); await p.screen('install-share'); await p.clickText('나중에'); await p.screen('remote'); for (let i = 0; i < 100 && !mac.book.routines.length; i++) await wait(50); await wait(300); assert.equal(mac.book.routines[0].name, '저녁 스트레칭'); assert.deepEqual(mac.book.routines[0].items, [{ id: 'neck_turn' }, { id: 'breath_lying' }, { id: 'open_book', sets: 3 }]); assert.equal(mac.book.rules[0].every, 2); assert.equal(mac.book.rules[0].time, '19:30'); assert.equal(Object.values(mac.book.days)[0].to, next); await link.forget();
       }
     }
   },
@@ -110,5 +122,35 @@ export const phoneScenes = {
     await pair(p, codeNow); await page.eval(`globalThis.__deny = true; DeviceOrientationEvent.requestPermission = async () => 'denied'`); await p.click('#menu'); await p.click('[data-mode="camera"]'); await p.see('영상은 폰 밖으로 나가지 않아요.'); await p.click('#camera-start'); await p.see('아이폰 설정 > 앱 > Safari'); assert.equal(await page.eval(`document.querySelector('#title').textContent`), '카메라를 허용해 주세요.'); await p.shot('camera-refused');
     await page.eval('globalThis.__deny = false'); await p.click('#camera-start'); await page.waitFor(`document.querySelector('#title').textContent === '전신이 보여요'`); await p.click('#menu'); await p.click('[data-mode="sensor"]'); await p.click('#sensor-start'); await p.see('다시 열면 또 물어봐요.'); await p.shot('sensor-refused');
     const app = await phone(); await app.page.send('Page.addScriptToEvaluateOnNewDocument', { source: `Object.defineProperty(navigator, 'standalone', { get: () => true })` }); await app.page.goto(app.home + '#' + codeNow()); await app.screen('remote'); await app.click('#menu'); await app.click('[data-mode="camera"]'); await app.see('아이폰은 앱을 켤 때마다'); await app.page.eval('globalThis.__deny = true'); await app.click('#camera-start'); await app.see('앱을 완전히 닫았다 다시 열면');
+  },
+
+  /** What was made on this phone goes to a computer only after a yes to that computer. */
+  async consent({ phone, mac, link, codeNow, matrixOf, assert, wait }) {
+    const p = await phone({ ios: false }), { page } = p, other = codeNow().split('~').map((x, i) => (i === 3 ? 'B'.repeat(43) : x)).join('~'), title = `document.querySelector('#title').textContent`, goes = '이 폰의 운동 기록과 아픈 정도, 루틴을 보내요.';
+    const visitOnce = async () => { await p.tab('library'); await page.waitFor(`document.querySelector('.tile')`); await p.click('[data-k="box_squat"]'); await p.click('.move-do .main'); await begin(p, 3); await page.waitFor(`document.querySelector('.visit-main .btn')`); await p.click('.visit-main .btn'); for (let i = 0; i < 3; i++) await p.click('.ring'); await p.click('.topbar button'); await p.click('dialog[open] .sheet-buttons .btn:nth-child(2)'); await page.waitFor(`document.querySelector('.visit-after')`); await p.click('.visit-actions .bare'); await page.waitFor(`document.querySelector('.visit-done')`); await p.click('.visit-actions .main'); };
+    const go = async (code) => { await page.goto('about:blank'); await page.goto(p.home + (code ? '#' + code : '')); await page.waitFor(`document.querySelector('[data-tab="mac"]')`); };
+    await go(); await visitOnce(); await until(async () => (await waits(page)).length); assert.equal((await waits(page)).length, 1);
+    // nobody is known yet: a link of this network is asked about too, and a no keeps everything
+    await go(codeNow()); await p.screen('stranger'); assert.equal(await page.eval(title), '이 맥에 연결할까요?'); await p.see(goes); await p.shot('stranger-holds'); await wait(900); assert.equal(await page.eval('__offers'), 0); await p.clickText('연결하지 않기'); await p.screen('scan'); await go(); await wait(900); assert.equal(await page.eval('__offers'), 0); assert.equal((await waits(page)).length, 1); assert.equal(mac.sessions.length, 0);
+    // the scanner in here asks the same
+    await p.tab('mac'); await p.clickText('카메라 켜기'); await page.waitFor(`document.querySelector('#scan-video').readyState >= 2`); await page.eval(`drawTestQr(${JSON.stringify(matrixOf(p.home + '#' + codeNow()))})`); await p.screen('stranger'); await p.see(goes); assert.equal(await page.eval(`document.querySelector('#detail').textContent.includes('직접 찍었을 때만')`), false, 'it was just scanned'); await wait(900); assert.equal(await page.eval('__offers'), 0); await p.clickText('연결하지 않기'); await p.screen('scan'); assert.equal((await waits(page)).length, 1);
+    await go(codeNow()); await p.screen('stranger'); await p.clickText('연결하기'); await p.screen('remote'); await until(() => mac.sessions.length); assert.equal(mac.sessions.length, 1); assert.equal(mac.sessions[0].scores.pre.pain, 3); await until(async () => !(await waits(page)).length); assert.equal((await waits(page)).length, 0);
+    // the known Mac gets what comes later by itself, another one asks
+    await link.off(); await p.see('다시', { timeout: 45_000 }); await visitOnce(); await until(async () => (await waits(page)).length); await go(other); await p.screen('stranger'); assert.equal(await page.eval(title), '다른 맥이에요. 바꿀까요?'); await p.see(goes); await wait(500); assert.equal(await page.eval('__offers'), 0); await link.on(); await p.clickText('연결하지 않기'); await until(() => mac.sessions.length > 1); assert.equal(mac.sessions.length, 2);
+    // an empty phone looks for a computer without a question, and has something of its own when it answers at last
+    const q = await phone({ ios: false }); await link.off(); await link.on(); const code = codeNow(); await link.off(); await q.page.goto(q.home + '#' + code); await q.screen('trouble', 30_000); await q.tab('days'); await q.click('[data-k="add"]'); await pressIn(q.page, '앱이 짠 운동'); await until(async () => (await waits(q.page)).length); const n = mac.book.once.length;
+    await link.on(); await q.page.goto('about:blank'); await q.page.goto(q.home + '#' + codeNow()); await q.screen('stranger'); assert.equal(mac.book.once.length, n);
+  },
+
+  /** The same without a reload: the line comes up after the phone got something of its own. */
+  async late({ phone, mac, link, codeNow, assert, wait }) {
+    const p = await phone({ ios: false }), { page } = p; await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `const slow = RTCPeerConnection.prototype.setRemoteDescription; RTCPeerConnection.prototype.setRemoteDescription = async function (...x) { while (globalThis.__hold !== false) await new Promise((ok) => setTimeout(ok, 50)); return slow.apply(this, x); };` });
+    await page.goto(p.home + '#' + codeNow()); await p.screen('connecting'); await p.tab('days'); await p.click('[data-k="add"]'); await pressIn(page, '앱이 짠 운동'); await until(async () => (await waits(page)).length); await page.eval('globalThis.__hold = false'); await p.screen('stranger'); await wait(600);
+    assert.equal(mac.book.once.length, 0, 'nothing went before the answer'); assert.equal(link.info().state, 'waiting'); assert.equal(await kept(page, 'pairing'), null); await p.clickText('연결하기'); await until(() => mac.book.once.length); assert.equal(mac.book.once.length, 1);
+  },
+
+  /** Taken off on the Mac: the copy on the phone goes, and the phone says so wherever the person is. */
+  async forgotten({ phone, mac, link, codeNow, assert }) {
+    mac.config = { nick: '별이' }; const p = await phone(), { page } = p; await pair(p, codeNow); await p.tab('today'); await p.see('별이님'); await link.forget(); await p.see('맥에서 이 폰을 지워서, 폰의 기록도 지웠어요.'); await until(async () => !(await kept(page, 'notebook')).news); const left = await kept(page, 'notebook'); assert.equal(left.news, null); assert.equal(left.out.length, 0); assert.equal(await kept(page, 'pairing'), null); await p.tab('mac'); await p.screen('trouble'); await p.see('폰의 기록도 지웠어요.'); await p.shot('trouble-forgotten');
   },
 };
