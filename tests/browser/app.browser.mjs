@@ -206,7 +206,7 @@ async function introduceMyself(app, p, found) {
   await page('무엇이 있나요', async () => { await press(p, '밴드'); await press(p, '다음'); });
   await page('하루에 얼마나', async () => { assert.equal(await slide(p, '하루에 얼마나 할까요?', 1), '15분'); await press(p, '다음'); });
   await page('키가 얼마예요', async () => { await p.eval(`(() => { const f = document.querySelector('[role=spinbutton]'); f.focus(); f.value = '183'; f.dispatchEvent(new Event('input', { bubbles: true })); f.dispatchEvent(new Event('change', { bubbles: true })); })()`); await press(p, '다음'); });
-  await page('맥북을 이렇게');
+  await page('맥을 이렇게');
 }
 /** The last pages: a computer that can run a model is asked about one, others go straight on. */
 async function lastPage(app, p, found = null) {
@@ -283,7 +283,7 @@ const SCENARIOS = {
     await title(p, '동작'); let c = await app.get('/api/config'); assert.deepEqual([c.welcomed, c.safety.flags, c.safety.asked], [true, ['chest'], false]); // looking is always possible, exercising waits
     await p.open('#/'); await title(p, '먼저 의사에게'); await p.open('#/run'); await title(p, '먼저 의사에게'); await p.open('#/'); await title(p, '먼저 의사에게'); await press(p, '병원에 물어봤어요');
     for (const text of ['어디를 더 돌볼까요', '무엇이 있나요', '하루에 얼마나', '키가 얼마예요']) { await title(p, text); await press(p, '다음'); } // the questions left out before
-    await title(p, '맥북을 이렇게'); await press(p, '나중에'); await lastPage(app, p); await press(p, '둘러보기'); assert.ok((await plan(p)).length >= 3);
+    await title(p, '맥을 이렇게'); await press(p, '나중에'); await lastPage(app, p); await press(p, '둘러보기'); assert.ok((await plan(p)).length >= 3);
     assert.equal(await p.eval(`globalThis.__streams.length`), 0, 'the camera was never opened'); c = await app.get('/api/config'); assert.equal(c.safety.asked, true);
     await p.open('#/'); await plan(p); app.clean(); // and the first start does not come back
   }),
@@ -468,7 +468,7 @@ const SCENARIOS = {
 
     // while the place for the camera is being found: back to the page before, and no camera until it is asked for again
     const r = await app.page({ speed: 1, script: `${CAMERA};${SHELL}` }), on = (n) => r.waitFor(`globalThis.__streams.flatMap((s) => s.getTracks()).filter((t) => t.readyState === 'live').length === ${n}`, { timeout: 12000, label: `${n} cameras are on` });
-    await r.open('#/start?page=camera'); await press(r, '카메라 켜기'); await on(1); await cover(r, true); await title(r, '맥북을 이렇게', 9000); await on(0); await cover(r, false); await wait(700); assert.equal(await cameras(r), 0); await press(r, '카메라 켜기'); await on(1); app.clean();
+    await r.open('#/start?page=camera'); await press(r, '카메라 켜기'); await on(1); await cover(r, true); await title(r, '맥을 이렇게', 9000); await on(0); await cover(r, false); await wait(700); assert.equal(await cameras(r), 0); await press(r, '카메라 켜기'); await on(1); app.clean();
   }),
 
   /** Start, pause, again, skip and end without ever touching the pointer. */
