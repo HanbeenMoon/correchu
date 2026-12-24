@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """A better shoulder for body.bin: flesh.py says how the shoulder should look in many positions of the arm, this teaches the skin.
 
-usage: shoulder.py <body.bin from build_body.py> <out.bin>          Needs numpy and scipy, about four minutes.
+usage: shoulder.py <plain.bin from build_body.py> <out.bin> [calculated.npy]      Needs numpy and scipy, about four minutes.
+The third file keeps what flesh.py calculated, so that the steps after it can be tried again in seconds.
 
 1. More points on the shoulder. Every point that was there keeps its number and its resting place.
 2. Three helper joints for each side, which Body.update makes from the joints that are posed: "delt" takes half of the
@@ -19,7 +20,7 @@ from scipy.spatial import cKDTree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from flesh import Flesh, matrix
 
-SHAPES, POSES, OFTEN = 8, 110, 50
+SHAPES, POSES, OFTEN, IRON = 8, 110, 50, 120
 ease = lambda a, b, v: np.clip((v - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((v - a) / (b - a), 0, 1))
 
 
@@ -209,6 +210,7 @@ PULL = 0.38
 
 
 def many(F, axis, qs, cache=None):
+    """The settled flesh for every position; kept in a file if one is named. Delete it when flesh.py or the positions change."""
     if cache and os.path.exists(cache):
         return np.load(cache)
     WORK.update(flesh=F, axis=axis)
@@ -243,6 +245,31 @@ def frames(F, at, axis, q):
 
 
 JOINTS = ["", "clavicle", "shoulder", "delt", "roll0", "upperarm", "roll2", "upperarmTwist"]
+
+
+def iron(rest, goal, T, near, c):
+    """Takes sharp folds out of the calculated shapes, but keeps the form that the skin has at rest: both are smoothed, and what
+    smoothing takes from the resting skin is put back, turned with the skin."""
+    n = len(rest)
+    e = near.tocoo()
+    pull = coo_matrix((1 / np.maximum(np.linalg.norm(rest[e.row] - rest[e.col], axis=1), 0.003), (e.row, e.col)), shape=(n, n)).tocsr()
+    lap = diags(np.ones(n)) - diags(1 / np.asarray(pull.sum(1)).ravel()) @ pull
+    edges = {(t[k], t[(k + 1) % 3]) for t in T.tolist() for k in range(3)}
+    inside = np.ones(n)
+    inside[[i for a, b in edges if (b, a) not in edges for i in (a, b)]] = 0
+    solve = splu((diags(np.ones(n)) + c * diags(inside) @ lap @ lap).tocsc()).solve
+    friend = near.indices[near.indptr[:-1]]
+
+    def frame(x):
+        z = normals(x, T)
+        u = x[friend] - x
+        u -= (u * z).sum(1)[:, None] * z
+        u /= np.maximum(np.linalg.norm(u, axis=1, keepdims=True), 1e-9)
+        return np.stack([u, np.cross(z, u), z], 2)
+
+    soft = solve(rest)
+    detail = np.einsum("vba,vb->va", frame(soft), rest - soft)
+    return np.array([x + np.einsum("vab,vb->va", frame(x), detail) for x in (solve(g) for g in goal)])
 
 
 def main(source, target, cache=None):
@@ -281,8 +308,10 @@ def main(source, target, cache=None):
     e = np.unique(e[(e >= 0).all(1)], axis=0)
     near = coo_matrix((np.ones(len(e)), e.T), shape=(n, n)).tocsr()
     lap = diags(np.ones(n)) - diags(1 / np.maximum(np.asarray(near.sum(1)).ravel(), 1)) @ near
+    inner = grid[T]
+    goal = iron(P[v], goal, inner[(inner >= 0).all(1)], near, IRON)
     H = np.einsum("pvjd,pvkd->vjk", A - goal[:, :, None], A - goal[:, :, None]) / len(qs)
-    firm, tame = 4e-4, 1e-5
+    firm, tame = 4e-3, 1e-5
     rough = (lap.T @ lap).tocsr() * firm
     step = 1 / (np.linalg.eigvalsh(H)[:, -1] + firm * 6 + tame)[:, None]
     w, may = old.copy(), np.ones_like(old, bool)
@@ -302,7 +331,7 @@ def main(source, target, cache=None):
     # ---- 4. correction shapes, in the resting position ---------------------------------------------------------------------
     M = np.einsum("vj,pjab->pvab", w, np.stack([np.stack([R for R, _ in p]) for p in places]))
     rest = np.linalg.solve(M, (left * m)[..., None])[..., 0]
-    calm = splu((diags(np.ones(n)) + 2.0 * lap.T @ lap).tocsc())
+    calm = splu((diags(np.ones(n)) + 0.3 * lap.T @ lap).tocsc())
     rest = np.stack([calm.solve(r) for r in rest]) * m
     G = np.stack([signs(*q, axis) for q in qs])
     scale = np.sqrt((G ** 2).mean(0))
