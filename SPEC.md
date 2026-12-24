@@ -207,7 +207,7 @@ The Mac shows a QR code whose part after `#` holds the Mac's addresses, port, ce
 
 The link opens when the person opens the phone screen. When a phone is already known it also comes on by itself at start, without a code, so only known phones get in. A link that names another Mac than the one the phone knows, or an address outside the local network, is asked about on the phone first. Threats: [docs/threat-model.md](docs/threat-model.md).
 
-**Demo.** `demo/` is the same phone app with made-up records, playing itself in ten seconds: a saved video is put in, becomes a movement in a routine for today, and stands in the calendar. Everything it knows is in memory: it neither reads nor writes the browser's storage and has no Mac, camera or service worker. On the Mac, 코렉추 > 샘플로 둘러보기 starts the app a second time with a temporary data folder of its own, deleted at the end. The films and pictures for posts are made from these two ([docs/marketing.md](docs/marketing.md)).
+**Demo.** `demo/` is the same phone app with made-up records, playing itself in ten seconds: a saved video is put in, becomes a movement in a routine for today, and stands in the calendar. Everything it knows is in memory: it neither reads nor writes the browser's storage and has no Mac, camera or service worker. On the Mac, Correchu > 샘플로 둘러보기 starts the app a second time with a temporary data folder of its own, deleted at the end. The films and pictures for posts are made from these two ([docs/marketing.md](docs/marketing.md)).
 
 ## 11. Data and files
 

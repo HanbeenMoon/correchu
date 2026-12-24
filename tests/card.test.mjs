@@ -84,11 +84,11 @@ test('days in a row without a repeat are days one after the other', () => {
 
 test('the month shows what was done and nothing about the other days', () => {
   const plan = { key: `p_1|${day(-1)}`, routine: 'r_1' }, b = book({ rules: [rule({ start: day(-2) })] }), known = knownOfMonth({ book: b, sessions: [visit(day(-1), { plan }), visit(day(-10))], date: today, today, nick: '비밀 하늘' }), card = cardOf(known, ['streak']);
-  assert.equal(known.count, 2); assert.equal(card.title, '12월에 2일 했어요'); assert.equal(card.month.days.length, 31); assert.equal(card.month.blanks, 2);
+  assert.equal(known.count, 2); assert.equal(card.title, '12월에 2일 동안 운동했어요'); assert.equal(card.month.days.length, 31); assert.equal(card.month.blanks, 2);
   assert.deepEqual(card.month.days[22], { n: 23, done: true, color: 3, move: 'bird_dog' }); assert.deepEqual(card.month.days[13], { n: 14, done: true, color: null, move: 'bird_dog' });
   for (const d of [21, 23, 24, 30]) assert.deepEqual(card.month.days[d], { n: d + 1, done: false }, 'missed, still open and later look the same'); // the 22nd was planned and missed
   assert.equal(card.streak, null, 'one day is no row'); assert.doesNotMatch(JSON.stringify(card), /비밀|missed|open|later/); assert.deepEqual(cardOf(known, ['routine']).facts, ['비밀 루틴']);
-  assert.equal(knownOfMonth({ book: b, sessions: [], date: '2026-11-05', today }).streak.n, 0); assert.equal(knownOfMonth({ book: b, sessions: [], date: '2025-11-05', today }).title, '2025년 11월에 0일 했어요');
+  assert.equal(knownOfMonth({ book: b, sessions: [], date: '2026-11-05', today }).streak.n, 0); assert.equal(knownOfMonth({ book: b, sessions: [], date: '2025-11-05', today }).title, '2025년 11월에 0일 동안 운동했어요');
 });
 
 test('a measurement shows its values only when asked, and the beginning only when the difference is more than the error', () => {

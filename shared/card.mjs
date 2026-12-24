@@ -82,7 +82,7 @@ export function knownOfMonth({ book, sessions, date, today, first = 7, from = nu
   });
   const streak = month === today.slice(0, 7) ? inARow({ book, sessions, today, from }) : { n: 0, planned: false };
   const name = said(date, month.slice(0, 4) === today.slice(0, 4) ? { month: 'long' } : { year: 'numeric', month: 'long' }), count = days.filter((d) => d.done).length;
-  return { kind: 'month', title: t`${name}에 ${count}일 했어요`, days, blanks: page.findIndex((d) => d.slice(0, 7) === month), count, streak, routines: [...used], figures: [], nick };
+  return { kind: 'month', title: t`${name}에 ${count}일 동안 운동했어요`, days, blanks: page.findIndex((d) => d.slice(0, 7) === month), count, streak, routines: [...used], figures: [], nick };
 }
 
 // ---- the card ----

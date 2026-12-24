@@ -11,7 +11,7 @@
 - **세지 않는 것**: 카드에 쓰인 내용, 이름, 장소, 잰 값, 아픈 정도, 운동 이름, 영상 주소, 날짜와 시각. 사람이나 기기를 알아볼 수 있는 번호도 만들지 않아요.
 - **처음에는 꺼져 있어요.** 설정에서 직접 켠 뒤부터 세고, 끄면 그때까지 센 것도 바로 지워요.
 - **밖으로 보내지 않아요.** 내 기기에서 볼 수 있고, 내가 글로 복사해서 건넬 때만 밖으로 나가요.
-- **데모와 소개 사이트에서는 세지 않아요.** 데모는 아무것도 남기지 않는다는 약속이 먼저예요.
+- **데모와 홈페이지에서는 세지 않아요.** 데모는 아무것도 남기지 않는다는 약속이 먼저예요.
 - **앱에 아무것도 넣지 않아도 볼 수 있는 숫자**가 이미 있어요. 앱을 내려받은 횟수, SNS 프로필의 링크를 누른 횟수 같은 것이에요. 맨 아래 표에 있어요.
 
 동의한 사람의 숫자를 만든 사람이 받는 기능은 이 설계에 없어요. 그것은 따로 정할 일이고, 정하기 전에 답할 물음을 [아래](#sending-is-not-part-of-this)에 적었어요.
@@ -51,7 +51,7 @@ A closed list. Anything else is refused.
 ### Consent
 
 - A switch under Settings > Privacy, off at first. The first start does not ask about it and nothing brings it up later. While it is off nothing is counted, not even in memory.
-- Next to the switch: 카드를 몇 번 만들고 내보냈는지 이 기기에서만 세요. Under it, once it is on, the totals in plain words, a button that deletes them and one that copies exactly the words on the screen.
+- Next to the switch: 카드를 몇 번 만들고 내보냈는지 이 기기 안에서만 세어 둬요. Under it, once it is on, the totals in plain words, a button that deletes them and one that copies exactly the words on the screen.
 - Switching it off deletes the totals at once. So does deleting all records.
 
 ### In the code

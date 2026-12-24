@@ -12,7 +12,7 @@
 - **가려진 창**: 운동 중에 창이 가려지면 바로 멈추고, 3초가 지나면 카메라를 놓아요. 등·얼굴 사진도 3초 뒤에 그만둬요.
 - **유튜브**: 내가 허락하고 영상을 띄운 동안에만 `youtube-nocookie.com`의 재생기가 별도 프레임에서 돌아요. 그때 유튜브는 내 인터넷 주소와 본 영상을 알게 돼요. 그 프레임은 앱 화면과 기록을 읽을 수 없어요.
 - **내가 넣은 영상**: 파일은 기록 폴더에 복사해 둬요. 다른 기록처럼 암호화하지 않아요.
-- **공유 카드**: 내가 켠 항목만 그림에 들어가고, 저장·복사·공유를 눌러야 밖으로 나가요. 달력 카드에는 그달에 한 날이 늘 나와요. 한번 올린 그림은 다른 사람이 퍼 갈 수 있으니 별명과 장소는 필요할 때만 켜세요.
+- **공유 카드**: 내가 켠 항목만 그림에 들어가고, 저장·복사·공유를 눌러야 밖으로 나가요. 운동 카드에는 그날 한 동작 하나를 하는 3D 사람이, 달력 카드에는 그달에 운동한 날이 늘 나와요. 그날 바로 만든 카드에는 ‘오늘’이라고 쓰여요. 한번 올린 그림은 다른 사람이 퍼 갈 수 있으니 별명과 장소는 필요할 때만 켜세요.
 - **폰의 수첩**: 루틴, 운동 목록, 최근 운동한 날이 폰 브라우저에 남아요. 폰이 잠겨 있지 않으면 볼 수 있어요.
 - **모델과 앱 파일**: 모델은 크기와 해시가 목록과 같을 때만 써요. 앱은 공개된 코드에서 자동으로 만들고, 만든 기록을 확인할 수 있어요.
 
@@ -62,7 +62,7 @@ A file is copied to `moves/` in the data folder, under the name of its movement;
 
 ### Cards to share
 
-What stands on a card is decided in one place (`cardOf` in `shared/card.mjs`): the drawing gets what the person has switched on and nothing else, so nothing else can slip into the picture or its description. What could tell who, where or when, and every measured value, is off each time a card is opened. The one exception is the calendar card: the month and the days on which something was done are what it is made of, with a figure of a movement from each day. The file is named `correchu-card.png`, without a date. For **Copy**, the app's own window may write to the clipboard; no other page may. For **Share** on the Mac, the page hands over the bytes of a picture, never a path, and the app writes them to a temporary folder readable by you only. What happens to a picture after that is out of the app's hands.
+What stands on a card is decided in one place (`cardOf` in `shared/card.mjs`): the drawing gets what the person has switched on and nothing else, so nothing else can slip into the picture or its description. What could tell who, where or when, and every measured value, is off each time a card is opened. What stands on a card whatever is switched: on an exercise card, a figure doing one of the movements of that visit; on the calendar card, the month and the days on which something was done, with a figure of a movement from each day; and the word "today" in the title of a card made on the day itself. A picture posted at once therefore says that its maker exercised today, and one thing they did. The file is named `correchu-card.png`, without a date. For **Copy**, the app's own window may write to the clipboard; no other page may. For **Share** on the Mac, the page hands over the bytes of a picture, never a path, and the app writes them to a temporary folder readable by you only. What happens to a picture after that is out of the app's hands.
 
 ### The demo
 
