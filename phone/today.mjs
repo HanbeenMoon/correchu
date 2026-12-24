@@ -3,7 +3,8 @@ import { dayOf, nextPlanned, nextToday } from '../shared/calendar.mjs';
 import { EXERCISE } from '../shared/exercises.mjs';
 import { t } from '../shared/i18n.mjs';
 import { dayLabel, el } from '../web/js/lib.js';
-import { routineMark, signs } from './art.mjs';
+import { markOf, signs } from './art.mjs';
+import { nameOf } from './days.mjs';
 import { planFor } from './plans.mjs';
 import { minutesOf, visitOf } from './run.mjs';
 import { agoText, button, heading, longDay, repaint, row, sheet, timeText } from './screen.mjs';
@@ -45,7 +46,7 @@ export function mount(host, ctx, entry) {
     const args = { key: m.key, routine: m.routine };
     return [heading(title), el('p.sub', { text: sub }), m.items.length ? strip(m) : null,
       m.items.length ? start(args, m.did || m.off ? '' : 'main', m.did ? t`한 번 더` : t`시작`) : button(t`동작 넣기`, () => { tabs.go('days'); tabs.open('routine', { id: m.routine }); }, 'big main'),
-      ...m.more.map((p) => row({ before: routineMark(notebook.book.routines.find((r) => r.id === p.routine)?.color ?? 0), name: p.routine === 'auto' ? t`앱이 골라 주는 운동` : notebook.book.routines.find((r) => r.id === p.routine)?.name ?? '', sub: p.time ? timeText(p.time) : '', after: el('span.go', {}, t`시작`), 'data-k': p.key }, () => tabs.open('visit', { key: p.key, routine: p.routine })))];
+      ...m.more.map((p) => row({ before: markOf(notebook.book, p.routine), name: nameOf(notebook.book, p.routine), sub: p.time ? timeText(p.time) : '', after: el('span.go', {}, t`시작`), 'data-k': p.key }, () => tabs.open('visit', { key: p.key, routine: p.routine })))];
   }
   async function finish() {
     const yes = await sheet({ title: t`여기서 끝낼까요?`, text: visitOf(ctx.run.kept) ? t`지금까지 한 만큼 기록해요.` : t`아직 한 동작이 없어서 기록은 남지 않아요.`, buttons: [[t`끝내기`, true, 'main']] });

@@ -5,27 +5,26 @@ import { addDays } from '../shared/days.mjs';
 import { t } from '../shared/i18n.mjs';
 import { el } from '../web/js/lib.js';
 import { icon } from '../web/js/icons.js';
-import { routineMark, signs } from './art.mjs';
+import { markOf, marksOf, signs } from './art.mjs';
 import { ruleOf } from './plans.mjs';
 import { button, heading, longDay, monthName, repaint, repeatText, round, row, sheet, timeText, weekdayName } from './screen.mjs';
 
 const STATE = { done: '했어요', part: '조금 했어요', open: '오늘 할 것', later: '예정', missed: '못 했어요', skip: '이날은 빼 뒀어요', none: '' };
 
-/** The days of a page as buttons. state(date): its mark, or null. */
-function grid({ days, chosen, today, state, pick, month = null }) {
+/** The days of a page as buttons. of(date): { state, marks } of a day, or null. */
+function grid({ days, chosen, today, of, pick, month = null }) {
   return el('div.days-grid', {}, days.slice(0, 7).map((d) => el('i.days-head', { 'aria-hidden': 'true', text: weekdayName(weekday(d), 'narrow') })),
-    days.map((d) => { const s = state(d); return el('button', { type: 'button', 'data-k': d, 'data-state': s, 'data-out': month && d.slice(0, 7) !== month, 'aria-current': d === today && 'date', 'aria-pressed': d === chosen ? 'true' : 'false', 'aria-label': [longDay(d), s && t(STATE[s])].filter(Boolean).join(', '), onclick: () => pick(d) }, el('b', { text: Number(d.slice(8)) }), el('i')); }));
+    days.map((d) => { const x = of(d), s = x?.state; return el('button', { type: 'button', 'data-k': d, 'data-state': s, 'data-out': month && d.slice(0, 7) !== month, 'aria-current': d === today && 'date', 'aria-pressed': d === chosen ? 'true' : 'false', 'aria-label': [longDay(d), s && t(STATE[s])].filter(Boolean).join(', '), onclick: () => pick(d) }, el('b', { text: Number(d.slice(8)) }), el('span.days-marks', {}, x?.marks)); }));
 }
 /** Another day, from today on. Resolves with the day or null. */
 export function askDay(ctx, title) {
   const today = ctx.today(); let month = `${today.slice(0, 7)}-01`; const body = el('div.pick-day');
   return sheet({ title, body: (done) => { const paint = () => {
     const days = monthPage(month, ctx.first); repaint(body, el('div.days-move', {}, round('back', t`지난달`, () => { month = addMonths(month, -1); paint(); }, { disabled: month <= today }), el('strong', { text: monthName(month, today) }), round('next', t`다음 달`, () => { month = addMonths(month, 1); paint(); })),
-      grid({ days, chosen: null, today, month: month.slice(0, 7), state: () => null, pick: done })); for (const b of body.querySelectorAll('.days-grid button')) b.disabled = b.dataset.k < today;
+      grid({ days, chosen: null, today, month: month.slice(0, 7), of: () => null, pick: done })); for (const b of body.querySelectorAll('.days-grid button')) b.disabled = b.dataset.k < today;
   }; paint(); return body; } });
 }
-export const nameOf = (book, id) => (id === 'auto' ? t`앱이 골라 주는 운동` : book.routines.find((r) => r.id === id)?.name ?? t`지운 루틴`);
-const markOf = (book, id) => (id === 'auto' ? signs.today() : routineMark(book.routines.find((r) => r.id === id)?.color ?? 0));
+export const nameOf = (book, id) => (id === 'auto' ? t`앱이 짠 운동` : book.routines.find((r) => r.id === id)?.name ?? t`지운 루틴`);
 
 export function mount(host, ctx, entry) {
   const { notebook, tabs } = ctx, s = entry.state; s.day ??= ctx.today(); s.month ??= false; let shown = '';
@@ -52,25 +51,25 @@ export function mount(host, ctx, entry) {
   }
   const tick = (p) => act({ do: 'mark', key: p.key, at: notebook.book.marks[p.key] ? null : Date.now() });
   async function add() {
-    const { book } = notebook, id = await sheet({ title: t`무엇을 넣을까요?`, rows: [...book.routines.map((r) => ({ value: r.id, name: r.name, sub: t`동작 ${r.items.length}가지`, before: routineMark(r.color) })), { value: 'auto', name: t`앱이 골라 주는 운동`, before: signs.today() }, { value: 'new', name: t`새 루틴 만들기`, before: signs.plus() }] });
+    const { book } = notebook, id = await sheet({ title: t`무엇을 넣을까요?`, rows: [...book.routines.map((r) => ({ value: r.id, name: r.name, sub: t`동작 ${r.items.length}가지`, before: markOf(book, r.id) })), { value: 'auto', name: t`앱이 짠 운동`, before: markOf(book, 'auto') }, { value: 'new', name: t`새 루틴 만들기`, before: signs.plus() }] });
     if (id === 'new') tabs.open('routine', { id: 'new' }); else if (id) act({ do: 'once', once: { id: newId('o'), routine: id, date: s.day, time: null } });
   }
   function plan(p) {
     const { book } = notebook, can = !p.visit && !p.skip && p.date <= ctx.today(), done = p.state === 'done';
     return el('div.plan', { 'data-state': p.state }, row({ before: markOf(book, p.routine), name: nameOf(book, p.routine), sub: [p.time && timeText(p.time), p.cue, p.state === 'open' || p.state === 'later' ? '' : t(STATE[p.state])].filter(Boolean).join(', '), 'data-k': p.key }, () => void change(p)),
-      can || done ? el('button.tick', { type: 'button', 'data-k': `tick${p.key}`, 'aria-pressed': String(done), 'aria-label': t`${nameOf(book, p.routine)} 했어요`, disabled: !can, onclick: () => tick(p) }, icon('check', 22)) : null);
+      can || done ? el('button.tick', { type: 'button', 'data-k': `tick${p.key}`, 'data-color': String(book.routines.find((r) => r.id === p.routine)?.color ?? 'auto'), 'aria-pressed': String(done), 'aria-label': t`${nameOf(book, p.routine)} 했어요`, disabled: !can, onclick: () => tick(p) }, icon('check', 22)) : null);
   }
   function paint() {
     const today = ctx.today(), { book, visits } = notebook, key = JSON.stringify([s.day, s.month, today, book, visits.map((v) => [v.id, v.date]), visits.length]); if (key === shown) return; shown = key;
     const of = (date) => dayOf({ book, sessions: visits, date, today }), days = s.month ? monthPage(s.day, ctx.first) : Array.from({ length: 7 }, (_, i) => addDays(weekStart(s.day, ctx.first), i)), day = of(s.day), far = s.day.slice(0, 7) !== today.slice(0, 7) || !days.includes(today);
     repaint(host, el('section.days', {}, el('div.days-move', {}, heading(monthName(s.day, today)), far ? button(t`오늘로`, () => { s.day = ctx.today(); paint(); }, 'small') : null, round('back', s.month ? t`지난달` : t`지난주`, () => move(-1)), round('next', s.month ? t`다음 달` : t`다음 주`, () => move(1))),
-      grid({ days, chosen: s.day, today, month: s.month ? s.day.slice(0, 7) : null, state: (d) => { const x = of(d).state; return x === 'none' ? null : x; }, pick: (d) => { s.day = d; paint(); } }),
+      grid({ days, chosen: s.day, today, month: s.month ? s.day.slice(0, 7) : null, of: (d) => { const x = of(d); return x.state === 'none' ? null : { state: x.state, marks: marksOf(book, x) }; }, pick: (d) => { s.day = d; paint(); } }),
       el('button.days-more', { type: 'button', 'data-k': 'more', 'aria-expanded': String(s.month), 'aria-label': s.month ? t`한 주만 보기` : t`한 달 보기`, onclick: () => { s.month = !s.month; paint(); } }, el('i')),
       el('h2', { text: longDay(s.day) }),
-      day.plans.map(plan), day.extra.map((v) => el('div.plan', { 'data-state': 'done' }, el('div.line', {}, signs.today(), el('span.line-words', {}, el('strong', { text: t`운동했어요` }), el('small', { text: t`동작 ${new Set(v.summary.exercises.map((e) => e.exerciseId)).size}가지` }))))),
+      day.plans.map(plan), day.extra.map((v) => el('div.plan', { 'data-state': 'done' }, el('div.line', {}, markOf(book, v.plan?.routine ?? 'auto'), el('span.line-words', {}, el('strong', { text: t`운동했어요` }), el('small', { text: t`동작 ${new Set(v.summary.exercises.map((e) => e.exerciseId)).size}가지` }))))),
       !day.plans.length && !day.extra.length ? el('p.sub', { text: s.day < today ? t`이날은 기록이 없어요` : t`아직 정한 운동이 없어요` }) : null,
       s.day >= today ? el('button.add', { type: 'button', 'data-k': 'add', onclick: () => void add() }, signs.plus(), t`이날에 넣기`) : null,
-      el('h2', { text: t`내 루틴` }), book.routines.map((r) => row({ before: routineMark(r.color), name: r.name, sub: [t`동작 ${r.items.length}가지`, repeatText(ruleOf(book, r.id, today).rule)].join(', '), after: icon('next', 20), 'data-k': r.id }, () => tabs.open('routine', { id: r.id }))),
+      el('h2', { text: t`내 루틴` }), book.routines.map((r) => row({ before: markOf(book, r.id), name: r.name, sub: [t`동작 ${r.items.length}가지`, repeatText(ruleOf(book, r.id, today).rule)].join(', '), after: icon('next', 20), 'data-k': r.id }, () => tabs.open('routine', { id: r.id }))),
       el('button.add', { type: 'button', 'data-k': 'new', onclick: () => tabs.open('routine', { id: 'new' }) }, signs.plus(), t`새 루틴`)));
   }
   /** A stroke to the side turns the page. */

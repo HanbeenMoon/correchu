@@ -6,7 +6,7 @@ import { pageOf, readLink } from '../shared/source.mjs';
 import { askYoutube, createPlayer, linkCard, TROUBLE } from '../web/js/player.js';
 import { el } from '../web/js/lib.js';
 import { icon } from '../web/js/icons.js';
-import { routineMark, signs } from './art.mjs';
+import { markOf, signs } from './art.mjs';
 import { amountText, button, heading, repaint, round, sheet, siteText, stepper, toast, topBar } from './screen.mjs';
 import { figureOf, pictures, stage } from './stage.mjs';
 
@@ -58,7 +58,7 @@ function show(host, ctx, e, { title = null } = {}) {
 export function move(host, ctx, entry) {
   const { id } = entry.args, { notebook, tabs } = ctx; let end = () => {}, shown = '';
   async function into() {
-    const { routines } = notebook.book, to = await sheet({ title: t`어느 루틴에 넣을까요?`, rows: [...routines.map((r) => ({ value: r.id, name: r.name, sub: t`동작 ${r.items.length}가지`, before: routineMark(r.color) })), { value: 'new', name: t`새 루틴 만들기`, before: signs.plus() }] });
+    const { routines } = notebook.book, to = await sheet({ title: t`어느 루틴에 넣을까요?`, rows: [...routines.map((r) => ({ value: r.id, name: r.name, sub: t`동작 ${r.items.length}가지`, before: markOf(notebook.book, r.id) })), { value: 'new', name: t`새 루틴 만들기`, before: signs.plus() }] });
     if (to === 'new') { tabs.go('days'); tabs.open('routine', { id: 'new', add: id }); return; } const r = routines.find((x) => x.id === to); if (!r) return;
     toast(r.items.length < MOST.items && notebook.act({ do: 'routine', routine: { ...r, items: [...r.items, { id }] } }) ? t`${r.name}에 넣었어요` : t`${MOST.items}가지까지 넣을 수 있어요`);
   }

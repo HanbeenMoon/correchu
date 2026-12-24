@@ -1,20 +1,20 @@
 // The figure on the phone page. The engine and the body come after the first screen, so the page works before they arrive and without them.
 let parts;
-const load = () => parts ??= Promise.all([import('../web/figure/index.mjs'), import('../web/figure/moves/index.mjs'), import('./scenes.mjs')])
-  .then(([engine, { MOVES }, scenes]) => ({ ...engine, MOVES, scenes }));
+const load = () => parts ??= Promise.all([import('../web/figure/index.mjs'), import('../web/figure/moves/index.mjs'), import('../web/figure/moves/place.mjs'), import('./scenes.mjs')])
+  .then(([engine, { MOVES }, { placeFigure }, scenes]) => ({ ...engine, MOVES, placeFigure, scenes }));
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-const STANDS_FOR = { stand: 'tall_stand', sit: 'breath_seated', mat: 'breath_lying' };
-/** The figure of a movement, or of the place where one of the person's own is done: nobody can draw what is in their video. */
-export const figureOf = ({ id, own, place }) => (own ? STANDS_FOR[place] : id);
+/** The figure of a movement, or somebody at the place where one of the person's own is done: nobody can draw what is in their video. */
+export const figureOf = ({ id, own, place }) => (own ? `place:${place}` : id);
 /** Facing us the figure works like a mirror, on the mat it keeps the true side; the numbers of a one-sided movement show the right one (web/js/guide.js). */
 const mirrored = (data, side) => { const facing = !data.hold && !data.things?.some(x => (Array.isArray(x) ? x[0] : x) === 'mat'); return facing ? side !== 'left' : side === 'left'; };
 
-/** what: 'camera' | 'remote' | 'sensor:<placement>' | an exercise id */
-function sceneOf({ MOVES, scenes }, what) {
+/** what: 'camera' | 'remote' | 'sensor:<placement>' | 'place:<stand, sit or mat>' | an exercise id */
+function sceneOf({ MOVES, placeFigure, scenes }, what) {
   const [name, placement] = what.split(':');
   const pad = [.06, .1, .06, .07];
   if (name === 'sensor') return { move: scenes.sensor(placement), under: null, pad };
+  if (name === 'place') return { move: placeFigure(placement), under: null, pad };
   if (name === 'camera') return { move: scenes.camera, under: scenes.sightAndDistance, pad: [.06, .1, .06, .16] };
   return { move: name === 'remote' ? scenes.remote : MOVES[name] ?? scenes.remote, under: null, pad };
 }

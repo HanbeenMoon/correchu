@@ -1,10 +1,11 @@
 // What the pages of a person's own movements share: a video in its frame, the line under it, the figure of a place, and taking in what is dropped or pasted.
 import { t } from '../../shared/i18n.mjs';
 import { pageOf, readLink, siteName } from '../../shared/source.mjs';
-import { MOVES } from '../figure/moves/index.mjs';
 import { icon } from './icons.js';
 import { clock, el } from './lib.js';
 import { askYoutube, createPlayer, linkCard, TROUBLE } from './player.js';
+
+export { placeFigure } from '../figure/moves/place.mjs';
 
 export const howLong = (s) => (s < 60 ? t`${s}초` : s % 60 ? t`${Math.floor(s / 60)}분 ${s % 60}초` : t`${s / 60}분`);
 
@@ -20,11 +21,6 @@ export function cleanName(text, { file = false, max = 40 } = {}) {
   if (s.length <= max) return s;
   const cut = s.slice(0, max + 1).replace(/\s+\S*$/, ''); return (cut.length > max / 2 && cut.length <= max ? cut : [...s].reduce((a, c) => (a.length + c.length <= max ? a + c : a), '')).trim();
 }
-
-// ---- a figure where no picture is -----------------------------------------------------------------------------------
-const PLACES = { stand: ['stand', [], { az: 26, el: 6 }], sit: ['sit', ['stool'], { az: 34, el: 10 }], mat: null }; // whoever lies needs the floor under the back, and one of the app's movements begins just so
-/** Somebody who stands, sits or lies there and does nothing yet: which movement it is, only the person knows. */
-export const placeFigure = (place) => { if (place === 'mat') { const { poses, steps, ...more } = MOVES.glute_bridge; return { ...more, poses, steps: [{ to: steps[0].to }], view: { az: 62, el: 14 }, focus: [], wrong: undefined }; } const [from, things, view] = PLACES[place] ?? PLACES.stand; return { poses: { still: { from } }, steps: [{ to: 'still' }], things, view, focus: [] }; };
 
 // ---- a video in its frame -------------------------------------------------------------------------------------------
 /**

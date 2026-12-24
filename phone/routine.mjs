@@ -1,9 +1,9 @@
 // A routine: its name and mark, its movements in order, and when it comes back. What was typed stays when the page is closed in the middle.
-import { MOST, newId } from '../shared/book.mjs';
+import { COLORS, MOST, newId } from '../shared/book.mjs';
 import { EXERCISE } from '../shared/exercises.mjs';
 import { t } from '../shared/i18n.mjs';
 import { el } from '../web/js/lib.js';
-import { MARK_COUNT, routineMark, signs } from './art.mjs';
+import { signs } from './art.mjs';
 import { repeatActs, ruleOf } from './plans.mjs';
 import { minutesOf } from './run.mjs';
 import { button, heading, repaint, round, sheet, stepper, topBar, weekdayName } from './screen.mjs';
@@ -13,7 +13,7 @@ import { pictures } from './stage.mjs';
 export function mount(host, ctx, entry) {
   const { notebook, tabs } = ctx, { args, state: s } = entry, pics = pictures(), old = notebook.book.routines.find((r) => r.id === args.id) ?? null, today = ctx.today(), { rule, more } = ruleOf(notebook.book, args.id, today); let drag = null;
   if (!old && args.id !== 'new' && !s.draft) queueMicrotask(() => tabs.back({ ask: false })); // it was deleted on the Mac meanwhile
-  const first = () => ({ id: old?.id ?? newId('r'), name: old?.name ?? '', color: old?.color ?? notebook.book.routines.length % MARK_COUNT, items: (old?.items ?? []).map((x) => ({ ...x })), kind: !rule ? 'none' : rule.every ? 'every' : 'days', days: rule?.days ?? [1, 3, 5], every: rule?.every ?? 2, time: rule?.time ?? '', cue: rule?.cue ?? '' });
+  const first = () => ({ id: old?.id ?? newId('r'), name: old?.name ?? '', color: old?.color ?? notebook.book.routines.length % COLORS, items: (old?.items ?? []).map((x) => ({ ...x })), kind: !rule ? 'none' : rule.every ? 'every' : 'days', days: rule?.days ?? [1, 3, 5], every: rule?.every ?? 2, time: rule?.time ?? '', cue: rule?.cue ?? '' });
   if (!s.draft) { s.draft = first(); s.was = JSON.stringify(s.draft); if (args.add) s.draft.items.push({ id: args.add }); }
   const d = s.draft, touched = () => JSON.stringify(d) !== s.was, keep = () => ctx.draft({ args: { id: args.id }, state: s });
 
@@ -50,7 +50,7 @@ export function mount(host, ctx, entry) {
     const name = el('input.field.name', { type: 'text', maxlength: MOST.name, value: d.name, placeholder: t`이름, 예: 아침 운동`, 'aria-label': t`루틴 이름`, 'data-k': 'name', autocomplete: 'off', enterkeyhint: 'done', oninput: (e) => { d.name = e.target.value; keep(); }, onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) e.target.blur(); } });
     const week = Array.from({ length: 7 }, (_, i) => ((i + ctx.first - 1) % 7) + 1);
     repaint(host, el('section.edit', {}, topBar(ctx), heading(old ? t`루틴 고치기` : t`새 루틴`), name,
-      el('div.marks', { role: 'group', 'aria-label': t`표시` }, Array.from({ length: MARK_COUNT }, (_, i) => el('button', { type: 'button', 'data-k': `mark${i}`, 'aria-label': t`표시 ${i + 1}`, 'aria-pressed': String(d.color === i), onclick: () => { d.color = i; keep(); paint(); } }, routineMark(i)))),
+      el('div.marks', { role: 'group', 'aria-label': t`색` }, Array.from({ length: COLORS }, (_, i) => el('button', { type: 'button', 'data-k': `mark${i}`, 'aria-label': t`색 ${i + 1}`, 'aria-pressed': String(d.color === i), onclick: () => { d.color = i; keep(); paint(); } }, el('i.mark', { 'data-color': i, 'data-state': 'done' })))),
       el('h2', { text: t`동작` }), total, el('div.items', {}, d.items.map(item)), el('button.add', { type: 'button', 'data-k': 'add', onclick: pick }, signs.plus(), t`동작 넣기`),
       el('h2', { text: t`반복` }), el('div.chips', { role: 'group', 'aria-label': t`반복` }, chip(t`안 함`, d.kind === 'none', () => { d.kind = 'none'; }, 'none'), chip(t`요일마다`, d.kind === 'days', () => { d.kind = 'days'; }, 'days'), chip(t`며칠마다`, d.kind === 'every', () => { d.kind = 'every'; }, 'every')),
       d.kind === 'days' ? el('div.week', { role: 'group', 'aria-label': t`요일` }, week.map((n) => chip(weekdayName(n, 'narrow'), d.days.includes(n), () => { d.days = d.days.includes(n) ? d.days.filter((x) => x !== n) : [...d.days, n]; }, `d${n}`, { 'aria-label': weekdayName(n, 'long') }))) : null,

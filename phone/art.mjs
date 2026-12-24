@@ -39,10 +39,10 @@ export const signs = {
   close: () => svg('0 0 20 20', line('M5.5 5.5l9 9M14.5 5.5l-9 9')),
 };
 
-/** The six marks of routines. The app has one ink, so they differ in shape: a small one can be told apart by everybody. */
-const MARKS = ['M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14z', 'M4 4h12v12H4z', 'M10 2.6 18 17H2z', 'M10 1.8 18.2 10 10 18.2 1.8 10z', 'M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm0 4a3 3 0 1 1 0 6 3 3 0 0 1 0-6z', 'M7.4 2.6h5.2v4.8h4.8v5.2h-4.8v4.8H7.4v-4.8H2.6V7.4h4.8z'];
-export const routineMark = n => { const node = svg('0 0 20 20', ['path', { d: MARKS[n] ?? MARKS[0], fill: 'currentColor', 'fill-rule': 'evenodd' }]); node.setAttribute('class', 'mark-' + n); node.setAttribute('aria-hidden', 'true'); return node; };
-export const MARK_COUNT = MARKS.length;
+/** The mark of a routine, as on the Mac (web/css/mark.css): its colour, and as a shape what became of it on a day. id: a routine or 'auto', what the app chooses. */
+export const markOf = (book, id, state = 'done') => el('i.mark', { 'data-color': String(book.routines.find(r => r.id === id)?.color ?? 'auto'), 'data-state': state, 'aria-hidden': 'true' });
+/** The same for a whole day: one mark for everything planned or done, three at most. */
+export const marksOf = (book, day) => [...day.plans.filter(p => p.state !== 'skip').map(p => [p.routine, p.state]), ...day.extra.map(v => [v.plan?.routine ?? 'auto', 'done'])].slice(0, 3).map(([id, state]) => markOf(book, id, state));
 
 export const thread = () => el('div.thread', { 'aria-hidden': 'true' }, el('i'), svg('-8 14 26 32', ['path', { d: 'M3 14h4l1 3c7 3 5 15-3 29C-3 32-5 20 2 17z', fill: 'currentColor' }]));
 
