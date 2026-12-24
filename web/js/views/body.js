@@ -3,7 +3,7 @@ import { mirrorPose } from '../../figure/pose.mjs';
 import { MOVES } from '../../figure/moves/index.mjs';
 import { LARGER, marks } from '../../figure/measured.mjs';
 import { t } from '../../../shared/i18n.mjs';
-import { baselineSessions, compareToBaseline, dayValue } from '../../../shared/insight.mjs';
+import { dayValue, daysWith, isLow, readParts as read, usualOf } from '../../../shared/insight.mjs';
 import { byHandMetrics, byHandProblem } from '../../../shared/measure.mjs';
 import { BY_HAND, METRICS } from '../../../shared/metric-defs.mjs';
 import { protocolSeconds } from '../../../shared/protocols.mjs';
@@ -54,22 +54,6 @@ const EXTRA = {
 
 // ---- numbers ----
 const dayKeys = (parts) => [...new Set(Object.values(parts).flatMap((p) => [...p.keys, ...(p.tilt ? [p.tilt] : [])]))];
-/** One record a day that has one of these values; a movement tried on its own does not stand for a day with an ordinary record (as in shared/insight.mjs). */
-function daysWith(sessions, keys) {
-  const by = Map.groupBy(sessions.filter((s) => keys.some((k) => dayValue(s, k) !== null)), (s) => s.date);
-  return [...by].sort(([a], [b]) => a.localeCompare(b)).map(([date, list]) => ({ date, session: list.findLast((s) => s.kind !== 'free') ?? list.at(-1) }));
-}
-const isLow = (s, k) => (s.summary.metrics.pre?.[k] ?? s.summary.metrics.single?.[k])?.q === 'low';
-function read(session, keys) {
-  const all = keys.map((k) => dayValue(session, k));
-  return all.includes(null) ? null : { v: all.reduce((a, b) => a + b, 0), low: keys.some((k) => isLow(session, k)) };
-}
-/** The person's usual value of a part and how far one day may lie from it without meaning anything. */
-function usualOf(sessions, days, keys) {
-  const each = keys.map((k) => compareToBaseline(sessions, k)), first = new Set(keys.flatMap((k) => baselineSessions(sessions, k).map((s) => s.date))), had = days.filter((d) => read(d.session, keys));
-  if (each.includes(null)) return null;
-  return { base: each.reduce((a, c) => a + c.base, 0), mdc: Math.hypot(...each.map((c) => c.mdc)), known: had.length > 3, judged: (date) => !first.has(date) && had.findIndex((d) => d.date === date) >= 3 };
-}
 const digits = (key) => METRICS[key].digits ?? 1, size = (key, v) => Math.abs(v).toFixed(digits(key)), unitOf = (key) => t(METRICS[key].unit);
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 

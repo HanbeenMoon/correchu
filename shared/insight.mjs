@@ -67,3 +67,22 @@ export function beforeAfter(session, sessions, defs) {
     return { key, pre: pre[key].v, post: post[key].v, delta, mdc, source, low: pre[key].q === 'low' || post[key].q === 'low', change: classifyChange(delta, mdc), tier: defs[key].tier };
   }).sort((a, b) => order[a.tier] - order[b.tier] || Math.abs(b.delta) / (b.mdc || 1) - Math.abs(a.delta) / (a.mdc || 1));
 }
+
+// ---- parts of the body: one number out of several values, such as the head from the plumb line ----
+/** One record a day that has one of these values; a movement tried on its own does not stand for a day with an ordinary record. */
+export function daysWith(sessions, keys) {
+  const by = Map.groupBy(sessions.filter((s) => keys.some((k) => dayValue(s, k) !== null)), (s) => s.date);
+  return [...by].sort(([a], [b]) => a.localeCompare(b)).map(([date, list]) => ({ date, session: list.findLast((s) => s.kind !== 'free') ?? list.at(-1) }));
+}
+export const isLow = (s, k) => (s.summary.metrics.pre?.[k] ?? s.summary.metrics.single?.[k])?.q === 'low';
+/** { v, low } or null when one of the values is missing. */
+export function readParts(session, keys) {
+  const all = keys.map((k) => dayValue(session, k));
+  return all.includes(null) ? null : { v: all.reduce((a, b) => a + b, 0), low: keys.some((k) => isLow(session, k)) };
+}
+/** The person's usual value of a part and how far one day may lie from it without meaning anything. days: from daysWith. */
+export function usualOf(sessions, days, keys) {
+  const each = keys.map((k) => compareToBaseline(sessions, k)), first = new Set(keys.flatMap((k) => baselineSessions(sessions, k).map((s) => s.date))), had = days.filter((d) => readParts(d.session, keys));
+  if (each.includes(null)) return null;
+  return { base: each.reduce((a, c) => a + c.base, 0), mdc: Math.hypot(...each.map((c) => c.mdc)), known: had.length > 3, judged: (date) => !first.has(date) && had.findIndex((d) => d.date === date) >= 3 };
+}

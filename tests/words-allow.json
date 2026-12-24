@@ -2,6 +2,8 @@
   "It doesn't diagnose or treat.": "denial",
   "진단이나 치료는 하지 않아요.": "denial",
   "질병이 있는지 판단하거나 치료하지 않아요.": "denial",
+  "의료 진단이 아니에요.": "denial",
+  "Not a medical diagnosis.": "denial",
   "It can't tell whether you have a condition, and it doesn't treat one.": "denial",
   "It can’t tell whether you have a condition, and it doesn’t treat one.": "denial",
   "진단받은 질환, 수술 이력, 임신이 있으면 먼저 의사와 상의하세요.": "doctor",
