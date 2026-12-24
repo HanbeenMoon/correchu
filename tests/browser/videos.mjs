@@ -3,7 +3,7 @@ const PAGE = ({ duration, title, error }) => `<!doctype html><meta charset="utf-
 let state = -1, time = Number(new URLSearchParams(location.search).get('start') || 0), rate = 1, last = performance.now(), heard = false;
 const say = (event, info) => parent.postMessage(JSON.stringify({ event, info, id: 1, channel: 'widget' }), '*'), set = (s) => { state = s; say('infoDelivery', { playerState: s, currentTime: time }); };
 setInterval(() => { const n = performance.now(); if (state === 1) { time += (n - last) / 1000 * rate; if (time >= ${duration}) { time = ${duration}; set(0); } } last = n; if (heard) say('infoDelivery', { currentTime: time, playbackRate: rate }); }, 100);
-const commands = { playVideo() { set(3); setTimeout(() => set(1), 60); }, pauseVideo() { set(2); }, seekTo(s) { time = s; set(state); }, setPlaybackRate(r) { rate = r; }, mute() {}, unMute() {} };
+const commands = { playVideo() { ${error ? '/* a video that is gone or not allowed here never starts */' : 'set(3); setTimeout(() => set(1), 60);'} }, pauseVideo() { set(2); }, seekTo(s) { time = s; set(state); }, setPlaybackRate(r) { rate = r; }, mute() {}, unMute() {} };
 addEventListener('message', (e) => { let m; try { m = JSON.parse(e.data); } catch { return; }
   if (m.event === 'listening' && !heard) { heard = true; say('initialDelivery', { duration: ${duration}, videoData: { title: ${JSON.stringify(title)} }, playerState: state, currentTime: time }); ${error ? `say('onError', ${error});` : ''} }
   if (m.event === 'command') commands[m.func]?.(...(m.args || [])); });
