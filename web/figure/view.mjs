@@ -3,7 +3,7 @@
 import{add,sub,mul,dot,cross,unit,rad,spin}from'./math.mjs';
 import{box,rod,place,along,capsules,spinePoints}from'./shapes.mjs';
 
-const CAPS=26;
+const CAPS=26,JOINTS=43,SHAPES=8; // as many as in body.bin
 const LIGHT=`
 uniform vec4 capA[${CAPS}],capB[${CAPS}];uniform int caps;uniform vec3 sun;
 float open(vec3 p,vec3 n){ // how much sky a point sees
@@ -44,13 +44,24 @@ vec2 wear(vec3 p){ // a T-shirt and shorts, cut out in the resting position: met
 }`;
 const BODY_V=`#version 300 es
 precision highp float;precision highp int;
-layout(location=0) in vec3 at;layout(location=1) in vec3 normal;layout(location=2) in uvec4 joint;layout(location=3) in vec4 weight;layout(location=4) in vec3 breathe;layout(location=5) in float heat;
-uniform vec4 bone[111];uniform mat4 view;uniform float breath,worn;${LIGHT}${WEAR}
+layout(location=0) in vec3 at;layout(location=1) in vec3 normal;layout(location=2) in uvec4 joint;layout(location=3) in vec4 weight;layout(location=4) in vec3 breathe;layout(location=5) in float heat;layout(location=6) in uint slot;layout(location=7) in vec4 slopeU;layout(location=8) in vec4 slopeV;layout(location=9) in float seam;
+uniform vec4 bone[${JOINTS*3}],pull[${SHAPES/2}];uniform highp sampler2D shape;uniform mat4 view;uniform float breath,worn;${LIGHT}${WEAR}
 centroid out vec3 vp,vn,vs,vr;centroid out float vh;
 mat3x4 J(uint j){int i=int(j)*3;return mat3x4(bone[i],bone[i+1],bone[i+2]);}
+void flesh(inout vec3 p,inout vec3 n){ // what the joints cannot do for a shoulder, see Body.settle; the right side is the mirror image
+  int wide=textureSize(shape,0).x,k=int(slot)-1,right=k>=wide?1:0;vec3 a=vec3(0.),b=vec3(0.);k-=right*wide;
+  for(int i=0;i<${SHAPES};i++){float s=pull[right*${SHAPES/4}+i/4][i%4];a+=texelFetch(shape,ivec2(k,i),0).xyz*s;b+=texelFetch(shape,ivec2(k,i+${SHAPES}),0).xyz*s;}
+  vec3 m=vec3(right==1?-1.:1.,1.,1.);p+=a*m;n=normalize(n+b*m);
+}
+vec3 upright(mat3x4 m,vec3 p,vec3 n){ // the true normal: two directions along the skin, moved with the joints and with the change of the weights
+  vec3 u=normalize(cross(normal,abs(normal.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),v=cross(normal,u);vec4 q=vec4(p,1.);vec3 o=q*m; // seen from where the point is, so that small numbers are added
+  mat4x3 at=mat4x3(q*J(joint.x)-o,q*J(joint.y)-o,q*J(joint.z)-o,q*J(joint.w)-o);
+  return normalize(cross(vec4(u-n*dot(n,u),0.)*m+at*slopeU,vec4(v-n*dot(n,v),0.)*m+at*slopeV));
+}
 void main(){
   mat3x4 m=J(joint.x)*weight.x+J(joint.y)*weight.y+J(joint.z)*weight.z+J(joint.w)*weight.w;
-  vec2 w=wear(at);vr=at;vp=vec4(at+breathe*breath+normal*worn*.004*smoothstep(-.006,.006,max(w.x,w.y)),1.)*m;vn=normalize(vec4(normal,0.)*m);
+  vec2 w=wear(at);vr=at;vec3 p=at,n=normal;if(slot>0u) flesh(p,n);
+  vp=vec4(p+breathe*breath+n*worn*.004*smoothstep(-.006,.006,max(w.x,w.y)),1.)*m;vn=normalize(vec4(n,0.)*m);if(seam>0.) vn=normalize(mix(vn,upright(m,p,n),seam));
   vs=vec3(mix(1.,open(vp+vn*.004,vn),.92)*mix(.55,1.,smoothstep(-.02,.22,vp.y+max(vn.y,0.)*.2)),lit(vp+vn*.01,1.35),0.);
   vh=heat;gl_Position=view*vec4(vp,1.);
 }`;
@@ -135,11 +146,16 @@ export class Painter{
     const put=(loc,array,size,type,norm,whole)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,array,gl.STATIC_DRAW);gl.enableVertexAttribArray(loc);if(whole) gl.vertexAttribIPointer(loc,size,type,0,0);else gl.vertexAttribPointer(loc,size,type,norm,0,0);};
     put(0,data.at,3,gl.FLOAT);put(1,data.normal,3,gl.FLOAT);put(2,data.joints,4,gl.UNSIGNED_BYTE,false,true);put(3,data.weights,4,gl.UNSIGNED_BYTE,true);
     const br=new Float32Array(n*3);for(let i=0;i<br.length;i++) br[i]=data.breathe[i]/127*data.meta.breatheScale;put(4,br,3,gl.FLOAT);
-    gl.enableVertexAttribArray(5);
+    gl.enableVertexAttribArray(5);put(6,data.shape.slot,1,gl.UNSIGNED_SHORT,false,true);
+    const h=data.shape,half=(o)=>Float32Array.from({length:n*4},(_,i)=>h.slope[(i>>2)*8+o+(i&3)]);put(7,half(0),4,gl.FLOAT);put(8,half(4),4,gl.FLOAT);put(9,h.seam,1,gl.FLOAT);
+    const cells=new Float32Array(h.n*h.many*8);this.shape=gl.createTexture(); // rows: first the moves, then the turns of the normals
+    for(let i=0;i<h.n*h.many;i++){cells.set(h.move.subarray(i*3,i*3+3),i*4);cells.set(h.tilt.subarray(i*3,i*3+3),(h.n*h.many+i)*4);}
+    gl.bindTexture(gl.TEXTURE_2D,this.shape);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,h.n,h.many*2,0,gl.RGBA,gl.FLOAT,cells);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
     const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,data.index,gl.STATIC_DRAW);
     this.ground=gl.createVertexArray();gl.bindVertexArray(this.ground);const g=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,g);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
     gl.bindVertexArray(null);
-    this.rows=new Float32Array(444);
+    this.rows=new Float32Array(JOINTS*12);this.pull=new Float32Array(SHAPES*2);
   }
   #program(v,f){
     const gl=this.gl,p=gl.createProgram();
@@ -207,7 +223,7 @@ export class Painter{
   #figure(body,scene,caps,o){
     const gl=this.gl,{cam,look}=scene,{p,at}=this.body;
     gl.useProgram(p);gl.uniformMatrix4fv(at.view,false,cam.m);gl.uniform3fv(at.eye,cam.eye);this.#light(at,o.ghost?[]:caps,look,cam);
-    gl.uniform4fv(at.bone,body.rows(this.rows));gl.uniform1f(at.breath,body.breath);gl.uniform3fv(at.clay,o.color);gl.uniform3fv(at.hot,o.ghost&&scene.trace?look.trace:look.hot);
+    gl.uniform4fv(at.bone,body.rows(this.rows));body.pull.forEach((p,i)=>this.pull.set(p,i*SHAPES));gl.uniform4fv(at.pull,this.pull);gl.bindTexture(gl.TEXTURE_2D,this.shape);gl.uniform1f(at.breath,body.breath);gl.uniform3fv(at.clay,o.color);gl.uniform3fv(at.hot,o.ghost&&scene.trace?look.trace:look.hot);
     gl.uniform1f(at.alpha,o.alpha);gl.uniform1f(at.glass,o.glass);gl.uniform1f(at.flat_,o.ghost?.55:0);
     gl.uniform1f(at.worn,o.ghost?0:1-o.glass);gl.uniform3fv(at.top,look.top);gl.uniform3fv(at.shorts,look.shorts);
     const heat=this.heat(o.focus);

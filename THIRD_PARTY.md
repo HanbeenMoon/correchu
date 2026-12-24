@@ -19,7 +19,7 @@ The model cards say the pose models are not meant for life-critical decisions an
 
 ## The 3D body (`web/figure/body.bin`)
 
-Built by [`tools/body/build_body.py`](tools/body/build_body.py) from the base mesh, rig and weights of [MakeHuman / MPFB2](https://github.com/makehumancommunity/mpfb2) (commit `30c159e4`, folder `src/mpfb/data`), released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Changed: yes (a neutral mannequin with fingers relaxed, details smoothed away and joints merged). The movements are this project's own.
+Built by [`tools/body/build_body.py`](tools/body/build_body.py) and [`shoulder.py`](tools/body/shoulder.py) from the base mesh, rig and weights of [MakeHuman / MPFB2](https://github.com/makehumancommunity/mpfb2) (commit `30c159e4`, folder `src/mpfb/data`), released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Changed: yes (a neutral mannequin with fingers relaxed, details smoothed away, joints merged, and shoulders with new weights and correction shapes from this project's own calculation). The movements are this project's own.
 
 ## The recorded voice (`web/voice/`)
 

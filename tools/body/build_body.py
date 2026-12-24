@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""MakeHuman / MPFB2 base mesh, rig and weights (all CC0) -> web/figure/body.bin, one neutral mannequin.
+"""MakeHuman / MPFB2 base mesh, rig and weights (all CC0) -> one neutral mannequin. The shoulders are finished by shoulder.py.
 
-usage: build_body.py <mpfb data dir> <out.bin>
+usage: build_body.py <mpfb data dir> <plain.bin>, then shoulder.py <plain.bin> web/figure/body.bin
 Data: https://github.com/makehumancommunity/mpfb2 (commit 30c159e4), folder src/mpfb/data. Needs numpy and scipy.
 World: metres, +Y up, +Z front, +X the body's own left, feet at y=0, every joint's rest rotation is identity.
 
