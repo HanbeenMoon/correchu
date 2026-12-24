@@ -10,6 +10,9 @@ export function allowPermission(permission, webContents, checkOrigin, details = 
     details.mediaType !== 'audio' && (details.mediaTypes ?? []).every(kind => kind === 'video')); // the camera, never the microphone
 }
 
+/** On samples (demo.mjs) the picture of a card may be copied. Nothing is read, and there is no camera. */
+export const allowOnSamples = (permission, ...rest) => permission === 'clipboard-sanitized-write' && allowPermission(permission, ...rest);
+
 export function attachPermissions(session, allow = allowPermission) {
   session.setPermissionRequestHandler((contents, permission, reply, details) => {
     reply(allow(permission, contents, undefined, details));

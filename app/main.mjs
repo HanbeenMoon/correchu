@@ -9,7 +9,7 @@ import { createSample } from '../server/sample.mjs';
 import { createServices } from '../server/services.mjs';
 import { getHardware } from '../server/models/hardware.mjs';
 import { demoLang, openDemo, passingFolder } from './demo.mjs';
-import { allowPermission, attachPermissions, authorizedFrame, openPrivacySettings } from './permissions.mjs';
+import { allowOnSamples, allowPermission, attachPermissions, authorizedFrame, openPrivacySettings } from './permissions.mjs';
 import { attachProtocol, debuggingAllowed, guardContents, launchAllowed, origin, scheme } from './protocol.mjs';
 import { askBeforeLeaving, closeBeforeEnd, openWindow, outliveWindow, watchCover } from './window.mjs';
 import { installMenu } from './menu.mjs';
@@ -94,7 +94,7 @@ async function launch() {
     if (hidden) console.log('Local services ready.');
     gate = createPlayerGate(session.defaultSession, hidden ? undefined : url => shell.openExternal(url));
     attachProtocol(session.defaultSession, handler, gate);
-    attachPermissions(session.defaultSession, demo ? () => false : allowPermission);
+    attachPermissions(session.defaultSession, demo ? allowOnSamples : allowPermission);
     await gate.attach();
     opened = await openWindow({ BrowserWindow, nativeTheme, screen, packaged: app.isPackaged, version: app.getVersion(), dataDir, hidden, taller: demo ? 72 : 0 });
     const { window } = opened;

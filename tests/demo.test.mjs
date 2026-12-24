@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { demoLang, openDemo } from '../app/demo.mjs';
-import { attachPermissions } from '../app/permissions.mjs';
+import { allowOnSamples, attachPermissions } from '../app/permissions.mjs';
 import { launchAllowed, origin } from '../app/protocol.mjs';
 import { createApp } from '../server/app.mjs';
 import { startServer } from '../server/server.mjs';
@@ -42,12 +42,13 @@ test('its folder goes with the process, also when that is killed', async () => {
   }
 });
 
-test('nobody gets a permission on samples', () => {
+test('on samples a card can be copied, and nothing else is allowed', () => {
   const handlers = {};
-  attachPermissions({ setPermissionRequestHandler: fn => { handlers.request = fn; }, setPermissionCheckHandler: fn => { handlers.check = fn; } }, () => false);
+  attachPermissions({ setPermissionRequestHandler: fn => { handlers.request = fn; }, setPermissionCheckHandler: fn => { handlers.check = fn; } }, allowOnSamples);
   const frame = { url: origin + '/', origin }, contents = { getURL: () => frame.url, mainFrame: frame }, answers = [];
-  handlers.request(contents, 'media', answer => answers.push(answer), { mediaTypes: ['video'] });
-  assert.deepEqual([...answers, handlers.check(contents, 'media', origin, {})], [false, false]);
+  for (const permission of ['media', 'clipboard-read', 'clipboard-sanitized-write']) handlers.request(contents, permission, answer => answers.push(answer), { mediaTypes: ['video'], requestingUrl: frame.url });
+  assert.deepEqual(answers, [false, false, true]);
+  assert.deepEqual([handlers.check(contents, 'media', origin, {}), handlers.check(contents, 'clipboard-sanitized-write', 'https://example.org', {})], [false, false]);
 });
 
 test('only a server that was started on samples says so, whatever the address or the settings', async () => {
