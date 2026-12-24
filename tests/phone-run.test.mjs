@@ -23,6 +23,11 @@ test('a visit goes through sets and sides by itself and counts what is tapped', 
   assert.deepEqual(visit.moves.map((m) => [m.id, m.side, Math.round(m.ms / 1000), m.sets, m.reps, m.stopped]), [['one_leg', 'both', 40, 1, 0, false], [own.id, 'none', 60, 1, 3, false]]); assert.equal(visit.moves[1].name, '어깨 돌리기'); assert.equal(visit.ended, false);
 });
 
+test('a visit remembers how many movements it set out with, each counted once', () => {
+  const plan = { key: `p_aaaaaa|${day}`, routine: 'r_aaaaaa' }, run = open([{ id: 'one_leg', sets: 1 }, { id: 'box_squat' }, { id: 'one_leg', sets: 1 }], { plan }); run.go(); wait(run, 20); run.end();
+  const visit = visitOf(run.now); assert.deepEqual(visit.plan, { ...plan, of: 2 }); assert.ok(checkPhoneVisit(visit)); assert.deepEqual(phoneVisit(visit).plan, visit.plan); assert.equal(visitOf(open([{ id: 'one_leg' }], { before: 8 }).now).plan, null);
+});
+
 test('pain stops the movement, strong pain the visit, and the day after knows', () => {
   const run = open([{ id: 'one_leg' }, { id: 'tall_stand' }, { id: 'box_squat' }]);
   run.go(); wait(run, 5); assert.equal(run.pain(4), 'over'); assert.equal(run.step.id, 'tall_stand'); run.pain(5); assert.equal(run.step.id, 'tall_stand', 'between two movements it belongs to the one before'); assert.equal(run.now.did[0].pain, 5);
