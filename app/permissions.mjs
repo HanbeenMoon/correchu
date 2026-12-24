@@ -1,10 +1,10 @@
 import { isAppURL, origin } from './protocol.mjs';
 
 export function allowPermission(permission, webContents, checkOrigin, details = {}) {
-  if (permission !== 'media' || !webContents || !isAppURL(webContents.getURL()) || details.isMainFrame === false) return false;
+  if (!['media', 'clipboard-read'].includes(permission) || !webContents || !isAppURL(webContents.getURL()) || details.isMainFrame === false) return false;
   const sources = [checkOrigin, details.requestingUrl, details.securityOrigin, details.embeddingOrigin].filter(value => value != null);
-  return sources.length > 0 && sources.every(isAppURL) &&
-    details.mediaType !== 'audio' && (details.mediaTypes ?? []).every(kind => kind === 'video'); // the camera, never the microphone
+  return sources.length > 0 && sources.every(isAppURL) && (permission === 'clipboard-read' || // only the button "paste" reads it
+    details.mediaType !== 'audio' && (details.mediaTypes ?? []).every(kind => kind === 'video')); // the camera, never the microphone
 }
 
 export function attachPermissions(session) {

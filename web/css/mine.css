@@ -1,1 +1,122 @@
-/* The person's own movements: adding one, showing one. */
+/* The person's own movements: putting a video in, showing one. */
+
+/* ---- which video ---- */
+.mine-first{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:clamp(32px,7vw,120px);min-height:calc(100dvh - 56px);padding:24px clamp(56px,8vw,128px) 56px 56px}
+.mine-words{max-width:660px;animation:rise .5s var(--ease)}
+.mine-words h1{margin-top:14px;font-size:clamp(38px,4.1vw,56px);font-weight:720;line-height:1.12;letter-spacing:-.045em}
+.mine-link{display:flex;align-items:center;gap:8px;margin-top:34px;padding:8px;border-radius:var(--pill);background:var(--paper)}
+.mine-link:focus-within{outline:2px solid var(--ink);outline-offset:0}
+.mine-link input{flex:1;min-width:0;height:56px;padding:0 8px 0 24px;border:0;background:none;font-size:20px;font-weight:550;text-overflow:ellipsis}
+.mine-link input:focus{outline:none}
+.mine-link input::placeholder,.mine-name::placeholder{color:var(--ink-2);opacity:1}
+.mine-link .btn{min-height:56px;padding-inline:28px;font-size:18px}
+.mine-wrong{margin-top:12px;font-weight:600}
+.mine-wrong:empty{display:none}
+.mine-words .mine-wrong{margin-left:32px}
+.mine-words .row{margin-top:20px}
+/* a video as one knows it from the phone, and the figure that comes out of it */
+.mine-screen{position:relative;width:min(27vw,calc((100dvh - 176px)*.5625));aspect-ratio:9/16;border-radius:24px;background:var(--paper)}
+.mine-screen canvas{width:100%;height:100%}
+.mine-screen span{position:absolute;left:24px;right:24px;bottom:24px;height:2px;border-radius:2px;background:var(--line-2)}
+.mine-screen i{position:absolute;left:0;top:-5px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--ink)}
+
+/* ---- the video in its frame ---- */
+.mine-frame{flex:1;display:grid;place-items:center;min-height:0;min-width:0;container-type:size}
+.mine-film{--ratio:1.7778;width:min(100cqw,calc(100cqh*var(--ratio)));aspect-ratio:var(--ratio)}
+.mine-film.pl-instead{width:100cqw;aspect-ratio:auto;height:min(100cqh,440px);background:var(--paper)}
+.mine-film:has(video),.mine-film video{background:none} /* no black edge where a width is rounded */
+.mine-film:has(video){cursor:pointer}
+.mine-film .pl-ask{background:none}
+.mine-film .pl-ask .icon{color:var(--ink-2)}
+/* the one red button of these pages stands beside the video */
+.mine-film .pl-ask .btn.main{background:var(--ink);color:var(--ground)}
+.film-tools{display:flex;align-items:center;gap:20px;min-height:48px}
+.film-tools:not([data-ready]),.film-tools:not([data-ready])+.mine-cut{visibility:hidden} /* there is nothing to play yet */
+.film-line{flex:1;min-width:120px;height:44px;cursor:pointer}
+.film-line input{pointer-events:none}
+.film-line .track{top:21px}
+.film-line .bob{top:12px;width:20px;height:20px;margin-left:-10px;transition:transform .16s var(--ease)}
+.film-part{position:absolute;top:20px;height:4px;border-radius:2px;background:var(--ink)}
+.film-edge{position:absolute;top:0;width:24px;height:44px;border-radius:var(--r-s);cursor:ew-resize;touch-action:none}
+.film-edge::before{content:"";position:absolute;top:7px;bottom:7px;width:6px;border-radius:3px;background:var(--ink)}
+.film-start{margin-left:-24px}.film-start::before{right:0}
+.film-end::before{left:0}
+.film-edge:focus-visible{outline-offset:-2px}
+.film-time{flex:none;color:var(--ink-2);font-size:14px;font-weight:550}
+.film-sound{padding:0}
+.film-drop{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:color-mix(in srgb,var(--ground) 92%,transparent);pointer-events:none}
+.film-drop::before{content:"";position:absolute;inset:20px;border:3px solid var(--ink);border-radius:24px}
+.film-drop strong{font-size:clamp(38px,4.1vw,56px);font-weight:720;letter-spacing:-.045em}
+/* nothing lies over YouTube's player, so it steps aside while something is held over the page */
+body:has(.film-drop) .pl-video{visibility:hidden}
+
+/* ---- the movement ---- */
+.mine{display:grid;grid-template-columns:62% minmax(0,1fr)}
+.mine-show{position:sticky;top:0;display:flex;flex-direction:column;gap:14px;height:calc(100dvh - 56px);min-width:0;padding:24px 24px 24px 56px}
+.mine-show .move-stage{width:100%;height:100%;min-height:0}
+.mine-under{display:grid;gap:6px}
+.mine-cut{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.mine-span{margin-left:8px;font-weight:600}
+.mine-span:empty{display:none}
+.mine-rates{display:flex;gap:2px;margin-left:auto}
+.mine-rates .chip{min-width:44px;min-height:44px;padding:0 10px}
+.mine-about{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;color:var(--ink-2);font-size:14px}
+.mine-about .btn{margin:0 -12px 0 auto}
+.mine-side{max-width:452px;padding:24px 56px 40px 24px;animation:rise .5s var(--ease)}
+.mine-side h1{margin-top:8px;font-size:34px;line-height:1.16;letter-spacing:-.04em}
+.mine-name{width:calc(100% + 16px);height:56px;margin:16px -16px 0 -8px;padding:0 16px;border:0;border-radius:var(--r);background:var(--paper);font-size:20px;font-weight:620;letter-spacing:-.01em}
+.mine-name:focus{outline:2px solid var(--ink);outline-offset:0}
+.mine-does{margin:22px 0 0 -16px}
+.mine-does .chip{min-height:44px}
+.mine-step{display:flex;align-items:center;gap:6px}
+.mine-step .icon-btn{width:44px;height:44px;padding:0;background:var(--press);color:var(--ink)}
+.mine-step .icon-btn:hover{background:var(--line)}
+.mine-step .icon-btn[aria-disabled=true]{opacity:.35}
+.mine-step strong{border-radius:var(--r-s);text-align:center;white-space:nowrap}
+.mine-amount .mine-step{margin:10px 0 0 -8px}
+.mine-amount .mine-step strong{min-width:176px;font-size:46px;font-weight:720;line-height:1.2;letter-spacing:-.045em}
+.mine-places{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:20px -8px 0}
+.mine-place{padding:8px 4px 10px;border:0;border-radius:var(--r);background:none;color:var(--ink-2);font-size:15px;font-weight:600;transition:background .16s var(--ease),color .16s var(--ease)}
+.mine-place canvas{width:100%;height:92px;opacity:.5;transition:opacity .2s var(--ease)}
+.mine-place span{display:block;margin-top:4px}
+.mine-place:hover{color:var(--ink)}
+.mine-place[aria-pressed=true]{background:var(--paper);color:var(--ink);font-weight:700}
+.mine-place:is(:hover,[aria-pressed=true]) canvas{opacity:1}
+.mine-more{margin-top:14px}
+.mine-more summary{display:inline-flex;align-items:center;gap:6px;min-height:44px;border-radius:var(--r-s);font-weight:600;cursor:pointer;list-style:none}
+.mine-more summary::-webkit-details-marker{display:none}
+.mine-more summary .icon{transition:transform .2s var(--ease)}
+.mine-more[open] summary .icon{transform:rotate(90deg)}
+.mine-more[open]{padding-bottom:12px}
+.mine-row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px;font-weight:550}
+.mine-row .mine-step strong{min-width:76px;font-size:18px;font-weight:650}
+.mine-where{margin-top:10px}
+.mine-body{height:340px}
+.mine-areas{margin-top:8px;color:var(--ink-2);text-align:center}
+.mine-areas[data-on]{color:var(--ink);font-weight:600}
+.mine-more .field{margin-top:18px;resize:none}
+.mine-go{margin-top:16px}
+.mine-going{display:grid;gap:12px;margin-top:18px;font-weight:600}
+.mine-going:empty{display:none}
+.mine-going span{position:relative;display:block;height:14px;overflow:hidden}
+.mine-going span::before{content:"";position:absolute;inset:6px 0 auto;height:2px;background:var(--line-2)}
+.mine-going i{position:absolute;left:0;top:0;width:14px;height:14px;border-radius:50%;background:var(--ink);animation:mine-going 1.8s ease-in-out infinite alternate}
+@keyframes mine-going{to{left:calc(100% - 14px)}}
+.mine-care{margin-top:18px;color:var(--ink-2);font-size:14px;text-wrap:pretty}
+.mine-side [inert],.mine-show[inert]{opacity:.45}
+
+/* ---- one of them, to look at ---- */
+.move-mine .move-show{gap:14px;padding:24px 24px 28px 56px}
+.move-mine .move-side h1{overflow-wrap:anywhere}
+.mine-note{margin-top:14px;color:var(--ink-2);font-size:17px;white-space:pre-line}
+.mine-act{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.mine-more-acts{display:flex;flex-wrap:wrap;gap:2px;margin-left:-12px}
+@media (max-width:1179px){
+  .mine-side{padding:16px 44px 32px 16px}
+  .mine-side h1{font-size:30px}
+  .mine-place canvas{height:76px}
+  .film-tools{gap:14px}
+  .mine-rates{margin-left:0}
+  .mine-name{text-overflow:ellipsis}
+}
+@media (prefers-reduced-motion:reduce){.mine-words,.mine-side,.mine-going i{animation:none}}

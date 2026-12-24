@@ -92,7 +92,7 @@ export function createAsk(ctx) {
     offer(false); return row;
   }
   function shown(list) {
-    const of = (kind, make) => list.filter((x) => x.kind === kind).map(make), group = (spec, items) => (items.length ? el(spec, {}, items) : null);
+    const of = (kind, make) => list.filter((x) => x.kind === kind && (kind !== 'move' || EXERCISE[x.id])).map(make), group = (spec, items) => (items.length ? el(spec, {}, items) : null);
     return [group('div.ask-changes', of('change', changeButton)), group('div.ask-moves', of('move', (x) => moveLink(x.id))), group('div.ask-metrics', of('metric', metricLink)), group('div.ask-pages', of('page', pageLink))];
   }
 
@@ -125,7 +125,7 @@ export function createAsk(ctx) {
   }
 
   function open({ about: next = null, question = '' } = {}) {
-    if (next) about = next;
+    if (next) about = EXERCISE[next.move]?.own || (next.move && !EXERCISE[next.move]) ? { page: 'moves' } : next; // a movement of the person's own is nothing the app knows about
     if (!sheet) {
       back = document.activeElement; sheet = build(); changed = false; document.body.append(sheet.node); sheet.node.showModal();
       offs = [on('talk', (e) => { talk = e; waiting(); }), on('models', (e) => { models = e; })];
