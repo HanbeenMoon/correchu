@@ -27,7 +27,9 @@ const really = (e) => !e.stopped || e.durationMs > 30_000;
 const movesOf = (visit) => [...new Map((visit.summary?.exercises ?? []).filter(really).map((e) => [e.exerciseId, e])).values()];
 
 /** A visit that ended with a warning sign or with much pain is nothing to show around. */
-export const mayShare = (visit) => movesOf(visit).length > 0 && !visit.summary.flags?.length && !(visit.summary.pain >= 7);
+const sore = (visit) => visit.summary.flags?.length > 0 || visit.summary.pain >= 7;
+/** Whether there is a card of what was done in a visit. For how somebody stood, knownOfMeasure says it by returning null. */
+export const mayShare = (visit) => movesOf(visit).length > 0 && !sore(visit);
 
 // ---- what is known. All of it is the person's own and stays here; cardOf takes from it what was switched on. ----
 /** visit: as the lists have it. place: the name of the place, or ''. */
@@ -41,9 +43,9 @@ export function knownOfVisit({ visit, book, today, place = '', nick = '' }) {
 }
 
 const PLUMB = [['head', '머리', ['pelvis_shift', 'trunk_shift', 'head_shift']], ['shoulders', '어깨', ['pelvis_shift', 'trunk_shift']], ['hips', '골반', ['pelvis_shift']]];
-/** How somebody stood in one record. first: what it was at the beginning, only when it is another value than now by more than the error. Null when standing was not measured. */
+/** How somebody stood in one record. first: what it was at the beginning, only when it is another value than now by more than the error. Null when standing was not measured, or when the visit is nothing to show around. */
 export function knownOfMeasure({ sessions, visit, today, place = '', nick = '' }) {
-  const all = [...new Set(PLUMB.flatMap(([, , keys]) => keys))], days = daysWith(sessions, all), at = days.findIndex((d) => d.date === visit.date); if (at < 0 || !readParts(visit, ['pelvis_shift'])) return null;
+  const all = [...new Set(PLUMB.flatMap(([, , keys]) => keys))], days = daysWith(sessions, all), at = days.findIndex((d) => d.date === visit.date); if (at < 0 || sore(visit) || !readParts(visit, ['pelvis_shift'])) return null;
   const upTo = sessions.filter((s) => s.date <= visit.date), size = (v) => (Math.round(Math.abs(v) * 10) / 10).toFixed(1), cm = (v) => t`${size(v)}cm`;
   const values = PLUMB.map(([part, name, keys]) => {
     const now = readParts(visit, keys); if (!now || now.low) return null;

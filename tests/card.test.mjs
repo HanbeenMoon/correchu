@@ -90,6 +90,7 @@ test('a measurement shows its values only when asked, and the beginning only whe
   assert.deepEqual(cardOf(still, ['values']).values.map((v) => [v.name, v.now, v.first]), [['머리', '2.1cm', null], ['어깨', '2.1cm', null], ['골반', '2.1cm', null]]); assert.match(cardOf(still, ['values']).note, /의료 진단이 아니에요/);
   assert.deepEqual(cardOf(far, ['values']).values.at(-1), { part: 'hips', name: '골반', now: '1.0cm', first: '처음 9.0cm' }); assert.equal(known([stood(-1, 9), stood(0, 1)]).values[0].first, null, 'two days are too few to say so');
   assert.equal(known([stood(0, 3, 'low')]).values.length, 0); assert.equal(knownOfMeasure({ sessions: [visit(today)], visit: visit(today), today }), null);
+  const sore = stood(0, 1); sore.summary.flags = ['redflag:numb']; assert.equal(known([sore]), null);
 });
 
 test('a card speaks the language of the app, with no Korean left in the English one', () => {
