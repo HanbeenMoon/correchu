@@ -1,4 +1,5 @@
 // One visit: where it feels bad today, a look at how you stand, the movements, the same look again, how it feels now.
+import { plansOn } from '../../../shared/calendar.mjs';
 import { AREAS, EXERCISE } from '../../../shared/exercises.mjs';
 import { cleanGoals, goalsDue } from '../../../shared/goals.mjs';
 import { t } from '../../../shared/i18n.mjs';
@@ -6,12 +7,13 @@ import { framing } from '../../../shared/landmarks.mjs';
 import { usualByDay } from '../../../shared/coach-rules.mjs';
 import { RED_FLAGS, askFirst, loadToday, mayBeOld, painDecision, recordsFor } from '../../../shared/plan.mjs';
 import { STEPS, buildSteps } from '../../../shared/protocols.mjs';
-import { todaysPlan } from '../../../shared/today.mjs';
+import { siteName } from '../../../shared/source.mjs';
+import { routinePlan, todaysPlan } from '../../../shared/today.mjs';
 import { syncClock } from '../api.js';
 import { bodyPicker } from '../bodypick.js';
 import { lightCheck, lightHint } from '../camera.js';
 import { measureStep } from '../capture.js';
-import { introduce, runExercise } from '../coach.js';
+import { cameraCounts, introduce, nameOf, runExercise } from '../coach.js';
 import { createControl } from '../control.js';
 import { covered, onCover } from '../cover.js';
 import { ask } from '../dialog.js';
@@ -25,12 +27,20 @@ import { createSession } from '../session.js';
 import { createStage } from '../stage.js';
 import { switchPicture } from '../camera.js';
 
-/** What the address may ask for besides the whole visit: '#/run?only=measure&kind=daily', '#/run?only=neck_turn'. */
+/** What the address may ask for besides the whole visit: '#/run?only=measure&kind=daily', '#/run?only=neck_turn', '#/run?routine=r_…', '#/run?plan=p_…|2026-12-28'. */
 const KINDS = ['glance', 'short', 'daily', 'weekly', 'baseline', 'strength'];
 
+/** The routine an address names: { routine, plan } to do it, { plan } for the plan the app makes, { gone } when there is none any more, null when none was named. */
+function askedFor(book, { plan: key, routine: id }, date) {
+  if (key) { const [of] = key.split('|'), rule = [...book.rules, ...book.once].find((r) => r.id === of); if (!rule) return { gone: true }; id = rule.routine; if (id === 'auto') return { plan: { key, routine: id } }; } else if (!id) return null;
+  const routine = book.routines.find((r) => r.id === id); if (!routine?.items.some((x) => EXERCISE[x.id])) return { gone: true };
+  key ??= plansOn(book, date).find((p) => p.routine === id && !p.skip && !book.marks[p.key])?.key ?? ''; return { routine, plan: { key, routine: id } }; // started by its name on a day it is planned for: that is this day's
+}
+
 export function mount(root, ctx) {
-  const { api, audio, phone, config } = ctx, wish = ctx.route.query, only = wish.only ?? null, alone = EXERCISE[only] ?? null;
-  let alive = true, rig = null, stage = null, session = null, second = null, clearKeys = () => {}, clearCamera = () => {}, cancelPage = () => {}, busy = false, resting = false;
+  const { api, audio, phone, config } = ctx, wish = ctx.route.query, only = wish.only ?? null, alone = EXERCISE[only] ?? null, asked = askedFor(ctx.book.now, wish, ctx.today());
+  let alive = true, rig = null, opening = null, stage = null, session = null, second = null, clearKeys = () => {}, clearCamera = () => {}, clearCover = () => {}, cancelPage = () => {}, busy = false, resting = false;
+  const teach = new Set(); // movements the camera is to be shown again
   const control = createControl(), screen = el('div.run'), now = { part: '', phase: 'pre', pain: null, end: null, why: '', standing: undefined, told: false, advice: null }; root.replaceChildren(screen);
 
   // ---- pages beside the stage: a large figure, few words, one main button ----
@@ -78,18 +88,21 @@ export function mount(root, ctx) {
   // ---- keys, phone, camera while the stage is open ----
   let covering = false, startOver = false; // held because nobody can see the window; the movement has to begin again when the run goes on
   function bindKeys() {
+    let tapped = -Infinity;
     const onKey = (e) => {
       if (document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
       const waiting = !stage?.node.querySelector('.btn.main')?.hidden;
-      const type = { ' ': waiting ? 'next' : 'pause', Enter: waiting ? 'next' : null, Escape: 'stopask', ArrowRight: 'skip', r: 'redo', R: 'redo', 'ㄱ': 'redo', p: 'pain', P: 'pain', 'ㅔ': 'pain', m: 'mute', M: 'mute', 'ㅡ': 'mute', v: 'video', V: 'video', 'ㅍ': 'video' }[e.key];
+      const type = { ' ': waiting ? 'next' : 'pause', Enter: waiting ? 'next' : null, Escape: 'stopask', ArrowRight: 'skip', '+': 'more', '=': 'more', '-': 'less', r: 'redo', R: 'redo', 'ㄱ': 'redo', p: 'pain', P: 'pain', 'ㅔ': 'pain', m: 'mute', M: 'mute', 'ㅡ': 'mute', v: 'video', V: 'video', 'ㅍ': 'video' }[e.key];
       if (!type || (e.target instanceof HTMLButtonElement && (e.key === ' ' || e.key === 'Enter'))) return;
-      e.preventDefault(); handle(type);
+      e.preventDefault(); if (type === 'next' && now.exercise?.does === 'count') tapped = performance.now(); else if (e.key === ' ' && type === 'pause' && performance.now() - tapped < 1500) return; // one press too many after counting by hand does not hold what comes next
+      handle(type);
     };
     document.addEventListener('keydown', onKey);
     const offPhone = phone.onAction((a, value) => handle(a === 'stop' ? 'stopask' : a, value));
     const offControl = control.on((type, value) => {
       if (type === 'stopask' || type === 'pain') handle(type, value);
       if (type === 'paused') { stage?.paused(true); audio.hush(); }
+      if (type === 'teach' && control.paused && now.exercise) { teach.add(now.exercise.id); control.press('redo', { reason: 'teach' }); return; } // while it is held; before the start the page of the movement takes it
       if (['skip', 'redo', 'stop'].includes(type)) startOver = false;
       if (type !== 'resumed') return;
       stage?.paused(false); if (covering) { covering = false; stage?.hint(''); } // the reason on the screen goes when the run goes on
@@ -97,23 +110,24 @@ export function mount(root, ctx) {
     });
     clearKeys = () => { document.removeEventListener('keydown', onKey); offPhone(); offControl(); clearKeys = () => {}; };
   }
-  function bindCamera() {
+  function bindCover() {
     // Nobody can be guided from a covered window: hold everything, and let go of the camera when it stays covered.
     let away = 0;
     const cover = (hidden) => {
       clearTimeout(away);
+      if (hidden && !rig && now.exercise?.own && now.exercise.source?.kind === 'link') return; // its video plays in another window, and the clock runs beside it
       if (!hidden) { void backInSight(); return; }
       if (!control.paused) { control.setPaused(true); covering = true; stage.hint(t`화면이 가려져서 멈췄어요`, 'warn'); void audio.say(t`화면이 가려져서 멈췄어요`, { interrupt: true }); }
       away = setTimeout(rest, 3000);
     };
     const offCover = onCover(cover); if (covered()) cover(true); // it may have been covered while the camera was opening
-    const offWatch = watchCamera();
-    clearCamera = () => { clearTimeout(away); offCover(); offWatch(); clearCamera = () => {}; };
+    clearCover = () => { clearTimeout(away); offCover(); clearCover = () => {}; };
   }
   const rest = () => { resting = true; rig?.rest(); second?.rest(); };
   /** The camera that was let go comes back, and what was running starts over. With a question open it waits for the answer. */
   async function backInSight() {
-    if (!resting || !rig || busy || covered()) return;
+    if (!rig) { if (!covered()) resting = false; if (covering && !busy && !covered()) control.setPaused(false); return; } // nothing was let go: it goes on where it was
+    if (!resting || busy || covered()) return;
     resting = false; busy = true; let gone = false;
     try {
       await rig.reopen();
@@ -158,8 +172,8 @@ export function mount(root, ctx) {
   async function act(type, value) {
     if (type === 'mute') { void ctx.setConfig({ muted: !audio.muted }); ctx.toast(audio.muted ? t`소리를 껐어요` : t`소리를 켰어요`); return; }
     if (type === 'video') { stage?.toggleVideo(); return; }
-    if (['next', 'pause', 'skip', 'redo'].includes(type)) { control.press(type); return; }
-    if (type === 'stopask' && !rig) { ctx.navigate('#/'); return; } // nothing has begun: the camera is still opening
+    if (['next', 'pause', 'skip', 'redo', 'more', 'less'].includes(type)) { control.press(type); return; }
+    if (type === 'stopask' && !begun) { ctx.navigate('#/'); return; } // nothing has begun: the camera is still opening
     const was = control.paused; busy = true;
     try {
       control.setPaused(true);
@@ -169,7 +183,7 @@ export function mount(root, ctx) {
   }
   /** It hurts: how much, and then what. */
   async function painCheck(given) {
-    const before = session.doc.scores.pre?.pain ?? 0, ex = now.exercise, small = ex ? t(ex.easier) : '';
+    const before = session.doc.scores.pre?.pain ?? 0, ex = now.exercise, small = ex?.easier ? t(ex.easier) : '';
     const words = { go: small ? t`더 작게 이어서 하기` : t`이어서 하기`, skip: t`다음 동작으로`, stop: t`오늘은 여기까지` }, choice = (v) => painDecision({ before, now: v }).action;
     let v = Number.isInteger(given) ? given : Math.max(3, before), action = choice(v), odd = [];
     if (!Number.isInteger(given)) {
@@ -202,20 +216,35 @@ export function mount(root, ctx) {
   }
 
   // ---- the stage ----
-  async function open() {
-    stage = createStage(screen, { control, video: config.showVideo === true, mirror: (words) => phone.show(words) }); void window.shell?.keepAwake(true); bindKeys(); stage.big(t`준비하고 있어요`); void stage.guide(stepGuide('static_front'));
-    rig = await openRig({ config });
-    if (!alive) { rig.close(); rig = null; return false; }
-    if (config.secondCameraId) {
-      try { second = await openRig({ config, second: true }); await lookFromBeside(); } catch { withoutSecond(); }
-    }
+  let begun = false;
+  async function open(camera) {
+    stage = createStage(screen, { control, video: config.showVideo === true, mirror: (words) => phone.show(words) }); void window.shell?.keepAwake(true); bindKeys(); stage.big(t`준비하고 있어요`);
+    if (camera) { void stage.guide(stepGuide('static_front')); if (!(await openCamera({ beside: true }))) return false; }
     await syncClock().catch(() => {});
     if (!alive) return false;
-    stage.attach(rig.tracker); bindCamera(); return true;
+    begun = true; bindCover(); return true;
   }
-  const env = () => ({ tracker: rig.tracker, second: createSecond({ rig: second, phone, config }), control, stage, audio, session, phone, phase: now.phase, firstSide: config.firstSide ?? 'R', average: config.average !== false, usePhoneSensor: config.usePhoneSensor !== false && phone.state.mode === 'sensor',
-    keep: { landmarks: config.saveLandmarks !== false }, standing: now.standing, get told() { return now.told; }, set told(v) { now.told = v; }, get advice() { return now.advice; }, cameraMoved: () => rig.watch.check().moved, ...(config.saveVideo ? { clip: () => rig.clip() } : {}) });
-  function close() { clearKeys(); clearCamera(); if (stage) { phone.show(null); void window.shell?.keepAwake(false); } stage?.destroy(); stage = null; rig?.close(); rig = null; second?.close(); second = null; }
+  /** Also in the middle of a visit that began without one, when the person wants the camera to count. Returns the tracker, or null when the screen was left. */
+  function openCamera({ beside = false } = {}) { return rig ? Promise.resolve(rig.tracker) : opening ??= wakeCamera(beside).finally(() => { opening = null; }); }
+  async function wakeCamera(beside) {
+    const next = await openRig({ config });
+    if (!alive || !stage) { next.close(); return null; }
+    rig = next;
+    if (beside && config.secondCameraId) {
+      try { second = await openRig({ config, second: true }); await lookFromBeside(); } catch { withoutSecond(); }
+    }
+    if (!alive || !stage) return null;
+    Object.assign(session.doc.app, { model: `pose_${rig.vision.model}`, delegate: rig.vision.delegate });
+    Object.assign(session.doc.env, { cameraLabel: rig.camera.label, secondCamera: second?.camera.label ?? '', frame: { w: rig.camera.width, h: rig.camera.height } });
+    stage.attach(rig.tracker); clearCamera = watchCamera(); return rig.tracker;
+  }
+  /** How the video of a movement is reached, and what the person allowed. */
+  const film = (ex) => ({ key: `${ex.id} ${JSON.stringify(ex.source)}`, source: ex.source, file: ex.source.kind === 'file' ? api.moveFile(ex.id, 'video') : null, allowed: config.youtube === true, site: t(siteName(ex.source)), allow: () => void ctx.setConfig({ youtube: true }), open: ctx.openLink, onHalt: () => { if (!busy) control.setPaused(true); } });
+  /** What the camera was shown stays with the movement, so that the next time it counts at once. */
+  async function learn(ex, learned) { const move = ctx.book.now.moves.find((m) => m.id === ex.id); if (move) await ctx.book.change({ do: 'move', move: { ...move, learned } }); }
+  const env = () => ({ tracker: rig?.tracker ?? null, camera: () => openCamera().catch((e) => { if (alive) ctx.toast(e.help?.title ?? e.message, 'warn', 7000); return null; }), film, learn, teach: false, second: createSecond({ rig: second, phone, config }), control, stage, audio, session, phone, phase: now.phase, firstSide: config.firstSide ?? 'R', average: config.average !== false, usePhoneSensor: config.usePhoneSensor !== false && phone.state.mode === 'sensor',
+    keep: { landmarks: config.saveLandmarks !== false }, standing: now.standing, get told() { return now.told; }, set told(v) { now.told = v; }, get advice() { return now.advice; }, cameraMoved: () => rig?.watch.check().moved ?? false, ...(config.saveVideo ? { clip: () => rig.clip() } : {}) });
+  function close() { begun = false; clearKeys(); clearCover(); clearCamera(); clearCamera = () => {}; if (stage) { phone.show(null); void window.shell?.keepAwake(false); } stage?.destroy(); stage = null; rig?.close(); rig = null; second?.close(); second = null; }
 
   /** The line at the bottom: everything of this visit in order, so the end is always in sight. */
   const course = { names: [], at: 0, show(i) { this.at = i; stage.progress(this.names, i); } };
@@ -254,8 +283,8 @@ export function mount(root, ctx) {
     for (let i = 0; i < list.length; i++) {
       const ex = now.exercise = EXERCISE[list[i].id]; course.show(from + i); now.pain = now.advice = null;
       try {
-        await introduce(ex, list[i].sets, env());
-        const entry = await runExercise(ex, { sets: list[i].sets, sensitivity: config.sensitivity?.[ex.id] ?? 1, speakShare: config.speakShare ?? 1, stopRule: config.stopRule ?? 'repeat', firstSide: config.firstSide ?? 'R', usual: usualByDay(sessions, ex.id) }, env());
+        const e = env(); e.teach = teach.delete(ex.id); if (!e.teach) await introduce(ex, list[i].sets, e);
+        const entry = await runExercise(ex, { sets: list[i].sets, sensitivity: config.sensitivity?.[ex.id] ?? 1, speakShare: config.speakShare ?? 1, stopRule: config.stopRule ?? 'repeat', firstSide: config.firstSide ?? 'R', usual: usualByDay(sessions, ex.id) }, e);
         entry.pain = now.pain;
       } catch (sig) {
         const last = session.doc.exercises.at(-1); if (last?.exerciseId === ex.id && now.pain !== null) last.pain = now.pain;
@@ -270,6 +299,7 @@ export function mount(root, ctx) {
 
   // ---- the visit ----
   async function flow() {
+    if (asked?.gone) return goneRoutine();
     const date = ctx.today(), [{ sessions }, { reactions }] = await Promise.all([api.sessions(), api.reactions()]);
     if (!alive || (askFirst(config) && !(await doctorPage()))) return;
     const whole = !only, goals = (whole || only === 'measure') && goalsDue(sessions, config.goals, date) ? cleanGoals(config.goals) : [];
@@ -280,30 +310,30 @@ export function mount(root, ctx) {
     const scores = { ...(pre.pain === null ? {} : { pain: pre.pain }), places: pre.places, ...(told.length ? { goals: told } : {}) };
 
     const { plan: full, reaction } = todaysPlan({ date, sessions, reactions, config, pre: scores });
-    let plan = full;
+    let plan = asked?.routine ? routinePlan({ date, sessions, reactions, pre: scores, routine: asked.routine }) : full;
     if (only === 'measure') plan = { ...full, kind: KINDS.includes(wish.kind) ? wish.kind : 'look', protocol: KINDS.includes(wish.kind) ? wish.kind : 'look', exercises: [] };
-    if (alone) plan = { ...full, kind: 'free', protocol: 'glance', exercises: [{ id: alone.id, sets: Math.min(2, alone.sets) }] };
+    if (alone) plan = { ...full, kind: 'free', protocol: 'glance', exercises: [{ id: alone.id, sets: alone.own ? alone.sets : Math.min(2, alone.sets) }] };
+    if (plan.exercises.length && plan.exercises.every((x) => EXERCISE[x.id].own)) plan = { ...plan, protocol: null }; // the app knows nothing about them that a look before and after could show
     const load = pre.flags?.length ? { level: 'stop', why: [] } : loadToday({ reaction, pre: scores, ...recordsFor(sessions, date) }), resting = load.level === 'stop' || load.level === 'rest';
-    session = createSession({ kind: plan.kind, protocol: plan.protocol, app: {}, env: { place: config.place ?? '', cameraLabel: '', secondCamera: '', light: null, frame: {}, setupCheck: {} },
+    session = createSession({ kind: plan.kind, protocol: plan.protocol, plan: asked?.plan ?? null, app: {}, env: { place: config.place ?? '', cameraLabel: '', secondCamera: '', light: null, frame: {}, setupCheck: {} },
       onSaveError: (e) => ctx.toast(t`저장하지 못했어요. ${e.message}`, 'warn', 8000), onDeleted: () => ctx.toast(t`다른 창에서 지운 기록이에요`, 'warn', 8000) });
     ctx.session = session; session.doc.scores.pre = scores; /* kept with the first picture: stopped before that, nothing is worth keeping */ for (const id of pre.flags ?? []) session.event('redflag', id);
     // On a day of warning signs or strong pain nothing is moved.
     if (resting) { await restPage(load); void session.save(); await session.settled(); session.closed = true; if (alive) ctx.navigate('#/'); return; }
 
-    if (!(await open())) { session.closed = true; return; }
-    Object.assign(session.doc.app, { model: `pose_${rig.vision.model}`, delegate: rig.vision.delegate });
-    Object.assign(session.doc.env, { cameraLabel: rig.camera.label, secondCamera: second?.camera.label ?? '', frame: { w: rig.camera.width, h: rig.camera.height } });
-    const { protocol } = plan, order = { off: protocol === 'strength' ? [] : config.stepsOff ?? [], first: config.firstSide };
-    const first = buildSteps(protocol, 'pre', { ...order, phone: phone.state.connected }).steps, last = plan.exercises.length ? buildSteps(protocol, 'post', order).steps : [];
-    const step = (s) => t(STEPS[s.id].name); course.names = [...first.map(step), ...plan.exercises.map((x) => t(EXERCISE[x.id].name)), ...last.map(step)];
+    const { protocol } = plan, sees = Boolean(protocol) || plan.exercises.some((x) => cameraCounts(EXERCISE[x.id]));
+    if (!(await open(sees))) { session.closed = true; return; }
+    const order = { off: protocol === 'strength' ? [] : config.stepsOff ?? [], first: config.firstSide };
+    const first = !protocol ? [] : buildSteps(protocol, 'pre', { ...order, phone: phone.state.connected }).steps, last = protocol && plan.exercises.length ? buildSteps(protocol, 'post', order).steps : [];
+    const step = (s) => t(STEPS[s.id].name); course.names = [...first.map(step), ...plan.exercises.map((x) => nameOf(EXERCISE[x.id])), ...last.map(step)];
 
     let on = true;
     if (load.level === 'light' && plan.exercises.length) { ctx.toast(`${t`오늘은 가볍게 해요`}. ${t(load.why[0] ?? '')}`, '', 7000); on = await announce(t`오늘은 가볍게 해요`); }
-    if (on) on = await measure('pre', first);
+    if (on && first.length) on = await measure('pre', first);
     if (on && plan.exercises.length) on = await exercise(plan.exercises, sessions, first.length);
     if (on && last.length) { now.end = null; if (await announce(t`다 했어요. 마지막으로 한 번 더 볼게요.`)) await measure('post', last, first.length + plan.exercises.length); }
-    if (!alive) { if (session.doc.captures.length) void session.save(); session.closed = true; return; }
-    const own = rig.tracker.body; void ctx.setConfig({ body: { shoulderCm: own.shoulderCm, trunkCm: own.trunkCm } });
+    if (!alive) { if (session.doc.captures.length || session.doc.exercises.length) void session.save(); session.closed = true; return; }
+    if (rig && first.length) { const own = rig.tracker.body; void ctx.setConfig({ body: { shoulderCm: own.shoulderCm, trunkCm: own.trunkCm } }); }
     close(); ctx.clearToasts();
 
     // how it feels now. Said aloud: the last step may have been on a chair away from the screen.
@@ -319,6 +349,8 @@ export function mount(root, ctx) {
     if (session.failed) return notSaved();
     session.closed = true; if (alive) ctx.navigate(session.deleted ? '#/' : `#/result/${session.doc.id}`);
   }
+  /** A routine that was deleted meanwhile, or a plan of another day that is no longer there. */
+  const goneRoutine = () => { screen.replaceChildren(el('section.trouble', { role: 'alert' }, el('h1', { text: t`이 루틴은 지워졌어요` }), el('div.row', {}, go(t`달력 보기`, () => ctx.navigate('#/plan')), go(t`나가기`, () => ctx.navigate('#/'), '.bare')))); };
   /** Said to the end, because what follows speaks at once. Skipping cuts it short; false when the visit is ended meanwhile. */
   async function announce(text) {
     stage.title(''); stage.big(''); stage.hint(text);
@@ -345,7 +377,7 @@ export function mount(root, ctx) {
     fail({ help: { title: t`저장하지 못했어요`, steps: [t`이 화면을 닫으면 이번 기록이 사라져요.`] } });
     screen.querySelector('.row')?.prepend(el('button.btn.main', { type: 'button', onclick: async () => { void session.save(); await session.settled(); if (!session.failed) { session.closed = true; ctx.navigate(`#/result/${session.doc.id}`); } } }, t`다시 저장`));
   }
-  flow().catch(async (e) => { close(); if (alive) fail(e); if (!session) return; if (session.doc.captures.length) { void session.save(); await session.settled(); } session.closed = !session.failed; }); // nothing runs any more, so the window need not be held
+  flow().catch(async (e) => { close(); if (alive) fail(e); if (!session) return; if (session.doc.captures.length || session.doc.exercises.length) { void session.save(); await session.settled(); } session.closed = !session.failed; }); // nothing runs any more, so the window need not be held
 
   return () => { alive = false; now.end = 'all'; cancelPage(); try { control.press('stop', { reason: 'left' }); } catch { /* nothing is waiting */ } close(); audio.hush(); };
 }

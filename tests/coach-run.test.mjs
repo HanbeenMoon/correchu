@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runExercise } from '../web/js/coach.js';
 import { EXERCISE } from '../shared/exercises.mjs';
+import { asExercise, newMove } from '../shared/book.mjs';
+import { isLearned } from '../shared/count.mjs';
 import { openRoom } from './fixtures/room.mjs';
+import { bodyPoints, project } from './fixtures/body.mjs';
 
 const BODY = { trunk_lean: 0, pelvis_tilt: 0, pelvis_shift: 0, pelvis_yaw: 0, knee_dev_r: 0, knee_dev_l: 0, shoulder_x: 0, shoulder_yaw: 0, hip_x: 0, hip_y: 100, leg_len: 90, sh_up_r: 0, sh_v_r: 0, sh_up_l: 0, sh_v_l: 0 };
 const stopped = (room) => room.screen.big === '멈추기';
@@ -150,4 +153,45 @@ test('movements too small to count are explained, not passed over in silence', a
     return { f: { ...BODY, hip_y: 100 + 10.4 * d } };
   } });
   assert.ok(room.hints.some((x) => /^작은 움직임은 세지 않아요/.test(x)), room.hints.join(' / '));
+});
+
+// ---- movements of the person's own ----
+/** One of them, from start to end. press(t, room): what a hand does; teach: the camera is to be shown it. without: no camera there at all. */
+async function own(move, { deep = null, press = () => null, teach = false, without = false, sets = move.sets ?? 1, film = null } = {}) {
+  const ex = asExercise(newMove({ id: 'my_abcdefgh', name: 'Morning stretch', ...move })), kept = []; let began = null, was = '';
+  const room = openRoom({ frame: (t, r) => { const lm = deep ? project(bodyPoints({ squat: deep(t, r) }), { w: 1280, h: 720 }).lm : null; return lm ? { lm } : {}; } }); const { env } = room, tracker = env.tracker;
+  const timer = setInterval(() => { const what = press(room.now, room); if (what) for (const x of [].concat(what)) room.control.press(x); }, 100);
+  Object.assign(env, { tracker: null, teach, camera: async () => (without ? null : tracker), learn: async (e, l) => kept.push(l), film: (e) => ({ key: e.id, source: e.source }) }); if (film) { const real = env.stage; env.stage = new Proxy(real, { get: (o, k) => (k === 'film' ? () => film : o[k]) }); }
+  try { const entry = await room.run(runExercise(ex, { sets }, env)); return { entry, room, kept, ex }; } finally { clearInterval(timer); room.close(); }
+}
+const every = (ms, what = 'next') => { let at = null; return (t, r) => { if (!/^\d+ \/ \d+$/.test(r.screen.big)) { at = null; return null; } at ??= t; if (t - at < ms) return null; at = t; return what; }; };
+/** Squats for as long as a count is on the screen. */
+const squats = (sec = 3) => { let from = null; return (t, r) => { if (!/^\d+ \/ \d+$/.test(r.screen.big) || r.control.paused) { from = null; return 0; } from ??= t; const u = ((t - from) / 1000 - 2.5) / sec; return u < 0 ? 0 : 0.3 * (1 - Math.cos(2 * Math.PI * u)) / 2; }; };
+
+test('a movement for a time runs without a camera and keeps its name', async () => {
+  const { entry, room } = await own({ does: 'time', sec: 20, sets: 2, restSec: 10 });
+  assert.equal(entry.name, 'Morning stretch'); assert.equal(entry.tracked, false); assert.equal(entry.sets, 2); near(entry.durationMs / 1000, 50, 2, 'two times twenty seconds and a rest'); assert.equal(room.kept.length, 1); assert.equal(room.kept[0].series, null);
+});
+test('each press counts one, one can be taken back, and the set can end early', async () => {
+  const all = await own({ does: 'count', reps: 6 }, { press: every(1000) }); assert.equal(all.entry.reps, 6); assert.equal(all.entry.tracked, false); assert.ok(all.room.shown.some((x) => x.big === '6 / 6'));
+  let n = 0; const less = await own({ does: 'count', reps: 6 }, { press: (t, r) => (/^\d/.test(r.screen.big) ? ['next', 'next', 'less', 'next', 'enough'][n++] : null) }); assert.equal(less.entry.reps, 2); assert.equal(less.entry.stopped, false);
+  const both = await own({ does: 'count', reps: 4, sides: 'each' }, { press: every(700) }); assert.equal(both.entry.reps, 8); assert.equal(both.entry.side, 'both');
+});
+test('a press while everything is held only goes on', async () => {
+  let n = 0; const { entry } = await own({ does: 'count', reps: 3 }, { press: (t, r) => (/^\d/.test(r.screen.big) ? ['next', 'pause', 'more', 'next', 'next', 'next'][n++] : null) }); assert.equal(entry.reps, 3); assert.ok(n >= 6);
+});
+test('three times are shown, kept with the movement, and count for the set', async () => {
+  const { entry, room, kept, ex } = await own({ does: 'count', reps: 8 }, { deep: squats(), teach: true }); assert.equal(kept.length, 1); assert.ok(isLearned(kept[0])); assert.equal(entry.reps, 8); assert.equal(entry.tracked, true);
+  assert.deepEqual([...new Set(room.shown.map((x) => x.big).filter(Boolean))], ['0 / 3', '1 / 3', '2 / 3', '3 / 3', '3 / 8', '4 / 8', '5 / 8', '6 / 8', '7 / 8', '8 / 8']);
+  const next = await own({ does: 'count', reps: 5, learned: kept[0], sets: 2, restSec: 5 }, { deep: squats(2.4) }); assert.equal(next.entry.reps, 10); assert.equal(next.kept.length, 0); assert.ok(next.room.spoken('하나')); assert.equal(ex.learned, null);
+});
+test('who is not understood is told why and counts by hand; so does who has no camera', async () => {
+  const still = await own({ does: 'count', reps: 4 }, { deep: () => 0, teach: true, press: (t, r) => (/ 4$/.test(r.screen.big) ? 'next' : null) }); assert.equal(still.entry.reps, 4); assert.equal(still.kept.length, 0); assert.equal(still.entry.tracked, false); assert.ok(still.room.hints.includes('조금 더 크게 움직여 주세요')); assert.ok(still.room.hints.includes('하나 할 때마다 눌러 주세요'));
+  const none = await own({ does: 'count', reps: 4 }, { teach: true, without: true, press: every(500) }); assert.equal(none.entry.reps, 4); assert.ok(none.room.hints.includes('카메라가 안 켜져요. 직접 셀게요'));
+});
+test('the clock waits for the video, and goes on without it when there is none to be had', async () => {
+  const film = (at) => { const f = { from: null, state: 'loading', restart() {}, play() {}, pause() {}, show() {} }; return new Proxy(f, { get: (o, k) => (k === 'state' ? ((o.from ??= performance.now()), performance.now() - o.from > at.ms ? at.to : 'loading') : o[k]) }); }, source = { kind: 'youtube', ref: 'aaaaaaaaaaa', start: 0 };
+  const late = await own({ does: 'time', sec: 10, source }, { film: film({ ms: 5000, to: 'playing' }) }); near(late.entry.durationMs / 1000, 15, 1, 'five seconds of waiting'); assert.equal(late.room.spoken('이번 세트는 시간만'), false);
+  const gone = await own({ does: 'time', sec: 10, source }, { film: film({ ms: 2000, to: 'trouble' }) }); near(gone.entry.durationMs / 1000, 12, 1, 'not longer than it takes to know'); assert.ok(gone.room.spoken('이번 세트는 시간만'));
+  const never = await own({ does: 'time', sec: 10, source }, { film: film({ ms: 1e9, to: '' }) }); near(never.entry.durationMs / 1000, 25, 1, 'fifteen seconds at the most');
 });

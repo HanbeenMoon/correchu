@@ -12,6 +12,13 @@ export function exerciseGuide(id, side = null) {
   return { move: id, pose: null, az: null, el: null, mirror: facing ? side !== 'L' : side === 'L' };
 }
 
+/** A movement of the person's own that has no video to show: somebody who waits where it is done. Nobody knows what it looks like, so nothing moves. */
+const PLACES = { stand: ['stand', 0, 6, []], sit: ['sit', 25, 8, ['stool']], mat: ['back', 90, 15, ['mat'], 'back'] };
+export function placeGuide(place) {
+  const [from, az, el, things, hold] = PLACES[place] ?? PLACES.stand;
+  return { move: { view: { az, el }, things, ...(hold ? { hold } : {}), poses: { still: { from } }, steps: [{ to: 'still' }] }, pose: null, az: null, el: null, mirror: false };
+}
+
 /** Seen from behind the person's right is on the right anyway. */
 const away = (move, side) => ({ move, pose: null, az: null, el: null, mirror: side === 'L' });
 const STAND = { from: 'stand' }, still = (az, pose = STAND) => ({ move: null, pose, az, el: 6, mirror: false });
