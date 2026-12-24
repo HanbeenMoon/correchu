@@ -718,6 +718,7 @@ export default {
   '묻기': 'Ask',
   // Files
   'ZIP 또는 XML 파일을 선택하세요.': 'Choose a ZIP or XML file.',
+  '저장된 루틴을 읽을 수 없어서 새 목록을 시작했고, 예전 파일은 데이터 폴더에 그대로 두었어요.': 'Your saved routines couldn\'t be read, so a new list was started, and the old file is still in the data folder.',
   '파일이 손상됐어요.': 'The file is damaged.',
   '지원하지 않는 ZIP 형식이에요.': 'This kind of ZIP isn\'t supported.',
   '건강 데이터가 없어요.': 'There\'s no health data.',

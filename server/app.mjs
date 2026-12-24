@@ -97,7 +97,7 @@ export async function createApp({
       talk: () => talk?.info?.() ?? null,
       book: () => ({ rev }),
     }, beatMs);
-    ({ rev } = await store.book());
+    ({ rev } = await store.book().catch(() => ({ rev: 0 }))); // one that cannot be read says so where it is asked for; the rest of the app works
     if (createServices) {
       ({ link, models, talk, phoneRoutes, modelRoutes, phoneSnapshot, sync } =
         await createServices({ dataDir: root, emit: events.emit, os, store, changeBook }));
@@ -131,10 +131,10 @@ export async function createApp({
     if (segments.length === 2) {
       if (req.method === 'GET') {
         if (type === 'state') {
-          const [sessions, reactions, config, bytes, videoBytes] = await Promise.all([
-            store.list('sessions'), store.list('reactions'), store.config(), store.bytes(), store.videoBytes(),
+          const [sessions, reactions, config, bytes, videoBytes, , damagedBooks] = await Promise.all([
+            store.list('sessions'), store.list('reactions'), store.config(), store.bytes(), store.videoBytes(), store.book().catch(() => null), store.damagedBooks(), // reading it is what puts a damaged one aside
           ]);
-          return json({ app: BRAND.id, version, icon: Boolean(os.openPath), now: now(), dataDir, node: process.version, bytes, videoBytes, phone: link?.info?.() ?? { state: 'off' }, config,
+          return json({ app: BRAND.id, version, icon: Boolean(os.openPath), now: now(), dataDir, node: process.version, bytes, videoBytes, phone: link?.info?.() ?? { state: 'off' }, config, damagedBook: damagedBooks.at(-1) ?? null,
             counts: { sessions: sessions.documents.length, reactions: reactions.documents.length } });
         }
         if (type === 'time') return json({ now: now() });

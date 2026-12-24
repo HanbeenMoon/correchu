@@ -483,6 +483,45 @@ test('a damaged settings file is put aside: the app goes on with the records and
   await assert.rejects(stat(file + '.damaged'), { code: 'ENOENT' }, 'it holds answers about the person');
 });
 
+const added = { do: 'move', move: { id: 'my_aaaaaa', name: 'Test', source: { kind: 'file', type: 'video/mp4', bytes: 4 }, does: 'time', sec: 30, reps: 10, repSec: 4, sets: 1, restSec: 20, sides: 'none', place: 'stand', areas: [], gear: [], note: '', learned: null } };
+const addMove = base => fetch(base + '/api/book', { method: 'POST', headers: auth, body: JSON.stringify({ acts: [added] }) });
+const damaged = async dir => (await readdir(dir)).filter(name => name.startsWith('book.json.damaged')).sort();
+
+test('each damaged book is put aside under a name of its own, the page hears of it, and no film is removed', async t => {
+  const s = await fixture(t), file = join(s.dir, 'book.json'), state = async base => (await fetch(base + '/api/state')).json(), film = join(s.dir, 'moves/my_aaaaaa.video');
+  assert.equal((await state(s.base)).damagedBook, null);
+  await writeFile(join(s.dir, 'book.json.damaged'), 'from before');
+  const texts = ['', '{', '[]', '{"schema":1}', '{"schema":"x"}'];
+  for (const [i, text] of texts.entries()) {
+    await writeFile(file, text); const names = await damaged(s.dir), now = await state(s.base), all = await damaged(s.dir);
+    assert.equal(all.length, i + 2, text); assert.equal(now.damagedBook, all.at(-1)); assert.match(now.damagedBook, /^book\.json\.damaged-\d{4}-\d\d-\d\dT/);
+    assert.equal(await readFile(join(s.dir, all.find(name => !names.includes(name))), 'utf8'), text);
+  }
+  assert.equal(await readFile(join(s.dir, 'book.json.damaged'), 'utf8'), 'from before');
+  await writeFile(film, 'film'); await rm(join(s.dir, 'book.json.damaged')); await s.close();
+  const again = await startServer({ port: 0, dataDir: s.dir, noPhone: true });
+  try { assert.equal(await readFile(film, 'utf8'), 'film'); assert.equal((await addMove('http://127.0.0.1:' + again.port)).status, 200); } finally { await again.close(); }
+  for (const name of await damaged(s.dir)) await rm(join(s.dir, name));
+  await writeFile(join(s.dir, 'moves/my_bbbbbb.video'), 'nobody\'s'); await (await startServer({ port: 0, dataDir: s.dir, noPhone: true })).close();
+  assert.deepEqual(await readdir(join(s.dir, 'moves')), ['my_aaaaaa.video'], 'with a whole book the clean-up goes on');
+});
+
+test('a book from a newer version, or one that cannot be opened, is left as it is, and the rest of the app works', async t => {
+  const s = await fixture(t), file = join(s.dir, 'book.json'), text = '{"schema":2,"rev":4,"anything":[]}'; await s.close();
+  const works = async (message) => {
+    await writeFile(join(s.dir, 'moves/my_cccccc.video'), 'film');
+    const again = await startServer({ port: 0, dataDir: s.dir, noPhone: true }), base = 'http://127.0.0.1:' + again.port;
+    try {
+      const state = await fetch(base + '/api/state'); assert.equal(state.status, 200); assert.equal((await state.json()).damagedBook, null);
+      for (const answer of [await fetch(base + '/api/book'), await addMove(base)]) { assert.equal(answer.status, 500); assert.match((await answer.json()).error.message, message); }
+      assert.equal((await fetch(base + '/api/sessions/s1', { method: 'PUT', headers: auth, body: JSON.stringify(doc) })).status, 200);
+    } finally { await again.close(); }
+    assert.deepEqual(await damaged(s.dir), []); assert.equal(await readFile(join(s.dir, 'moves/my_cccccc.video'), 'utf8'), 'film');
+  };
+  await writeFile(file, text); await works(/새로운 버전/); assert.equal(await readFile(file, 'utf8'), text);
+  await rm(file); await writeFile(join(s.dir, 'elsewhere.json'), text); await symlink(join(s.dir, 'elsewhere.json'), file); await works(/읽을 수 없어요/); assert.equal(await readFile(join(s.dir, 'elsewhere.json'), 'utf8'), text);
+});
+
 test('a damaged note of what was deleted does not keep the app from starting', async t => {
   const s = await fixture(t), file = join(s.dir, 'deleted.json');
   await s.close();

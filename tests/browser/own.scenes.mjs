@@ -1,4 +1,6 @@
 // Adding a movement of one's own and finding it again. Tools: app.browser.mjs.
+import { readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { weekday } from '../../shared/calendar.mjs';
 
 /** A small film of a square that moves, made in the page itself, so that no video lies in the repository. */
@@ -162,6 +164,13 @@ return {
     await p.eval('__player.pause()'); await p.waitFor(`__player.now.state === 'paused'`);
     await p.eval('__player.free()'); assert.equal(await p.eval(`document.querySelectorAll('iframe').length`), 0);
     app.clean(/youtube-nocookie/);
+  }),
+  /** Routines that cannot be read: said once, and everything else works. */
+  own_book_damaged: scene({ config: KNOWN }, async (app) => {
+    const file = join(app.dataDir, 'book.json'); await writeFile(file, '{'); const p = await page(app); await p.open('#/'); await toast(p, '저장된 루틴을 읽을 수 없어서'); await p.waitFor(`document.querySelector('#view h1')?.textContent.trim()`); await app.shot(p, 'book-damaged');
+    await wait(400); await p.goto('about:blank'); await p.goto(`${app.base}/#/moves`); await title(p, '동작 '); await wait(700); assert.equal(await p.eval(`document.querySelectorAll('.toast').length`), 0, 'it is said once');
+    await writeFile(file, '{"schema":2}'); await p.goto('about:blank'); await p.goto(`${app.base}/#/mine/new`); await title(p, '어떤 영상을'); await toast(p, '새로운 버전'); await app.shot(p, 'book-newer');
+    await p.eval(`document.querySelector('.toast').remove()`); await press(p, '영상 없이 만들기'); await title(p, '어떤 동작이에요?'); await write(p, 'Wall push'); await press(p, '동작 만들기'); await toast(p, '새로운 버전'); assert.equal(await p.eval(`document.querySelector('.mine-name').value`), 'Wall push'); assert.equal(await readFile(file, 'utf8'), '{"schema":2}'); app.clean(/\/api\/book|status of 500/);
   }),
   own_player_shut: scene({ config: KNOWN }, async (app) => {
     const p = await app.page({ sim: false }); await playVideos(p, { error: 150 }); await p.open('#/moves'); await title(p, '동작 ');

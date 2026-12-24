@@ -257,6 +257,7 @@ export default {
   '기록이 있는 폴더를 찾을 수 없어요. 외장 디스크에 두었다면 디스크를 연결한 뒤 다시 열어 주세요.': 'The folder with your records can\'t be found. If it is on an external disk, connect the disk and open the app again.',
   '기록 폴더가 있어야 할 자리에 다른 파일이 있어요. 그 파일을 옮긴 뒤 다시 열어 주세요.': 'There is a file where the folder with your records should be. Move that file away and open the app again.',
   '기록 폴더를 열 수 없어요. 폴더의 접근 권한을 확인해 주세요.': 'The folder with your records can\'t be opened. Check who may open it.',
+  '루틴이 더 새로운 버전에서 만들어졌어요. 앱을 새 버전으로 바꾸면 다시 보여요.': 'Your routines were made by a newer version of the app. Update the app to see them again.',
   '예전 이름의 앱(주추)이 켜져 있어요. 그 앱을 끄고 다시 열어 주세요.': 'The app is still open under its old name, Juchu. Quit it, then open this one again.',
   '영상 파일만 넣을 수 있어요.': 'Only video files can be added.',
   'JPEG 사진만 저장할 수 있어요.': 'Only JPEG pictures can be saved.',
