@@ -7,7 +7,9 @@ The third file keeps what flesh.py calculated, so that the steps after it can be
 1. More points on the shoulder. Every point that was there keeps its number and its resting place.
 2. Three helper joints for each side, which Body.update makes from the joints that are posed: "delt" takes half of the
    swing of the arm, "roll0" all of the swing and none of the roll, "roll2" the swing and two thirds of the roll.
-3. Weights for every point (at most four joints), fitted to the shapes that the flesh takes and smooth along the skin.
+3. Weights for every point, fitted to the shapes that the flesh takes and smooth along the skin: at most four of the chest and
+   the joints of the arm. Below the armpit the chest is two or three joints of the spine, which turn by up to 45 degrees
+   against each other, so a point there may have six joints: the four that every point has, and two in a list of their own.
 4. What is still missing goes into a few correction shapes, driven by plain formulas of the arm's direction and roll.
 Everything fades out before the neck, the lower ribs and the elbow; both sides are mirror images.
 """
@@ -20,7 +22,7 @@ from scipy.spatial import cKDTree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from flesh import Flesh, matrix
 
-SHAPES, POSES, OFTEN, IRON = 8, 110, 50, 120
+SHAPES, POSES, OFTEN, IRON, MORE = 8, 110, 50, 120, 2
 ease = lambda a, b, v: np.clip((v - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((v - a) / (b - a), 0, 1))
 
 
@@ -358,8 +360,7 @@ def main(source, target, cache=None):
     girdle = [names.index(k + "_L") for k in JOINTS[1:]] + [names.index("forearm_L")]
     fresh = W[v].copy()
     fresh[:, girdle] = 0
-    # only four joints for a point: the joints of the spine, which move nearly as one, make room for those of the arm
-    room = np.maximum(4 - (w[:, 1:] > 0.002).sum(1), 1)
+    room = np.maximum(4 + MORE - (w[:, 1:] > 0.002).sum(1), 1)
     place = np.argsort(np.argsort(-fresh, axis=1, kind="stable"), axis=1)
     fresh[place >= room[:, None]] = 0
     fresh *= w[:, :1] / np.maximum(fresh.sum(1, keepdims=True), 1e-9)
@@ -375,20 +376,24 @@ def main(source, target, cache=None):
     W[f.twin[v]] = fresh[:, other]
     changed = np.zeros(len(P), bool)
     changed[v] = changed[f.twin[v]] = changed[len(J):] = True
-    j4 = np.argsort(-W, axis=1, kind="stable")[:, :4]
-    w4 = np.take_along_axis(W, j4, 1)
-    w4 /= w4.sum(1, keepdims=True)
-    q4 = np.floor(w4 * 255 + 0.5).astype(int)
-    q4[:, 0] += 255 - q4.sum(1)
-    j4 = np.where(q4 > 0, j4, 0)
-    j4[:len(J)][~changed[:len(J)]], q4[:len(J)][~changed[:len(J)]] = J[~changed[:len(J)]], Q[~changed[:len(J)]]
-    f.parts["joints"], f.parts["weights"] = j4.astype(np.uint8).ravel(), q4.astype(np.uint8).ravel()
+    best = np.argsort(-W, axis=1, kind="stable")[:, :4 + MORE]
+    has = np.take_along_axis(W, best, 1)
+    has[:, 4:] *= has[:, 4:] > 0.006
+    has /= has.sum(1, keepdims=True)
+    q = np.floor(has * 255 + 0.5).astype(int)
+    q[:, 0] += 255 - q.sum(1)
+    best = np.where(q > 0, best, 0)
+    same = np.nonzero(~changed[:len(J)])[0]
+    best[same], q[same] = np.pad(J[same], ((0, 0), (0, MORE))), np.pad(Q[same], ((0, 0), (0, MORE)))
+    f.parts["joints"], f.parts["weights"] = best[:, :4].astype(np.uint8).ravel(), q[:, :4].astype(np.uint8).ravel()
+    full = np.nonzero(q[:, 4])[0]                        # the points with more than four joints
+    f.parts["full"], f.parts["moreJoints"], f.parts["moreWeights"] = full.astype(np.uint16), best[full, 4:].astype(np.uint8).ravel(), q[full, 4:].astype(np.uint8).ravel()
     seen = (np.abs(V) * np.abs(G @ C).max(0)[:, None, None]).max((0, 2)) > 0.0009
     f.parts["shaped"] = np.concatenate([v[seen], f.twin[v][seen]]).astype(np.uint16)   # points with correction shapes: left, then right
     f.parts["shapes"] = np.round(V[:, seen] * 127).astype(np.int8).ravel()
     f.meta["drive"] = [[round(float(c), 5) for c in row] for row in C.T]
     f.meta["vertices"], f.meta["triangles"] = len(P), len(T)
-    print(f"{int(seen.sum())} points with shapes on a side, {f.write(target)} bytes")
+    print(f"{int(seen.sum())} points with shapes on a side, {len(full)} with more than four joints, {f.write(target)} bytes")
 
 
 if __name__ == "__main__":

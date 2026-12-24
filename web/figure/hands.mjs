@@ -72,22 +72,27 @@ export class Dent{
 
 /**
  * Watches the time between two pictures, with and without somebody there, and says how much is left out: 0 nothing, 1 the looking
- * and the fine picture, 2 all but the answers to a press. It only goes up.
+ * and the fine picture, 2 all but the answers to a press. A computer that is busy for a moment is not a slow one: it takes two slow
+ * stretches in a row, and after a good while a step comes back. If that was too early, the next try waits twice as long.
  */
 export class Guard{
-  constructor(){this.level=0;this.clear();}
+  constructor(){this.level=0;this.wait=10;this.good=0;this.slow=0;this.clear();}
   clear(){this.sum=0;this.n=0;this.with=[];this.without=[];this.age=0;}
   /** ms since the picture before; there: whether the figure is busy with somebody. True when the level has changed. */
   picture(ms,there){
-    if(this.level>1||ms>1000) return false; // a window that slept says nothing about the speed
+    if(ms>1000) return false; // a window that slept says nothing about the speed
     this.sum+=ms;this.n++;(there?this.with:this.without).push(ms);
     if(there) this.age+=ms;else this.age=0;
     if(this.with.length>60) this.with.shift();if(this.without.length>60) this.without.shift();if(this.age>10000) this.without=[]; // too long ago to compare with
-    let slow=false;
-    if(this.sum>=2000){slow=this.n/this.sum*1000<25;this.sum=this.n=0;}
+    if(this.sum<2000) return false;
+    const rate=this.n/this.sum*1000,seconds=this.sum/1000;let slow=rate<25;this.sum=this.n=0;
     if(there&&this.with.length===60&&this.without.length>=30){const mean=(l)=>{const s=[...l].sort((a,b)=>a-b).slice(0,Math.ceil(l.length*.9));return s.reduce((a,b)=>a+b,0)/s.length;},a=mean(this.with),b=mean(this.without);slow||=a>b*1.35&&a-b>4;}
-    if(!slow) return false;
-    this.level++;this.clear();return true;
+    if(slow){
+      this.good=0;if(++this.slow<2||this.level>1) return false;
+      if(this.back) this.wait*=2;this.back=false;this.level++;this.slow=0;this.clear();return true;
+    }
+    this.slow=0;if(!this.level||rate<28||(this.good+=seconds)<this.wait) return false;
+    this.good=0;this.back=true;this.level--;this.clear();return true;
   }
 }
 
@@ -118,7 +123,7 @@ export class Hands{
     this.pointer=null;this.grip=null;this.used=-Infinity;this.add=null;this.quiet=0;this.speed=0;
     this.calm=matchMedia('(prefers-reduced-motion: reduce)');this.end=new AbortController();
     const more={signal:this.end.signal,passive:true},style=canvas.style;
-    Object.assign(style,{touchAction:'pan-y',userSelect:'none',webkitUserSelect:'none',webkitTouchCallout:'none',webkitTapHighlightColor:'transparent'});if(!this.home) style.cursor='grab';
+    Object.assign(style,{touchAction:'pan-y pinch-zoom',userSelect:'none',webkitUserSelect:'none',webkitTouchCallout:'none',webkitTapHighlightColor:'transparent'});if(!this.home) style.cursor='grab';
     canvas.addEventListener('pointerdown',(e)=>this.#down(e),more);
     for(const[n,fn]of Object.entries({pointerdown:(e)=>this.#see(e),pointermove:(e)=>{this.#see(e);this.#move(e);},pointerup:(e)=>this.#up(e,true),pointercancel:(e)=>this.#up(e,false)})) addEventListener(n,fn,more);
     canvas.addEventListener('lostpointercapture',(e)=>this.#up(e,false),more);
@@ -181,8 +186,9 @@ export class Hands{
     }else turn.step(dt,this.on.tight);
     const by=wrap(turn.az.x-(this.was?.[0]??turn.az.x));if(by||turn.el.x!==this.was?.[1]||turn.room.x!==this.was?.[2]) moved=true;this.was=[turn.az.x,turn.el.x,turn.room.x];
     this.#watch(now,level>0||calm);
-    if(calm) return moved;
-    if(this.home&&turn.away&&now-this.used>ALONE*1000) turn.back();
+    const alone=this.home&&turn.away&&!this.grip&&now-this.used>ALONE*1000;
+    if(calm){if(alone){turn.reset();moved=true;}return moved;} // back at once, without a way there
+    if(alone) turn.back();
     // Coming home by itself, or because of a key, is not being turned.
     const own=turn.to[0]!==null,v=own||dt<=0?0:by/dt;this.speed+=(v-this.speed)*(1-Math.exp(-dt/.06));if(!v&&Math.abs(this.speed)<4) this.speed=0;
     friend.turned(level<2?this.speed:0);if(by&&level<2) this.on.swing(clamp(-by*.22,-6,6));
@@ -206,7 +212,7 @@ export class Hands{
   }
   /** The pictures stop because nothing moves: wake up again when a pointer is forgotten or it is time to come home. */
   rest(now){
-    const p=this.pointer,due=[p?.until,p&&this.friend.seen&&p.at+6000,this.home&&this.turn.away&&!this.grip&&!this.calm.matches&&this.used+ALONE*1000].filter((t)=>t>now&&t<Infinity);
+    const p=this.pointer,due=[p?.until,p&&this.friend.seen&&p.at+6000,this.home&&this.turn.away&&!this.grip&&this.used+ALONE*1000].filter((t)=>t>now&&t<Infinity);
     clearTimeout(this.later);if(due.length) this.later=setTimeout(this.on.wake,Math.min(...due)-now+30);
   }
   free(){this.end.abort();clearTimeout(this.later);}

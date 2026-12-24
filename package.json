@@ -13,6 +13,7 @@
     "test:browser": "node tests/browser/app.browser.mjs",
     "test:phone": "node tests/browser/phone.browser.mjs",
     "test:webkit": "node tests/webkit/pages.mjs",
+    "test:film": "node tests/browser/film.browser.mjs",
     "test:pose": "node tests/browser/actor.browser.mjs",
     "test:electron": "node tests/electron/run.mjs",
     "build:mac": "node scripts/build-mac.mjs",

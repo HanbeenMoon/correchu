@@ -57,6 +57,22 @@ export function mirrorPose(p){
   return out;
 }
 const merge=(a,b)=>{const o={...a};for(const[k,v]of Object.entries(b)) if(k!=='from') o[k]=swap(a[k],v);return o;};
+/** The flesh of a leg around its bones, at five heights from joint to joint: how far its middle lies in front and to the outside, and how thick it is. */
+const LEG={thigh:[[.012,-.016,.098],[.019,-.006,.087],[.02,-.01,.0875],[.016,-.004,.0705],[-.007,.002,.063]],shin:[[-.008,.001,.062],[-.0225,.0115,.0635],[-.0205,.011,.054],[-.01,.011,.0385],[.005,.005,.038]]};
+/** The air between a hand and the leg of its side in metres, below zero when it is in it, and the way from the leg to the hand. T: the wrist, q: how the hand is turned. */
+function beside(b,s,T,q){
+  const d=b.data.at,w=b.rest[`hand_${s}`],set=b.sets[`hand_${s}`],best={gap:Infinity,way:null},hand=[];let middle=[0,0,0];
+  for(let i=0;i<set.length;i+=40){const k=set[i]*3,p=add(T,spin(q,[d[k]-w[0],d[k+1]-w[1],d[k+2]-w[2]]));hand.push(p);middle=add(middle,p);}
+  middle=mul(middle,1/hand.length);
+  for(const[bone,next]of[['thigh','shin'],['shin','foot']]){
+    const turned=b.world(`${bone}_${s}`),front=spin(turned,Z),out=spin(turned,[s==='L'?1:-1,0,0]),a=b.pos(`${bone}_${s}`),v=sub(b.pos(`${next}_${s}`),a),l=dot(v,v);
+    for(const p of hand){
+      const h=clamp(dot(sub(p,a),v)/l),i=Math.min(3,Math.floor(h*4)),[x,y,thick]=mix3(LEG[bone][i],LEG[bone][i+1],h*4-i),c=plus(plus(plus(a,v,h),front,x),out,y),gap=len(sub(p,c))-thick;
+      if(gap<best.gap){best.gap=gap;best.way=sub(middle,c);}
+    }
+  }
+  best.way=unit(best.way);return best;
+}
 const KINDS={leg:['plant','hip','thigh'],arm:['aim','floor','on','upper']};
 /** A limb that changes its kind (planted -> free) forgets the numbers of the old kind. */
 function swap(old,now){
@@ -277,9 +293,20 @@ export class Move{
       const more=this.add?.[`arm_${s}`];for(const g of more?[a,z]:[]){g.by=more.by;g.roll+=more.roll??0;}
       const own=[A,B].map((p)=>sum({...p[`girdle_${s}`]},this.add?.[`girdle_${s}`])),p=this.#solve(s,a,own[0]),q=A===B?p:this.#solve(s,z,own[1]);
       const g=a.point&&z.point?{point:mix3(a.point,z.point,k),dir:arc(p.n,q.n,k),by:more?.by}:{dir:arc(p.n,q.n,k),reach:mix(p.reach,q.reach,k)};
-      const way=q.swivel-p.swivel,r=A===B?p:this.#solve(s,g,blend(own[0],own[1],k),p.swivel+(way-360*Math.round(way/360))*k);
+      const way=q.swivel-p.swivel;let r=A===B?p:this.#solve(s,g,blend(own[0],own[1],k),p.swivel+(way-360*Math.round(way/360))*k);
       g.roll=mix(a.roll,z.roll,k);
       for(const v of['palm','fingers']) if(a[v]&&z[v]) g[v]=arc(a[v],z[v],k);
+      // hip and hand come together when somebody leans: the hand makes way, to the side where it was
+      const keep=this.add?.keep?.[s];
+      if(keep){
+        const hand=this.#hand(s,g,r);let far=0,was=null;
+        for(let i=0;i<5;i++){
+          const gap=beside(this.body,s,plus(r.T,keep.way,far),hand).gap;
+          if(gap>keep.gap-5e-4){if(was) far=was.far+(far-was.far)*(keep.gap-was.gap)/(gap-was.gap);break;}
+          was={far,gap};far+=keep.gap-gap;
+        }
+        if(far) r=this.#solve(s,{point:plus(r.T,keep.way,far),dir:r.n,reach:r.reach},blend(own[0],own[1],k),r.swivel);
+      }
       // a hand that has its own direction in one pose only is carried over by the solved hand of the other pose
       const mixed=!!a.palm!==!!z.palm||!!a.fingers!==!!z.fingers;
       this.#arm(s,r,mixed?slerp(this.#hand(s,a,p),this.#hand(s,z,q),k):this.#hand(s,g,r));
@@ -318,6 +345,8 @@ export class Move{
     }
     if(!elbow||A.arm_L?.floor||A.arm_R?.floor) this.#arms(A,B,k);
   }
+  /** The air between a hand and the leg beside it, see beside(). */
+  beside(s){return beside(this.body,s,this.body.pos(`hand_${s}`),this.body.world(`hand_${s}`));}
   /** One still pose from numbers, for the picture of the person's own posture. */
   still(pose){this.#pose(pose,pose,1);}
 }

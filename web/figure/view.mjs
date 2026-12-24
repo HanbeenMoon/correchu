@@ -45,6 +45,7 @@ vec2 wear(vec3 p){ // a T-shirt and shorts, cut out in the resting position: met
 const BODY_V=`#version 300 es
 precision highp float;precision highp int;
 layout(location=0) in vec3 at;layout(location=1) in vec3 normal;layout(location=2) in uvec4 joint;layout(location=3) in vec4 weight;layout(location=4) in vec3 breathe;layout(location=5) in float heat;layout(location=6) in uint slot;layout(location=7) in vec4 slopeU;layout(location=8) in vec4 slopeV;layout(location=9) in float seam;
+layout(location=10) in vec4 fifth;layout(location=11) in vec4 sixth; // joints that only few points have: joint, weight, slope in U and in V
 uniform vec4 bone[${JOINTS*3}],pull[${SHAPES/2}];uniform highp sampler2D shape;uniform mat4 view;uniform float breath,worn;uniform vec4 dent;uniform vec3 dentIn;${LIGHT}${WEAR}
 centroid out vec3 vp,vn,vs,vr;centroid out float vh;
 mat3x4 J(uint j){int i=int(j)*3;return mat3x4(bone[i],bone[i+1],bone[i+2]);}
@@ -56,10 +57,14 @@ void flesh(inout vec3 p,inout vec3 n){ // what the joints cannot do for a should
 vec3 upright(mat3x4 m,vec3 p,vec3 n){ // the true normal: two directions along the skin, moved with the joints and with the change of the weights
   vec3 u=normalize(cross(normal,abs(normal.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),v=cross(normal,u);vec4 q=vec4(p,1.);vec3 o=q*m; // seen from where the point is, so that small numbers are added
   mat4x3 at=mat4x3(q*J(joint.x)-o,q*J(joint.y)-o,q*J(joint.z)-o,q*J(joint.w)-o);
-  return normalize(cross(vec4(u-n*dot(n,u),0.)*m+at*slopeU,vec4(v-n*dot(n,v),0.)*m+at*slopeV));
+  vec3 du=vec4(u-n*dot(n,u),0.)*m+at*slopeU,dv=vec4(v-n*dot(n,v),0.)*m+at*slopeV;
+  if(fifth.y>0.){vec3 a=q*J(uint(fifth.x))-o;du+=a*fifth.z;dv+=a*fifth.w;}
+  if(sixth.y>0.){vec3 a=q*J(uint(sixth.x))-o;du+=a*sixth.z;dv+=a*sixth.w;}
+  return normalize(cross(du,dv));
 }
 void main(){
   mat3x4 m=J(joint.x)*weight.x+J(joint.y)*weight.y+J(joint.z)*weight.z+J(joint.w)*weight.w;
+  if(fifth.y>0.) m+=J(uint(fifth.x))*fifth.y;if(sixth.y>0.) m+=J(uint(sixth.x))*sixth.y;
   vec2 w=wear(at);vr=at;vec3 p=at,n=normal;if(slot>0u) flesh(p,n);
   if(dent.w!=0.){vec3 d=at-dent.xyz;float g=dent.w*exp(-dot(d,d)/.00097)*smoothstep(-.1,.5,dot(normal,dentIn));p-=dentIn*g;n=normalize(n-(d-dentIn*dot(d,dentIn))*g/.00036);} // skin that gives way under a finger, three centimetres wide
   vp=vec4(p+breathe*breath+n*worn*.004*smoothstep(-.006,.006,max(w.x,w.y)),1.)*m;vn=normalize(vec4(n,0.)*m);float fold=0.;
@@ -146,10 +151,11 @@ export class Painter{
     this.body=this.#program(BODY_V,BODY_F);this.solid=this.#program(SOLID_V,SOLID_F);this.floor=this.#program(FLOOR_V,FLOOR_F);
     const n=data.count,vao=this.vao=gl.createVertexArray();gl.bindVertexArray(vao);
     const put=(loc,array,size,type,norm,whole)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,array,gl.STATIC_DRAW);gl.enableVertexAttribArray(loc);if(whole) gl.vertexAttribIPointer(loc,size,type,0,0);else gl.vertexAttribPointer(loc,size,type,norm,0,0);};
-    put(0,data.at,3,gl.FLOAT);put(1,data.normal,3,gl.FLOAT);put(2,data.joints,4,gl.UNSIGNED_BYTE,false,true);put(3,data.weights,4,gl.UNSIGNED_BYTE,true);
+    put(0,data.at,3,gl.FLOAT);put(1,data.normal,3,gl.FLOAT);const four=(a)=>Uint8Array.from({length:n*4},(_,i)=>a[(i>>2)*6+(i&3)]);put(2,four(data.joints),4,gl.UNSIGNED_BYTE,false,true);put(3,four(data.weights),4,gl.UNSIGNED_BYTE,true);
     const br=new Float32Array(n*3);for(let i=0;i<br.length;i++) br[i]=data.breathe[i]/127*data.meta.breatheScale;put(4,br,3,gl.FLOAT);
     gl.enableVertexAttribArray(5);put(6,data.shape.slot,1,gl.UNSIGNED_SHORT,false,true);
-    const h=data.shape,half=(o)=>Float32Array.from({length:n*4},(_,i)=>h.slope[(i>>2)*8+o+(i&3)]);put(7,half(0),4,gl.FLOAT);put(8,half(4),4,gl.FLOAT);put(9,h.seam,1,gl.FLOAT);
+    const h=data.shape,half=(o)=>Float32Array.from({length:n*4},(_,i)=>h.slope[(i>>2)*12+o+(i&3)]);put(7,half(0),4,gl.FLOAT);put(8,half(6),4,gl.FLOAT);put(9,h.seam,1,gl.FLOAT);
+    for(const c of[4,5]){const l=new Float32Array(n*4);for(let i=0;i<n;i++) l.set([data.joints[i*6+c],data.weights[i*6+c]/255,h.slope[i*12+c],h.slope[i*12+6+c]],i*4);put(6+c,l,4,gl.FLOAT);}
     const cells=new Float32Array(h.n*h.many*8);this.shape=gl.createTexture(); // rows: first the moves, then the turns of the normals
     for(let i=0;i<h.n*h.many;i++){cells.set(h.move.subarray(i*3,i*3+3),i*4);cells.set(h.tilt.subarray(i*3,i*3+3),(h.n*h.many+i)*4);}
     gl.bindTexture(gl.TEXTURE_2D,this.shape);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,h.n,h.many*2,0,gl.RGBA,gl.FLOAT,cells);

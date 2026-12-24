@@ -142,7 +142,8 @@ test('the built page carries a version made from its contents', async () => {
   const stage = await mkdtemp(join(tmpdir(), 'phone-pages-'));
   try {
     await copyPhone(stage);
-    assert.match(await readFile(join(stage, 'phone/files.mjs'), 'utf8'), /version = '[0-9a-f]{16}'/);
+    const version = /version = '([0-9a-f]{16})'/.exec(await readFile(join(stage, 'phone/files.mjs'), 'utf8'))?.[1];
+    assert.ok(version); assert.match(await readFile(join(stage, 'phone/sw.js'), 'utf8'), new RegExp(`from './files\\.mjs\\?v=${version}'`), 'a list out of the cache of the browser would belong to another version');
     await Promise.all(demo.map(path => readFile(join(stage, path))));
   } finally { await rm(stage, { recursive: true, force: true }); }
 });

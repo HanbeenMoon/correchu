@@ -33,14 +33,22 @@ test('the skin springs back with one small wobble and is still again within a se
   const d = new Dent(); d.press([0, 1, 0], [0, 0, 1]); let low = 0; for (let i = 0; i < 20; i++) d.step(1 / 60); assert.ok(d.x > .95 && d.x < 1.01); d.leave();
   for (let i = 0; i < 60; i++) { d.step(1 / 60); low = Math.min(low, d.x); } assert.ok(low < -.1 && low > -.45, String(low)); assert.ok(d.still);
 });
-test('less is done where pictures come late because of it, or are slow anyway, and never more again', () => {
+test('less is done where pictures come late because of it, or are slow anyway; a busy moment is not a slow computer', () => {
   const feed = (g, ms, there, sec) => { let steps = 0; for (let t = 0; t < sec * 1000; t += ms) if (g.picture(ms, there)) steps++; return steps; };
   const even = new Guard(); feed(even, 16.7, false, 3); feed(even, 17.5, true, 20); assert.equal(even.level, 0);
   const saving = new Guard(); feed(saving, 33.4, false, 5); feed(saving, 33.4, true, 20); assert.equal(saving.level, 0, 'a steady 30 is no reason');
-  const late = new Guard(); feed(late, 16.7, false, 3); feed(late, 33.4, true, 3); assert.equal(late.level, 1); feed(late, 16.7, true, 9); assert.equal(late.level, 1);
-  const slow = new Guard(); feed(slow, 50, false, 2.1); assert.equal(slow.level, 1); feed(slow, 50, false, 2.1); assert.equal(slow.level, 2); feed(slow, 16.7, true, 9); assert.equal(slow.level, 2);
+  const late = new Guard(); feed(late, 16.7, false, 3); feed(late, 33.4, true, 6.5); assert.equal(late.level, 1); feed(late, 16.7, true, 8); assert.equal(late.level, 1);
+  const slow = new Guard(); feed(slow, 50, false, 4.1); assert.equal(slow.level, 1); feed(slow, 50, false, 4.1); assert.equal(slow.level, 2); feed(slow, 50, false, 40); assert.equal(slow.level, 2);
   const slept = new Guard(); slept.picture(90000, false); feed(slept, 16.7, false, 3); assert.equal(slept.level, 0);
   const once = new Guard(); feed(once, 16.7, false, 1); once.picture(600, false); feed(once, 16.7, true, 4); assert.equal(once.level, 0, 'one long picture is not a slow computer');
+  const busy = new Guard(); feed(busy, 16.7, false, 4.1); feed(busy, 70, false, 2.1); feed(busy, 16.7, false, 4.1); assert.equal(busy.level, 0, 'nor are two busy seconds');
+});
+test('what was left out comes back when the computer is quick again, and later each time that this was too early', () => {
+  const feed = (g, ms, until, most) => { let t = 0; while (g.level !== until && t < most * 1000) { g.picture(ms, false); t += ms; } return t / 1000; };
+  const g = new Guard(); feed(g, 50, 1, 9); assert.equal(g.level, 1);
+  const first = feed(g, 16.7, 0, 60); assert.ok(first > 9 && first < 13, String(first)); feed(g, 50, 1, 9); assert.equal(g.level, 1);
+  const second = feed(g, 16.7, 0, 60); assert.ok(second > 19 && second < 23, String(second));
+  const weak = new Guard(); feed(weak, 50, 1, 9); feed(weak, 38, 0, 60); assert.equal(weak.level, 1, 'just fast enough is no reason to do more');
 });
 test('a pointer on the face means the viewer, one beside it the side, and distance is measured from the body', () => {
   const move = makeMove({ poses: { still: { from: 'stand' } }, steps: [{ to: 'still' }] }), body = move.body; move.apply(0);

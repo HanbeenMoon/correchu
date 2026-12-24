@@ -67,6 +67,7 @@ npm test                # unit tests
 npm run test:browser    # screen tests (needs Chrome)
 npm run test:phone      # the phone page and its link, in Chrome
 npm run test:webkit     # the published pages in WebKit, as on an iPhone (needs Playwright, see its first lines)
+npm run test:film       # the recorder of the films in site/press (needs Chrome and ffmpeg)
 npm run test:pose       # the real pose model watches the 3D figure exercise (needs a graphics card)
 npm run test:electron   # app tests
 npm run build:mac       # zip and dmg, on a Mac
@@ -78,6 +79,7 @@ server/     request handler, record store, phone link, model downloads and answe
 shared/     measuring and coaching engine, the plan, words
 web/        the Mac app's screens; web/figure is the 3D figure, web/voice the recorded cues
 phone/      the phone web app
+demo/       the phone app on samples, which plays by itself
 site/       the web page about the app
 models/     model pack list (URLs and SHA-256)
 vendor/     third-party files we ship

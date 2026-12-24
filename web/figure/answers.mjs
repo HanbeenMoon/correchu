@@ -88,8 +88,8 @@ export const ANSWERS={
     if(is.limbs[leg]==='kneel') return{[leg]:{knee:15*swing},neck:g};
     if(is.limbs[leg]!=='plant') return{neck:g};
     if(is.sit>.5){const k=swing*(is.grip?0:1);return is.grip?{[leg]:toes(12*swing),neck:g}:{[leg]:{by:[0,.065*k,.165*k],tip:14*k},spine:{low:2*k,up:-2*k},neck:g};}
-    const k=beat(t,.16,.05,.4),up=beat(t-.5,.2,.05,.45),one=is.alone?0:1;
-    return{pelvis:{at:[.012*d*k*one,-.03*k,.012*k],roll:4*d*k*one},spine:{side:-5*d*k*one,low:3*k,up:-3*up},neck:g};
+    const k=beat(t,.16,.05,.4),up=beat(t-.5,.2,.05,.45),one=is.alone?0:1,room=1-clamp((is.bend?.[n]??0)/75); // knees that are bent already have a stool under them, or no strength to give away
+    return{pelvis:{at:[.012*d*k*one,-.03*k*room,.012*k],roll:4*d*k*one},spine:{side:-5*d*k*one,low:3*k,up:-3*up},neck:g};
   }},
   // shin and calf: it makes room, as one lifts a foot for somebody who sweeps
   step:{long:1.45,act:(t,s,is)=>{

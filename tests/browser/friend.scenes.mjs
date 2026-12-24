@@ -84,7 +84,7 @@ return {
 
   /** Handed the times of a slow computer, it does less: no looking, a coarser picture, then only answers. Turning always works. */
   friend_guard: scene({}, async (app) => {
-    const p = await app.page({ sim: false }); await ready(p, '#/'); await figureIn(p, '(f.pause(), 0)'); const slow = () => figureIn(p, `(() => { f.hands.guard.clear(); for (let i = 0; i < 42; i++) f.hands.guard.__picture(50, false); return f.hands.guard.level; })()`), wide = await figureIn(p, 'f.canvas.width'), head = await spot(p, 'head');
+    const p = await app.page({ sim: false }); await ready(p, '#/'); await figureIn(p, '(f.pause(), 0)'); const slow = () => figureIn(p, `(() => { f.hands.guard.clear(); for (let i = 0; i < 82; i++) f.hands.guard.__picture(50, false); return f.hands.guard.level; })()`), wide = await figureIn(p, 'f.canvas.width'), head = await spot(p, 'head');
     // times of one frame with everybody there
     const ms = await figureIn(p, `(() => { const h = f.hands, m = f.move; h.friend.look(m, [1, 1.6, 1.5], 1); const mid = (l) => l.sort((a, b) => a - b)[l.length >> 1], one = [], two = []; for (let i = 0; i < 600; i++) { const a = performance.now(); h.pointer = { x: ${head[0] + 60}, y: ${head[1]}, at: a, until: Infinity, fresh: true }; h.step(1 / 60, a); h.friend.fit(m, m.apply(f.time, { add: h.add })); one.push(performance.now() - a); const b = performance.now(); m.apply(f.time); two.push(performance.now() - b); } return [mid(one), mid(two)]; })()`);
     console.log(`     with everything ${ms[0].toFixed(3)} ms, the movement alone ${ms[1].toFixed(3)} ms`); assert.ok(ms[0] - ms[1] < (process.env.CI ? 1.5 : .3), String(ms));

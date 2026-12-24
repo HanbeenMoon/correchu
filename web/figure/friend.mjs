@@ -20,7 +20,7 @@ export class Friend{
     this.on=new Map(); // every number that is away from its place: 'neck.twist' -> {x,v}
     this.eyes={twist:{x:0,v:0},nod:{x:0,v:0},side:{x:0,v:0},chest:{x:0,v:0}};this.seen=null;this.gone=null;
     this.doing=[];this.clock=0;this.touched=[];this.deaf=0;
-    this.speed=0;this.wound=0;this.slow={x:0,v:0};
+    this.speed=0;this.wound=0;this.slow={x:0,v:0};this.keep={}; // keep: how near a free hand may come to the leg beside it
     this.is={up:1,sit:0,trunk:1,lies:0,prone:0,free:1,seen:0,alone:false,grip:false,hold:null,limbs:{},bend:{},out:{},own:{}};
   }
   /**
@@ -43,6 +43,7 @@ export class Friend{
       const low=Math.min(knee[1],foot[1])-floor<.16;
       limbs[`leg_${s}`]=stands(s)?'plant':has('stool')&&up<.5?'floor':!low?'free':face<-.5&&!pinned(`knee_${s}`)&&bend[s]<120&&bend[s]>60?'kneel':'floor';
     }
+    if(!this.on.size) for(const s of['L','R']){const near=limbs[`arm_${s}`]==='free'?move.beside(s):null;this.keep[s]=near&&{gap:Math.min(.004,near.gap),way:near.way};} // as near to its leg as it is now, or touching it
     const sit=up>.7&&((d.things??[]).includes('stool')||move.hold==='seat')?1:0,own=move.now??{},mine=this.pose??{},get=(k,n)=>(own[k]?.[n]??0)-(mine[k]?.[n]??0);
     this.is={up,sit,lies:clamp(face*3-1.2)*clamp((.6-up)*5),prone:clamp(-face*3-.6),trunk:wall?0:clamp((up-.6)/.25),free:up>.8&&!wall&&!move.hold?1:0,seen:0,
       alone:!sit&&(limbs.leg_L==='plant')!==(limbs.leg_R==='plant'),grip:!!sit&&has('towel'),hold:move.hold,limbs,bend,out,
@@ -86,7 +87,9 @@ export class Friend{
     const e=this.eyes;if(e.twist.x) put('neck.twist',e.twist.x);if(e.nod.x) put('neck.nod',e.nod.x);if(e.side.x) put('neck.side',e.side.x);if(e.chest.x) put('spine.twist',e.chest.x);
     const o=this.is.own,keep=(part,name,has,more=0)=>{const a=out[part];if(!a||a[name]===undefined) return;const r=RANGE[`${part}.${name}`],[lo,hi]=Array.isArray(r)?r:[-r,r],all=(has??0)+more;a[name]=clamp(a[name],Math.min(0,lo-all),Math.max(0,hi-all));};
     keep('neck','twist',o.twist);keep('neck','side',o.side);keep('neck','bend',o.nod);keep('neck','nod',o.nod,out.neck?.bend??0);keep('spine','twist',o.chest);keep('spine','side',o.lean);
-    return Object.keys(out).length?out:null;
+    if(!Object.keys(out).length) return null;
+    if(this.on.size) out.keep=this.keep;
+    return out;
   }
   /** However long the pause since the last picture was, the time in it is lived through; more than a second of it nobody has seen. */
   step(dt){if(!(dt>0)) return;const left=Math.min(dt,1)+(this.rest??0),n=Math.floor(left/H+1e-6);this.rest=left-n*H;for(let i=0;i<n;i++) this.#step();}

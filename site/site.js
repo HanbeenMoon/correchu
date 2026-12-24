@@ -150,7 +150,6 @@ async function start() {
   const [engine, own] = await Promise.all([import('./web/figure/index.mjs'), import('./story.js')]);
   story = own.STORY; keyTime = engine.keyTime;
   const f = await engine.showFigure($('canvas', stage), { move: story, speed: 0, line: true, friendly: 'home', pad: padFor('story'), over: (...x) => figure && joints(...x) });
-  f.canvas.style.touchAction = 'pan-y pinch-zoom'; // a page to read may always be made larger
   // The line hangs where the top of the head is when the body stands tall; the bead rides on it at the height of the head.
   const b = f.body, top = []; f.move.apply(TALL); const high = b.pos('head')[1] - .02;
   for (let v = 0; v < b.data.count; v++) if (b.vertex(v)[1] > high) top.push(v);

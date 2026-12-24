@@ -66,6 +66,24 @@ test('no movement and no moment: nothing goes below the floor, what carries the 
   } }
 });
 
+test('a hand that hangs beside a leg makes way when an answer brings the two together', () => {
+  let asked = 0;
+  for (const [id, times] of [['one_leg', [.7, 2.1, 4.8, 6.2]], ['band_row', [.7, 6.3]], ['tall_stand', [1.5, 4.5]]]) for (const t of times) for (const name of ['flinch', 'nudge', 'step', 'weight', 'belly']) for (const side of SIDES) {
+    const { move, friend: f } = meet(id, t), first = { L: move.beside('L').gap, R: move.beside('R').gap }; f.do(name, side); let was = null;
+    for (let i = 0; i < 80; i++) {
+      f.step(1 / 60); const state = move.apply(t, { add: f.pose }), at = SIDES.map((s) => move.body.pos(`hand_${s}`));
+      for (const s of SIDES) { asked++; const gap = move.beside(s).gap, may = Math.min(.004, first[s]) - .012; assert.ok(gap > may, `${id} ${t} ${name} ${side}: hand ${s} is ${(-gap * 100).toFixed(1)} cm in the leg`); }
+      if (was) at.forEach((p, k) => assert.ok(dist(p, was[k]) < .03, `${id} ${t} ${name} ${side}: hand ${SIDES[k]} jumps ${(dist(p, was[k]) * 100).toFixed(1)} cm`)); was = at; f.fit(move, state);
+    }
+  }
+  assert.ok(asked > 5000);
+});
+
+test('who sits on something already does not sink into it when the knee is touched', () => {
+  const { move, friend: f } = meet('box_squat', 3), seat = move.body.lowest('seat'); f.touch('knee', 'L'); let low = seat;
+  for (let i = 0; i < 60; i++) { f.step(1 / 60); f.fit(move, move.apply(3, { add: f.pose })); low = Math.min(low, move.body.lowest('seat')); } assert.ok(low > seat - .005, `${((seat - low) * 100).toFixed(1)} cm`);
+});
+
 test('the head follows whoever is there, within what a neck can do, and has one more look when they are gone', () => {
   for (const [point, sign] of [[[2, 1.6, .5], 1], [[-2, 1.6, .5], -1], [[.4, 1.6, -2], 1]]) {
     const { move, friend: f } = meet('tall_stand', 4); for (let i = 0; i < 120; i++) { f.look(move, point); f.step(1 / 60); f.fit(move, move.apply(4, { add: f.pose })); }

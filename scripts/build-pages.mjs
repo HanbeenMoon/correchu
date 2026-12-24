@@ -7,7 +7,7 @@ import { accounts, BRAND } from '../shared/brand.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
-/** Copies the phone page, its demo and everything they need, and stamps the worker's list with a hash of the contents: a phone fetches a new copy when any file it keeps changed. */
+/** Copies the phone page, its demo and everything they need, and stamps the worker and its list with a hash of the contents: a phone fetches a new copy when any file it keeps changed. */
 export async function copyPhone(stage) {
   const hash = createHash('sha256');
   for (const file of [...files, ...demo]) {
@@ -21,10 +21,14 @@ export async function copyPhone(stage) {
     await cp(source, target);
     if (!demo.includes(file)) hash.update(file).update(await readFile(target));
   }
-  const list = join(stage, 'phone/files.mjs'), text = await readFile(list, 'utf8');
-  const stamped = text.replace("version = 'local'", `version = '${hash.digest('hex').slice(0, 16)}'`);
-  if (stamped === text) throw new Error('phone/files.mjs has no version to stamp');
-  await writeFile(list, stamped);
+  const version = hash.digest('hex').slice(0, 16);
+  // A browser always fetches the worker itself anew, but may take the list it imports out of its cache: with the old list, a phone would keep
+  // new files under the old version, and some would be missing. So the list has another address in every version.
+  for (const [file, from, to] of [['phone/files.mjs', "version = 'local'", `version = '${version}'`], ['phone/sw.js', "from './files.mjs'", `from './files.mjs?v=${version}'`]]) {
+    const text = await readFile(join(stage, file), 'utf8');
+    if (!text.includes(from)) throw new Error(`${file} has no version to stamp`);
+    await writeFile(join(stage, file), text.replace(from, to));
+  }
 }
 
 /** Puts the accounts where a page of the site leaves room for them. While there are none, the room goes too. */
