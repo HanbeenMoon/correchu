@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { isEmpty, untold } from '../phone/days.mjs';
 import { createKeeper } from '../phone/keeper.mjs';
 import { createNotebook } from '../phone/notebook.mjs';
 import { planFor, repeatActs, ruleOf } from '../phone/plans.mjs';
@@ -67,6 +68,12 @@ test('another repeat counts from today, or from tomorrow when today is done', ()
   assert.deepEqual(repeatActs({ ...args, want: { days: [3, 1], time: null, cue: '' } }), [], 'the same is no change');
   const changed = repeatActs({ ...args, want: { every: 2, time: '07:30', cue: '' } }).reduce(change, b); assert.equal(on(changed, '2030-01-02'), 1); assert.deepEqual([day, '2030-01-08', '2030-01-09'].map((d) => on(changed, d)), [1, 0, 1]);
   const ticked = change(b, { do: 'mark', key: `p_aaaaaa|${day}`, at: 1 }), after = repeatActs({ ...args, book: ticked, want: null }).reduce(change, ticked); assert.equal(on(after, day), 1); assert.ok(after.marks[`p_aaaaaa|${day}`]); assert.equal(on(after, '2030-01-09'), 0); assert.equal(ruleOf(after, 'r_aaaaaa', '2030-01-08').rule, null);
+});
+
+test('a routine whose movements are gone counts as empty, and days the Mac never told about as unknown', () => {
+  const b = change(book(), { do: 'routine', routine: { id: 'r_bbbbbb', name: '빈 루틴', color: 1, items: [] } }); assert.equal(isEmpty(b, 'r_bbbbbb'), true); assert.equal(isEmpty(b, 'r_aaaaaa'), false); assert.equal(isEmpty(b, 'auto'), false);
+  assert.equal(isEmpty({ ...b, routines: [{ id: 'r_cccccc', items: [{ id: 'my_gonegonego' }] }] }, 'r_cccccc'), true);
+  assert.deepEqual(['2030-01-06', day].map((date) => untold({ from: day }, date)), [true, false]); assert.equal(untold({ from: null }, day), false); assert.equal(untold({}, day), false);
 });
 
 // ---- the line to the Mac --------------------------------------------------------------------------------------------
