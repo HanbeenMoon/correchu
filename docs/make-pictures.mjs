@@ -95,7 +95,7 @@ try {
     for (const [name, data] of Object.entries(made)) await writeFile(join(site, `${name}.webp`), Buffer.from(data, 'base64'));
     console.log('moves', Object.keys(made).length, p.errors.join(' ')); await p.close();
   }
-  if (asked('stills')) { // the large pictures of the landing page, for whoever has no WebGL or no script, and the one that goes with a shared link
+  if (asked('stills')) { // the large pictures of the landing page, for whoever has no WebGL or no script
     const lean = { from: 'stand', pelvis: { at: [0, 0, .015] }, spine: { bend: 4, up: 14 }, neck: { bend: 20, nod: -9 }, girdle_L: { fwd: 8 }, girdle_R: { fwd: 8 } }, side = { az: -62, el: 5, line: true }, pad = [.06, .13, .06, .07];
     const STILLS = {
       story: [450, 670, { move: STORY, line: true, time: 2.2, pad }], before: [320, 550, { ...side, pose: lean, pad }], after: [320, 550, { ...side, pose: { from: 'stand' }, pad }],
@@ -112,13 +112,6 @@ try {
         const data = canvas.toDataURL('image/webp', .86).split(',')[1]; f.free(); canvas.remove(); return data; })()`, { timeout: 60000 });
       await writeFile(join(site, `${name}-${theme}.webp`), Buffer.from(data, 'base64'));
     }
-    const body = (await readFile(join(site, 'story-light.webp'))).toString('base64');
-    await p.send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 630, deviceScaleFactor: 1, mobile: false });
-    await p.eval(`(async () => { document.documentElement.dataset.theme = 'light'; document.body.replaceChildren();
-      const add = (tag, css, more) => { const n = Object.assign(document.createElement(tag), more); n.style.cssText = 'position:absolute;' + css; document.body.append(n); return n; };
-      add('div', 'inset:0;background:var(--ground)', {}); await add('img', 'left:64px;top:-8px;height:646px', { src: 'data:image/webp;base64,${body}' }).decode();
-      add('div', 'left:556px;top:154px;font-weight:760;font-size:172px;letter-spacing:-.06em;line-height:1', { textContent: '코렉추' });
-      add('div', 'left:568px;top:354px;font-weight:640;font-size:41px;letter-spacing:-.03em;line-height:1.42;white-space:pre', { textContent: '보고 따라 하는 집 운동\\nHome exercise you can follow' }); await document.fonts.ready; return 1; })()`);
-    await wait(900); await p.screenshot(join(site, 'og.png')); console.log('stills', p.errors.join(' ')); await p.close();
+    console.log('stills', p.errors.join(' ')); await p.close();
   }
 } finally { await chrome.close(); pages?.close(); await server.close(); await rm(dataDir, { recursive: true, force: true }); }

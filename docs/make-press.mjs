@@ -23,7 +23,16 @@ const FILMS = {
   'demo-phone-story': { path: 'demo/#film', lang: 'ko', w: 360, h: 640, scale: 3, top: 56, mobile: true }, 'demo-phone-story-en': { path: 'demo/#film', lang: 'en', w: 360, h: 640, scale: 3, top: 56, mobile: true },
   'demo-phone-post': { path: 'demo/#film', lang: 'ko', w: 432, h: 540, scale: 2.5, mobile: true },
   'demo-mac-wide': { lang: 'ko', w: 1280, h: 720, scale: 1.5 },
+  // Not a demo: a cursor meets the figure on the page of a movement of the Mac app, see REEL. The tall one shows only the figure, out of a high window.
+  'touch-story': { reel: '#/moves/breath_seated', lang: 'ko', w: 1045, h: 1402, clip: [0, 56, 648, 1152], scale: 5 / 3, seconds: 10 },
+  'touch-wide': { reel: '#/moves/breath_seated', lang: 'ko', w: 1280, h: 720, scale: 1.5, seconds: 10 },
 };
+/** What the cursor does: it sets out at the first second and arrives at the next one. The place: a joint, and metres to the right and up of it as one sees them; without a joint, pixels from where the hand is. Then what it does there. */
+const REEL = [
+  [.3, 1.2, 'head', .42, .06], [1.3, 1.75, 'upperarm_L', -.09, .04, 'press'], [3, 3.45, 'spine03', -.135, .115, 'press'],
+  [4.45, 4.8, 'head', .02, .11, 'press'], [4.95, 5.05, 'head', .02, .11, 'press'], [5.2, 5.3, 'head', .02, .11, 'press'], // the fourth touch within three seconds is one too many
+  [6.5, 6.85, 'spine03', .27, 0, 'hold'], [6.95, 7.25, null, -470, 4, 'let go'], [7.3, 7.6, null, 470, -4, 'hold'], [7.65, 7.95, null, -470, 4, 'let go'], // round twice makes dizzy
+], NAME = 9.3; // from this second on the name
 
 // ---- the cards ----
 /** A month of somebody who does not exist: three routines, most days. */
@@ -86,11 +95,12 @@ try {
 
   if (asked('sample')) await sample(await blank(1), fileURLToPath(new URL('../web/media/sample.mp4', import.meta.url)));
 
-  for (const [name, { path, lang, ...size }] of Object.entries(FILMS)) {
+  for (const [name, { path, reel, lang, ...size }] of Object.entries(FILMS)) {
     if (!asked(name)) continue;
-    const page = await chrome.newPage(null), out = at(`${name}.mp4`), mac = path ? null : await macApp(lang); await speak(page, lang); await page.media({ 'prefers-color-scheme': 'light' });
+    const page = await chrome.newPage(null), out = at(`${name}.mp4`), mac = path ? null : await macApp(lang, !reel); await speak(page, lang); await page.media({ 'prefers-color-scheme': 'light' });
     try {
-      const { ms, same } = await film({ page, url: mac?.url ?? site.url + path, ...size, seconds: 11, out, async before({ until, run }) {
+      const { ms, same } = await film({ page, url: mac ? mac.url + (reel ?? '') : site.url + path, seconds: 11, ...size, out, each: reel && hand(size.clip ?? [0, 0, size.w, size.h]), async before({ until, run }) {
+        if (reel) { await until(`document.querySelector('#view canvas') && document.querySelector('h1')`); await run(200); return; }
         if (!mac) { await until(`document.documentElement.dataset.demo === 'playing'`); return; } // it begins by itself
         await until(`document.querySelector('.demo-go')`); await run(2500); await page.eval(`document.querySelector('.demo-go').click()`);
       } });
@@ -104,9 +114,40 @@ if (screens.length) { const [code] = await once(spawn(process.execPath, [fileURL
 const all = await Promise.all((await readdir(press)).filter((n) => /\.(jpg|png|mp4)$/.test(n)).map((n) => stat(at(n)))), sum = all.reduce((n, s) => n + s.size, 0); console.log(all.length, 'files', `${(sum / 1024 / 1024).toFixed(1)} MB`);
 if (sum > MOST) { console.error('More than 12 MB: too much for the site.'); process.exitCode = 1; }
 
-/** The Mac app on the records of an invented person, in a folder that goes with it. */
-async function macApp(lang) {
-  const { createSample } = await import('../server/sample.mjs'), dataDir = await mkdtemp(join(tmpdir(), 'press-')), app = await createSample({ dataDir, lang }), server = await listen(app, { port: 0 });
+/** The hand of the reel: takes a cursor through REEL as the seconds pass, with real events of a mouse, and draws it. At the end comes the name. */
+function hand([left, top, width, height]) {
+  let now = null, from = null, to = null, last = [left + width + 30, top + height * .8], down = false; const done = new Set();
+  const send = (page, type) => page.send('Input.dispatchMouseEvent', { type, x: last[0], y: last[1], button: type === 'mouseMoved' && !down ? 'none' : 'left', buttons: down ? 1 : 0, clickCount: type === 'mouseMoved' ? 0 : 1 });
+  return async ({ page, t }) => {
+    if (t === 0) await page.eval(`document.body.insertAdjacentHTML('beforeend', '<svg id="reel" width="34" height="44" viewBox="0 0 26 34"><path d="M2 2v24.5l6-5.6 4 9.6 4.6-1.9-4-9.4h8.4z" fill="#111517" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>'); document.getElementById('reel').style.cssText = 'position:fixed;left:0;top:0;z-index:99;pointer-events:none;transform-origin:3px 3px;transform:translate(-99px,0);filter:drop-shadow(0 1px 2px #0005)'`); // the app takes no style out of markup
+    const step = REEL.findLast(([a]) => t >= a - 1e-6); if (t >= NAME && !done.has('name')) { done.add('name'); await page.eval(`(async () => { const { Plumb } = await import('/figure/plumb.mjs'), [x, y, w, h] = ${JSON.stringify([left, top, width, height])}, r = devicePixelRatio, c = Object.assign(document.createElement('canvas'), { width: w * r, height: h * r }), g = c.getContext('2d'), size = Math.min(w, h) * .17;
+      c.style.cssText = 'position:fixed;z-index:100;left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px'; g.scale(r, r); g.fillStyle = '#c62f12'; g.fillRect(0, 0, w, h); g.fillStyle = '#f5f7f6'; g.font = '760 ' + size + 'px "Pretendard Variable"'; await document.fonts.load(g.font, '코렉추'); g.letterSpacing = -.045 * size + 'px';
+      const wide = g.measureText('코렉추').width, at = (w - wide) / 2 + size * .14, foot = h / 2 + size * .36; g.fillText('코렉추', at, foot); new Plumb().draw(g, { x: at - size * .34, floor: foot + size * .1, unit: size * .17, color: '#f5f7f6', width: size * .07, top: 0 }); document.body.append(c); document.getElementById('reel').remove(); return 1; })()`); }
+    if (!step || t >= NAME) return;
+    const [a, b, joint, right, up, then] = step;
+    if (step !== now) { now = step; from = to = last; }
+    if (t <= b || to === from) { // on its way the hand follows the joint, then it stays where it is
+      const [x, y, m] = !joint ? [...from, 1] : await page.eval(`(async () => { const f = [...(await (await import('/figure/index.mjs')).openStudio()).friends].at(-1), box = f.canvas.getBoundingClientRect(), p = f.body.pos('${joint}'), o = f.at(p), u = f.at([p[0], p[1] + .5, p[2]]); return [box.left + o[0], box.top + o[1], Math.hypot(u[0] - o[0], u[1] - o[1]) * 2]; })()`);
+      to = [x + right * m, y - up * m];
+    }
+    const k = Math.min(1, (t - a) / (b - a)), e = then === 'let go' ? k ** 1.5 : k * k * (3 - 2 * k), bow = then === 'let go' ? 0 : Math.sin(k * Math.PI) * Math.hypot(to[0] - from[0], to[1] - from[1]) * .08;
+    last = [from[0] + (to[0] - from[0]) * e, from[1] + (to[1] - from[1]) * e - bow]; await send(page, 'mouseMoved');
+    const once = (what, when) => when && !done.has(`${a} ${what}`) && Boolean(done.add(`${a} ${what}`));
+    if (once('down', k === 1 && /press|hold/.test(then ?? ''))) { down = true; await send(page, 'mousePressed'); }
+    if (down && once('up', then === 'press' ? t >= b + .09 : then === 'let go' && k === 1)) { down = false; await send(page, 'mouseReleased'); }
+    await page.eval(`document.getElementById('reel').style.transform = 'translate(${(last[0] - 2.6).toFixed(1)}px,${(last[1] - 2.6).toFixed(1)}px) scale(${down ? .84 : 1})'`);
+  };
+}
+
+/** The Mac app in a folder that goes with it: on the records of an invented person, or of somebody who has only just begun. */
+async function macApp(lang, someone = true) {
+  const { createSample } = await import('../server/sample.mjs'), dataDir = await mkdtemp(join(tmpdir(), 'press-'));
+  if (!someone) {
+    const { startServer } = await import('../server/server.mjs'), app = await startServer({ port: 0, dataDir }), url = app.urls.main;
+    await fetch(new URL('/api/config', url), { method: 'PUT', headers: { 'X-App': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ welcomed: true, lang, look: 'light', safety: { at: '2026-01-01T00:00:00.000Z', flags: [], asked: false } }) });
+    return { url, async close() { await app.close(); await rm(dataDir, { recursive: true, force: true }); } };
+  }
+  const app = await createSample({ dataDir, lang }), server = await listen(app, { port: 0 });
   return { url: server.urls.main, async close() { await Promise.all([server.close(), app.close()]); await rm(dataDir, { recursive: true, force: true }); } };
 }
 

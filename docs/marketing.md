@@ -11,12 +11,14 @@ For people who write or post about Correchu: which files are ready, which screen
 | 화면 | 보여 주는 것 | 여는 곳 | 준비된 파일 |
 | --- | --- | --- | --- |
 | 10초 데모 | 저장해 둔 영상 하나가 오늘 루틴이 되고 달력에 들어가요 | 폰: [데모 주소](https://hanbeenmoon.github.io/correchu/demo/) · 맥: 메뉴 막대 **코렉추 > 샘플로 둘러보기** | `demo-phone-story.mp4` `demo-phone-post.mp4` `demo-mac-wide.mp4` |
+| 3D 몸의 반응 | 커서 쪽으로 고개를 돌리고, 누르는 곳마다 다르게 반응하고, 끌면 돌아가요 | 맥: 운동에서 동작 하나를 열면 가장 크게 나와요 · 폰: 오늘 화면과 운동에서 연 동작 · 설치 없이: [소개 사이트](https://hanbeenmoon.github.io/correchu/)의 몸 | `touch-story.mp4` `touch-wide.mp4` |
 | 공유 카드 | 오늘 한 운동, 잰 값, 이번 달에 한 날 | 맥: 운동을 마친 화면, 내 몸, 달력에 있는 **카드** · 폰: 운동을 마친 화면과 한 달을 편 달력에 있는 **카드 만들기** | `card-done-…` `card-measure-…` `card-month-…` |
 | 오늘 | 3D 몸이 오늘 할 동작을 보여 줘요 | 앱을 열면 나오는 화면 | `screen-phone-today.jpg` `screen-mac-today.jpg` |
 | 달력 | 루틴마다 색이 다르고, 한 날에는 표시가 남아요 | 달력 | `screen-phone-calendar.jpg` `screen-mac-calendar.jpg` |
 | 영상 보며 따라 하기 | 내가 넣은 영상이 크게 나오고 시간이나 횟수가 옆에 있어요 | 운동 > 내가 넣은 운동 | `screen-mac-video.jpg` |
 | 운동 목록 | 앱에 든 동작을 3D 몸이 보여 줘요 | 운동 | `screen-phone-moves.jpg` |
 | 내 몸 | 선 모습을 잰 값을 3D 몸으로 보여 줘요 | 내 몸 | `screen-mac-body.jpg` |
+| 고친 어깨 | 허리에 손을 올린 같은 자세를 고치기 전과 뒤로 나란히 놓았어요 | 그림만 있어요 | `shoulder-post.jpg` |
 
 ## 직접 찍는 법
 
@@ -34,6 +36,21 @@ For people who write or post about Correchu: which files are ready, which screen
 1. 앱을 열고 메뉴 막대에서 **코렉추 > 샘플로 둘러보기**를 눌러요. 내 기록과 따로 떨어진 창이 열리고, 창에 **샘플**이라고 쓰여 있어요.
 2. 영상은 Shift+Command+5로 창이 있는 부분을 골라 녹화하고 **10초 데모**를 눌러요.
 3. 사진은 Shift+Command+4를 누른 다음 스페이스 바를 누르고 창을 눌러요.
+
+3D 몸의 반응을 10초에 담기:
+
+맥에서 **운동**을 열고 **앉아 조용히 숨쉬기**를 골라요. 다른 동작도 되지만, 이 동작은 몸이 크고 덜 움직여서 반응이 잘 보여요. 준비된 `touch-story.mp4`도 이 순서예요.
+
+| 초 | 하는 일 | 보이는 것 |
+| --- | --- | --- |
+| 0~1.5 | 커서를 머리 옆으로 천천히 옮겨요 | 고개가 커서를 따라와요 |
+| 1.5~3 | 어깨를 한 번 눌러요 | 어깨를 으쓱하고 뒤로 돌려요 |
+| 3~4.5 | 옆구리를 한 번 눌러요 | 간지러워서 몸을 움츠려요 |
+| 4.5~6.5 | 머리를 빠르게 세 번 눌러요 | 눈을 위로 뜨고 숨을 길게 내쉬어요 |
+| 6.5~9 | 몸을 옆으로 빠르게 두 번 끌다가 놓아요 | 빙글 돌다가 스르르 멈추고, 잠깐 어지러워해요 |
+| 9~10 | 이름을 띄워요 | |
+
+영상에 글이 없어서 위쪽에 자막을 얹기 좋아요. 운동하거나 몸을 재는 동안에는 반응하지 않으니 그 화면에서는 찍지 마세요.
 
 준비된 파일을 한꺼번에 다시 만들려면 저장소에서 `node docs/make-press.mjs`를 실행해요. 크롬과 ffmpeg가 있어야 해요.
 

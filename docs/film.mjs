@@ -44,6 +44,7 @@ function clock(start) {
   const heard = (o, ...names) => wait(new Promise((done) => { for (const n of names) o.addEventListener(n, done, { once: true }); }), `${o.constructor.name} ${names[0]}`);
 
   put(performance, 'now', () => now); Object.defineProperty(performance, 'timeOrigin', { get: () => start });
+  Object.defineProperty(Event.prototype, 'timeStamp', { configurable: true, get: () => now }); // how fast a pointer moves is read from it
   globalThis.Date = new Proxy(Real, { construct: (t, x, n) => Reflect.construct(t, x.length ? x : [start + now], n), apply: () => new Real(start + now).toString(), get: (t, k) => (k === 'now' ? () => Math.floor(start + now) : t[k]) });
   let seed = 7; Math.random = () => { seed = seed * 48271 % 2147483647; return seed / 2147483647; };
   const later = (every) => (fn, ms = 0, ...args) => { ms = Math.max(1, Number(ms) || 0); timers.set(++id, { at: now + ms, every: every ? ms : 0, run: () => fn(...args) }); return id; };
@@ -148,13 +149,15 @@ export const morning = () => new Date().setHours(8, 20, 0, 0);
 
 /**
  * page: a tab of tests/browser/cdp.mjs that is still empty; it belongs to the film from then on. w, h: the window in CSS pixels; the film is `scale` times as large.
+ * clip: [x, y, width, height], the part of the window that is filmed; all of it when left out.
  * top: how much of the page the phone covers at the top, as a notch does. at: the time of day at the first moment of the page.
  * before({ page, run, until }): what happens before the first picture. run(ms) lets time pass, until(expression) lets it pass until the page says so.
+ * each({ page, t }): what somebody does after the picture at t seconds.
  * Returns { pictures, bytes, ms, same }: `same` is equal for two films only when every picture is.
  */
-export async function film({ page, url, w, h, scale, seconds, fps = 30, out, before, at = morning(), mobile = false, top = 0, crf = 20 }) {
-  const began = Date.now(), net = watchNetwork(page), tick = 1000 / fps, count = Math.round(seconds * fps), hash = createHash('sha256');
-  if (w * scale % 2 || h * scale % 2) throw new Error(`a film needs even sizes, not ${w * scale}x${h * scale}`);
+export async function film({ page, url, w, h, scale, seconds, fps = 30, out, clip = [0, 0, w, h], before, each, at = morning(), mobile = false, top = 0, crf = 20 }) {
+  const began = Date.now(), net = watchNetwork(page), tick = 1000 / fps, count = Math.round(seconds * fps), hash = createHash('sha256'), [x, y, width, height] = clip, size = [width, height].map((n) => Math.round(n * scale * 1000) / 1000);
+  if (size.some((n) => n % 2)) throw new Error(`a film needs even sizes, not ${size.join('x')}`);
   await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `(${clock})(${at})` });
   await page.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: scale, mobile });
   if (top) await page.send('Emulation.setSafeAreaInsetsOverride', { insets: { top } });
@@ -175,8 +178,8 @@ export async function film({ page, url, w, h, scale, seconds, fps = 30, out, bef
   await settle(-1); await page.eval(`__film.quiet(300, ${PATIENCE})`); await before?.({ page, run, until });
   const pen = encoder({ out, fps, seconds: count / fps, crf });
   for (let i = 0; i < count; i++) {
-    const { data } = await page.send('Page.captureScreenshot', { format: 'jpeg', quality: 95 }), picture = Buffer.from(data, 'base64'); hash.update(picture);
-    await pen.write(picture); if (i < count - 1) await step();
+    const { data } = await page.send('Page.captureScreenshot', { format: 'jpeg', quality: 95, clip: { x, y, width, height, scale: 1 } }), picture = Buffer.from(data, 'base64'); hash.update(picture);
+    await pen.write(picture); if (i < count - 1) { await each?.({ page, t: i / fps }); await step(); }
   }
   await pen.end(); if (page.errors.length) throw new Error(page.errors.join('\n'));
   return { pictures: count, bytes: (await stat(out)).size, ms: Date.now() - began, same: hash.digest('hex').slice(0, 16) };
