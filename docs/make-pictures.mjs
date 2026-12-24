@@ -45,7 +45,8 @@ try {
     const { url } = pages ??= await serve(), ask = async (what) => (await fetch(`${base}/api/${what}`)).json(), store = { config: () => ask('config'), book: () => ask('book'), list: async (name) => ({ documents: (await ask(name))[name] }) }, news = await phoneNews(store);
     const p = await chrome.newPage(null, { mobile: true }); await speak(p, 'ko'); await p.media({ 'prefers-color-scheme': 'light' }); await p.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true });
     await p.goto(`${url}phone/`); await p.waitFor(`document.querySelector('#page h1')`); await p.eval(`import('/phone/storage.mjs').then((s) => s.save('notebook', ${JSON.stringify({ news, id: 'example', at: Date.now(), out: [] })}))`);
-    await p.goto('about:blank'); await p.goto(`${url}phone/`); await p.waitFor(`document.querySelector('#page h1')`); await p.eval(`document.querySelectorAll('nav button')[${tab}].click()`); await p.waitFor(ready); await drawn(p); return p;
+    await p.goto('about:blank'); await p.goto(`${url}phone/`); await p.waitFor(`document.querySelector('#page h1')`); await drawn(p); // the first tab has a figure for sure
+    await p.eval(`document.querySelectorAll('nav button')[${tab}].click()`); await p.waitFor(ready); await wait(3000); return p;
   };
   const SHOTS = {
     today: () => today(),

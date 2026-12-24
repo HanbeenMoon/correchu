@@ -1,4 +1,5 @@
-// Films a page picture by picture, on a clock of its own: the film is smooth however busy the computer is, and two runs give the same pictures.
+// Films a page picture by picture, on a clock of its own: the film is smooth however busy the computer is, and two runs show the
+// same at the same moment. With the 3D figure on the screen some pixels may differ by a shade that nobody sees; that comes from the graphics card.
 //
 //   const chrome = await launch({ args: [...FLAGS, …] }), page = await chrome.newPage(null);
 //   await film({ page, url, w: 360, h: 640, scale: 3, seconds: 11, out: 'demo.mp4', before: async ({ until }) => until(`document.querySelector('h1')`) });
@@ -71,7 +72,8 @@ function clock(start) {
   Object.defineProperty(Media, 'paused', { configurable: true, get() { return films.has(this) ? !films.get(this).on : own.paused.call(this); } });
   /** One that begins by itself does so at zero, however long it took to arrive. */
   function holdFilms() { for (const v of document.querySelectorAll('video')) if (!v.srcObject && !films.has(v) && !own.paused.call(v)) { own.pause.call(v); const f = { on: true, at: 0, set: 0 }; films.set(v, f); show(v, f); } }
-  const comes = (v) => v.autoplay && !v.srcObject && !films.has(v) && !v.error && v.networkState !== 3 && v.readyState < 4;
+  /** It is loading, on its way to another place, or about to begin by itself. */
+  const comes = (v) => !v.srcObject && !v.error && v.networkState !== 3 && (v.seeking || (v.networkState === 2 && v.readyState < 2) || (v.autoplay && !films.has(v) && v.readyState < 4));
   function show(v, f) {
     f.set = Math.min(v.duration, f.at + .004); // well inside the picture, not on the edge between two
     const there = heard(v, 'seeked', 'emptied', 'error'), shown = wait(v.requestVideoFrameCallback ? Promise.race([new Promise((done) => { v.requestVideoFrameCallback(done); }), there.then(() => new Promise(frame))]) : there); v.currentTime = f.set; return shown;
@@ -99,11 +101,15 @@ function clock(start) {
   }
 
   /** What is still on its way, or ''. */
-  const loading = () => [...waiting.values()][0] ?? (document.readyState === 'loading' ? 'the document' : document.fonts.status === 'loading' ? 'the fonts' : [...document.images].some((i) => !i.complete && i.loading !== 'lazy') ? 'a picture' : [...document.querySelectorAll('video')].some(comes) ? 'a film that begins by itself' : '');
+  const loading = () => [...waiting.values()][0] ?? (document.readyState === 'loading' ? 'the document' : document.fonts.status === 'loading' ? 'the fonts' : [...document.images].some((i) => !i.complete && i.loading !== 'lazy') ? 'a picture' : [...document.querySelectorAll('video')].some(comes) ? 'a film' : '');
   put(globalThis, '__film', {
     get now() { return now; },
-    /** The mark in a field would blink in real time, so it is not shown. Resolves when nothing is on its way for some turns, or with what it is after `patience` milliseconds. */
-    async quiet(calm, patience) { document.documentElement?.style.setProperty('caret-color', 'transparent'); const end = Real.now() + patience; for (let n = 0; n < calm;) { await turn(); holdFilms(); const what = loading(); if (what && Real.now() > end) return what; if (what) { await new Promise(frame); n = 0; } else n++; } await new Promise(frame); setAnimations(); return ''; },
+    /** The mark in a field would blink in real time, so it is not shown. Resolves when nothing has been on its way for `calm` milliseconds, or with what it is after `patience` milliseconds. */
+    async quiet(calm, patience) {
+      document.documentElement?.style.setProperty('caret-color', 'transparent'); const began = Real.now(); let since = began, n = 0;
+      for (;;) { await turn(); holdFilms(); const what = loading(), at = Real.now(); if (what && at - began > patience) return what; if (what) { since = at; n = 0; await new Promise(frame); } else if (++n >= 3 && at - since >= calm) break; else if (n >= 3) await new Promise(frame); }
+      await new Promise(frame); setAnimations(); return '';
+    },
     async step(ms) {
       const to = now + ms;
       for (;;) { let next = null; for (const [n, t] of timers) if (t.at <= to && (!next || t.at < next[1].at)) next = [n, t]; if (!next) break; const [n, t] = next; now = Math.max(now, t.at); if (t.every) t.at += t.every; else timers.delete(n); call(t.run); await turn(); }
@@ -154,10 +160,10 @@ export async function film({ page, url, w, h, scale, seconds, fps = 30, out, bef
   if (top) await page.send('Emulation.setSafeAreaInsetsOverride', { insets: { top } });
   await page.send('Animation.enable'); await page.send('Animation.setPlaybackRate', { playbackRate: 0 });
   await page.goto(url); await page.waitFor('globalThis.__film');
-  /** Until nothing is on its way. After something was fetched, what it holds may ask for more. */
+  /** Until nothing is on its way. After something was fetched, what it holds may ask for more, and nobody says when a module has been read. */
   async function settle(seen) {
     for (const end = Date.now() + PATIENCE; ;) {
-      const before = net.seen, what = await page.eval(`__film.quiet(${before === seen ? 3 : 12}, ${PATIENCE})`); if (what) throw new Error(`still waiting for ${what}`);
+      const before = net.seen, what = await page.eval(`__film.quiet(${before === seen ? 0 : 80}, ${PATIENCE})`); if (what) throw new Error(`still waiting for ${what}`);
       if (!net.open.size && net.seen === before) { if (before === seen) return; seen = before; }
       if (Date.now() > end) throw new Error(`still waiting for ${[...net.open.values()].join(', ') || 'the page'}`);
       if (net.open.size) await new Promise((r) => setTimeout(r, 15));
@@ -166,7 +172,7 @@ export async function film({ page, url, w, h, scale, seconds, fps = 30, out, bef
   const step = async () => { const { seen } = net; await page.eval(`__film.step(${tick})`); await settle(seen); };
   const run = async (ms) => { for (let n = Math.round(ms / tick); n > 0; n--) await step(); };
   const until = async (what, ms = 20_000) => { for (let n = Math.ceil(ms / tick); n > 0; n--) { if (await page.eval(`Boolean(${what})`)) return; await step(); } throw new Error(`never: ${what}`); };
-  await settle(-1); await before?.({ page, run, until });
+  await settle(-1); await page.eval(`__film.quiet(300, ${PATIENCE})`); await before?.({ page, run, until });
   const pen = encoder({ out, fps, seconds: count / fps, crf });
   for (let i = 0; i < count; i++) {
     const { data } = await page.send('Page.captureScreenshot', { format: 'jpeg', quality: 95 }), picture = Buffer.from(data, 'base64'); hash.update(picture);
