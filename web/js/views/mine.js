@@ -86,7 +86,7 @@ export function mount(root, ctx) {
     leave(); const { source } = m, film = source?.kind === 'file' || source?.kind === 'youtube'; let shown = null, line = null, person = null;
     const host = el('div.mine-film'), canvas = source ? null : el('canvas.move-stage', { 'aria-hidden': 'true' }), changed = () => store();
     // the name
-    const wrong = el('p.mine-wrong', { role: 'alert' }), name = el('input.mine-name', { type: 'text', maxlength: MOST.name, value: m.name, autocomplete: 'off', spellcheck: 'false', 'aria-label': t`운동 이름`, placeholder: t`운동 이름`, oninput: () => { m.name = name.value; named = Boolean(name.value.trim()); wrong.textContent = ''; changed(); } });
+    const wrong = el('p.mine-wrong', { role: 'alert' }), name = el('input.mine-name', { type: 'text', maxlength: MOST.name, value: m.name, autocomplete: 'off', spellcheck: 'false', 'aria-label': t`동작 이름`, placeholder: t`동작 이름`, oninput: () => { m.name = name.value; named = Boolean(name.value.trim()); wrong.textContent = ''; changed(); } });
     // how much
     const amount = el('div.mine-amount'), does = [['time', t`시간으로`], ['count', t`횟수로`]].map(([v, text]) => el('button.chip', { type: 'button', 'data-does': v, onclick: () => { m.does = v; changed(); paintAmount(); } }, text));
     function paintAmount() {
@@ -120,12 +120,12 @@ export function mount(root, ctx) {
     rest.hidden = m.sets < 2;
 
     // keeping it
-    const go = el('button.btn.big.main', { type: 'submit' }, old ? t`저장` : t`운동 만들기`), going = el('div.mine-going', { role: 'status' }), alone = !old && !book.now.moves.length;
+    const go = el('button.btn.big.main', { type: 'submit' }, old ? t`저장` : t`동작 만들기`), going = el('div.mine-going', { role: 'status' }), alone = !old && !book.now.moves.length;
     const lock = (on) => { for (const x of [page.firstChild, ...page.lastChild.children]) if (x !== going) x.inert = on; };
     async function save(e) {
       e.preventDefault(); if (busy) return; const say = (text) => { wrong.textContent = text; wrong.scrollIntoView({ block: 'nearest' }); };
       m.name = name.value.trim(); if (!m.name) { say(t`이름을 적어 주세요.`); name.focus(); return; }
-      if (!old && book.now.moves.length >= MOST.moves) { say(t`운동은 ${MOST.moves}개까지 넣을 수 있어요. 안 쓰는 것을 먼저 지워 주세요.`); return; }
+      if (!old && book.now.moves.length >= MOST.moves) { say(t`동작은 ${MOST.moves}개까지 넣을 수 있어요. 안 쓰는 것을 먼저 지워 주세요.`); return; }
       if (source?.kind === 'file' && file && shown?.player?.now.duration == null) { say(t`영상이 열릴 때까지 잠깐만 기다려 주세요.`); return; }
       const move = structuredClone(m); if (!checkMove(move)) { say(t`저장하지 못했어요. 적은 내용을 다시 봐 주세요.`); return; }
       busy = true; shown?.player?.pause(); const stay = (ev) => ev.preventDefault(); addEventListener('beforeunload', stay); lock(true); let done = false;
@@ -139,14 +139,14 @@ export function mount(root, ctx) {
         done = await book.change({ do: 'move', move }); if (!done && alive) say(t`저장하지 못했어요. 한 번 더 눌러 주세요.`);
       } catch (err) { if (alive) say(err.message); else ctx.toast(err.message, 'warn', 7000); }
       busy = false; removeEventListener('beforeunload', stay); going.replaceChildren(); lock(false); if (!done) { if (alive) go.focus(); return; }
-      keep(null); if (alive) location.replace(`#/moves/${move.id}`); else ctx.toast(t`운동을 넣었어요`);
+      keep(null); if (alive) location.replace(`#/moves/${move.id}`); else ctx.toast(t`동작을 넣었어요`);
     }
 
     const page = el('section.mine', {},
       el('div.mine-show', {}, el('div.mine-frame', {}, canvas ?? host), el('div.mine-under', {})),
-      el('form.mine-side', { onsubmit: save }, back(), el('h1', { text: old ? t`운동 고치기` : t`어떤 운동이에요?` }), name, wrong,
+      el('form.mine-side', { onsubmit: save }, back(), el('h1', { text: old ? t`동작 고치기` : t`어떤 동작이에요?` }), name, wrong,
         el('div.chips.mine-does', { role: 'group', 'aria-label': t`얼마나 해요?` }, does), amount, el('div.mine-places', { role: 'group', 'aria-label': t`어디서 해요?` }, places), more, el('div.mine-go', {}, go), going,
-        alone ? el('p.mine-care', { text: t`앱이 확인한 운동이 아니에요. 아프면 멈추고, 걱정되면 전문가에게 먼저 물어보세요.` }) : null));
+        alone ? el('p.mine-care', { text: t`앱이 확인한 동작이 아니에요. 아프면 멈추고, 걱정되면 전문가에게 먼저 물어보세요.` }) : null));
     root.replaceChildren(page); const under = page.querySelector('.mine-under'); paintAmount(); paintPlace(); paintAreas();
     if (!source) void showFigureWhenSized(canvas, { move: placeFigure(m.place), line: true, lineFrom: 20, drag: true, pad: [.1, .09, .1, .08] }).then((f) => { if (!f || !page.isConnected) { f?.free(); return; } person = f; f.poke(24); later(() => f.free()); if (m.place !== 'stand') paintPlace(); });
     else {

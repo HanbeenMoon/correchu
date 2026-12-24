@@ -13,7 +13,7 @@ const VIEWS = {
   '': { load: () => import('./views/today.js'), title: '오늘', tab: '', bleed: true },
   plan: { load: () => import('./views/plan.js'), title: '달력', tab: 'plan' },
   moves: { load: () => import('./views/moves.js'), title: '운동', tab: 'moves' },
-  mine: { load: () => import('./views/mine.js'), title: '내 운동', tab: 'moves' },
+  mine: { load: () => import('./views/mine.js'), title: '내 동작', tab: 'moves' },
   body: { load: () => import('./views/body.js'), title: '내 몸', tab: 'body', bleed: true },
   numbers: { load: () => import('./views/history.js'), title: '모든 숫자', tab: 'body' },
   photo: { load: () => import('./views/photo.js'), title: '등 사진', tab: 'body' },
@@ -126,10 +126,11 @@ async function reread() {
 }
 
 async function boot() {
+  let noBook = null;
   try {
     ctx.state = await api.state();
     Object.assign(config, ctx.state.config); audio.configure(config); audio.muted = Boolean(config.muted); paintLook();
-    await Promise.all([speak(), syncClock(), book.load()]);
+    await Promise.all([speak(), syncClock(), book.load().catch((e) => { noBook = e; })]); // without the routines everything else still works
   } catch (e) {
     root.replaceChildren(trouble(t`앱을 열지 못했어요`, e.message)); return;
   }
@@ -145,5 +146,7 @@ async function boot() {
   globalThis.visiting = () => document.body.hasAttribute('data-full') && Boolean(ctx.session) && !ctx.session.closed; // the Mac app asks this too (app/window.mjs)
   addEventListener('beforeunload', (e) => { if (globalThis.visiting()) e.preventDefault(); });
   await document.fonts?.ready; await show(); hang(VIEWS[ctx.route.name].tab);
+  const { damagedBook } = ctx.state; if (noBook) toast(noBook.message, 'warn', 15000);
+  else if (damagedBook && config.bookTold !== damagedBook) { toast(t`저장된 루틴을 읽을 수 없어서 새 목록을 시작했고, 예전 파일은 데이터 폴더에 그대로 두었어요.`, 'warn', 15000); void ctx.setConfig({ bookTold: damagedBook }); }
 }
 void boot();

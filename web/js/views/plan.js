@@ -202,7 +202,7 @@ function calendar(root, ctx) {
     panel.replaceChildren(...[
       el('div.cal-title', {}, el('h2', { text: day === today ? t`오늘, ${dayLabel(day)}` : dayLabel(day) })),
       list.length ? el('ol.cal-plans', {}, list) : empty && day >= today ? null : el('p.cal-rest', { text: rest }),
-      empty ? begin() : day >= today ? say([icon('plus'), t`이 날에 넣기`], () => void putOn(day), 'button.btn.cal-add') : null,
+      empty ? begin() : day >= today ? say([icon('plus'), t`이날에 넣기`], () => void putOn(day), 'button.btn.cal-add') : null,
       empty ? null : tip(),
       empty && !own.length ? null : el('div.cal-routines', {}, el('h3', { text: t`내 루틴` }), el('ul', {}, routines.map((r) => el('li', {}, el('a', { href: `#/plan?routine=${r.id}` }, mark('done', colourOf(b, r.id)), el('strong', { text: r.name }), el('span', { text: b.rules.filter((x) => x.routine === r.id && goesOn(x, today)).map(whenText).join(' · ') || t`요일을 정하지 않았어요` }))))),
         el('div.row', {}, el('a.btn', { href: '#/plan?routine=new' }, icon('plus'), t`루틴 만들기`), empty ? null : say(t`다른 캘린더에 넣기`, saveIcs))),
@@ -256,7 +256,7 @@ function editor(root, ctx) {
     sum.textContent = items.length ? t`동작 ${items.length}가지, 약 ${minutesOf(items)}분` : t`아래에서 동작을 눌러 넣으세요`; if (focus) line.querySelector(focus)?.focus();
   }
   // ---- the shelf they are taken from ----
-  function paintFilter() { const own = Object.values(EXERCISE).some((e) => e.own); filter.replaceChildren(...[['all', t`전체`], ...Object.entries(PLACES).map(([k, v]) => [k, t(v)]), ...(own ? [['own', t`내가 넣은 운동`]] : [])].map(([k, word]) => el('button.chip', { type: 'button', 'aria-pressed': String(k === place), onclick: () => { place = k; paintFilter(); show(); } }, word))); }
+  function paintFilter() { const own = Object.values(EXERCISE).some((e) => e.own); filter.replaceChildren(...[['all', t`전체`], ...Object.entries(PLACES).map(([k, v]) => [k, t(v)]), ...(own ? [['own', t`내가 넣은 동작`]] : [])].map(([k, word]) => el('button.chip', { type: 'button', 'aria-pressed': String(k === place), onclick: () => { place = k; paintFilter(); show(); } }, word))); }
   const fits = (e) => place === 'all' || (place === 'own' ? e.own : e.place === place);
   function paintShelf() {
     const has = ctx.config.gear; shelf = [...Object.values(EXERCISE).filter((e) => e.own), ...EXERCISES].map((e) => { const pic = el('span.rout-pic'), node = el('button', { type: 'button', 'aria-label': t`${t(e.name)} 넣기`, onclick: () => put(e.id) }, pic, el('span', { text: t(e.name) }), has && e.gear.some((g) => !has.includes(g)) ? el('small', { text: t`도구가 필요해요` }) : null); return { e, pic, node, thumb: null }; });

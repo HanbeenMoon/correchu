@@ -8,19 +8,19 @@ The "chu" is 추, the weight at the end of the plumb line in the logo; "Corre" c
 
 [한국어](README.md). The app speaks Korean and English: choose on its first page, or later under **Settings > About**.
 
-![The Today screen of Correchu, with today's exercises and the start button](docs/images/today.png)
+![The Today screen of Correchu, with today's moves and the start button](docs/images/today.png)
 
 ## First use
 
 1. On first start, choose what to look after, what you have, how long, and your height. A nickname is optional.
-2. Put the MacBook about 2.5 m away and stand so that all of you is in the picture.
+2. Put the Mac about 2.5 m away and stand so that all of you is in the picture.
 3. Press **Start**. A 3D figure shows each move; the camera watches and the app tells you what to do.
 4. At the end, look at before and after.
 
-While exercising, both hands over your head means next. On the keyboard, Space pauses and Esc ends. There are 25 home exercises, each with a 3D figure and a link to a video.
+While exercising, both hands over your head means next. On the keyboard, Space pauses and Esc ends. There are 25 moves to do at home, each with a 3D figure and a link to a video.
 
 ![A session: your own picture from the camera with guidance](docs/images/session.png)
-![One exercise shown by the 3D figure](docs/images/move.png)
+![One move shown by the 3D figure](docs/images/move.png)
 ![The My body screen: a body beside a plumb line, today's value and your usual range](docs/images/body.png)
 
 ## Exercise with your own videos

@@ -47,7 +47,7 @@ function library(root, ctx) {
   }
   /** The tile that adds one. It stands before the person's own movements, or before all while there are none. */
   const add = { box: el('a.moves-item.moves-add', { href: '#/mine/new' }, el('span.moves-pic', {}, icon('plus', 36)), el('span.moves-name', { text: t`내 영상 넣기` }), el('span.moves-note', { text: t`유튜브, 쇼츠, 릴스, 내 영상` })), on: true };
-  const host = el('div.moves-body'), title = el('h1', { 'aria-live': 'polite' }), grid = el('div.moves-grid', {}, own.length ? null : add.box, items.filter((x) => !x.e.own).map((x) => x.box)), mineGrid = el('div.moves-own', { hidden: !own.length }, el('h2', { text: t`내가 넣은 운동` }), el('div.moves-grid', {}, own.length ? add.box : null, items.filter((x) => x.e.own).map((x) => x.box))), appHead = el('h2', { text: t`앱에 있는 동작`, hidden: !own.length });
+  const host = el('div.moves-body'), title = el('h1', { 'aria-live': 'polite' }), grid = el('div.moves-grid', {}, own.length ? null : add.box, items.filter((x) => !x.e.own).map((x) => x.box)), mineGrid = el('div.moves-own', { hidden: !own.length }, el('h2', { text: t`내가 넣은 동작` }), el('div.moves-grid', {}, own.length ? add.box : null, items.filter((x) => x.e.own).map((x) => x.box))), appHead = el('h2', { text: t`앱에 있는 동작`, hidden: !own.length });
   const chips = [[null, '전체'], ...Object.entries(PLACES)].map(([id, name]) => el('button.chip', { type: 'button', 'data-place': id ?? '', onclick: () => { if (id) place = place === id ? null : id; else area = place = null; change(); } }, t(name)));
   /** The area picked on the body, as a choice that can be taken back. */
   const only = el('button.chip.moves-only', { type: 'button', onclick: () => { area = null; change(); chips[0].focus({ preventScroll: true }); } });
@@ -192,7 +192,7 @@ function mine(root, ctx, e) {
   /** A link comes back with one press, with its place in every routine. A video that was put in is gone for good, so that is asked first. */
   async function out() {
     const file = source?.kind === 'file', routines = book.now.routines.filter((r) => r.items.some((x) => x.id === e.id));
-    if (file && !await ask({ title: t`이 운동을 지울까요?`, text: t`앱에 넣은 영상도 지워지고 되돌릴 수 없어요. 지난 기록은 남아요.`, escape: false, actions: [{ label: t`그대로 두기`, value: false }, { label: t`지우기`, value: true, danger: true }] })) return;
+    if (file && !await ask({ title: t`이 동작을 지울까요?`, text: t`앱에 넣은 영상도 지워지고 되돌릴 수 없어요. 지난 기록은 남아요.`, escape: false, actions: [{ label: t`그대로 두기`, value: false }, { label: t`지우기`, value: true, danger: true }] })) return;
     unhear(); const back = left.hash; if (!await book.change({ do: 'move-out', id: e.id })) { if (alive) unhear = book.onChange(hear); return; }
     if (alive) location.replace(back);
     ctx.toast(t`${e.name}${josa(e.name, '을', '를')} 지웠어요`, '', 9000, file ? null : [t`되돌리기`, () => void book.change({ do: 'move', move: m }, ...routines.map((routine) => ({ do: 'routine', routine })))]);

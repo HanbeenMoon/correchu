@@ -97,6 +97,7 @@ async function removeUnfinished(dir, deep) {
 
 /** A file that cannot be read any more goes beside the others, so that one of them never keeps the whole app from starting. */
 const setAside = path => rename(path, path + '.damaged');
+const damagedBook = /^book\.json\.damaged/;
 
 async function readJson(path) {
   const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
@@ -193,9 +194,16 @@ export async function createStore(root) {
       if (!(error instanceof SyntaxError)) throw new ApiError(500, 'invalid_file', '루틴 파일을 읽을 수 없어요.');
     }
     if (checkBook(doc)) return doc;
-    await setAside(bookPath);
+    if (isObject(doc) && doc.schema > 1) throw new ApiError(500, 'newer_file', '루틴이 더 새로운 버전에서 만들어졌어요. 앱을 새 버전으로 바꾸면 다시 보여요.');
+    // Under a name of its own each time: the routines may be in the first of several.
+    const name = bookPath + '.damaged-' + new Date().toISOString().replace(/[:.]/g, '-');
+    let path = name;
+    for (let n = 2; await lstat(path).catch(() => null); n++) path = name + '-' + n;
+    await rename(bookPath, path);
     return emptyBook();
   }
+  /** The names of the books that were put aside, the newest last. */
+  const damagedBooks = async () => (await entries(root)).map(entry => entry.name).filter(name => damagedBook.test(name)).sort();
   const movePath = (id, kind) => {
     if (typeof id !== 'string' || !movePattern.test(id) || !Object.hasOwn(moveFiles, kind)) throw invalid();
     return join(root, 'moves', id + moveFiles[kind]);
@@ -325,7 +333,7 @@ export async function createStore(root) {
 
   // A video whose movement was never saved. When the book was damaged nobody knows which movements there were, so nothing is removed.
   const kept = await book().catch(() => null);
-  if (kept && !await lstat(bookPath + '.damaged').catch(() => null)) {
+  if (kept && !(await damagedBooks()).length) {
     const known = new Set(kept.moves.map(move => move.id));
     for (const { name } of await entries(join(root, 'moves'))) if (!known.has(name.split('.')[0])) await rm(join(root, 'moves', name), { force: true });
   }
@@ -342,6 +350,7 @@ export async function createStore(root) {
       const { changedAt, ...doc } = await book();
       return doc;
     }),
+    damagedBooks: () => serial(damagedBooks),
     /** When everything was deleted the last time, or null. */
     wipedAt: () => deleted.wipedAt,
     /**
@@ -538,7 +547,7 @@ export async function createStore(root) {
     wipe: (only = folders) => serial(async () => {
       if (only === folders) {
         await saveDeleted({ wipedAt: Date.now(), ids: [] });
-        for (const path of [healthPath, bookPath, bookPath + '.damaged', join(root, 'config.json.damaged')]) await rm(path, { force: true });
+        for (const path of [healthPath, bookPath, ...(await damagedBooks()).map(name => join(root, name)), join(root, 'config.json.damaged')]) await rm(path, { force: true });
         await rm(join(root, 'experiments'), { recursive: true, force: true }); // left by an older version; "delete all" means all
         const settings = Object.entries(await config().catch(() => ({}))).filter(([key]) => deviceSettings.includes(key));
         await atomic(join(root, 'config.json'), JSON.stringify(Object.fromEntries(settings)));

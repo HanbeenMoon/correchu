@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { chmod, lstat, mkdir, mkdtemp, readdir, readFile, readlink, realpath, rm, writeFile } from 'node:fs/promises';
+import { chmod, lstat, mkdir, mkdtemp, readdir, readFile, readlink, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { adoptDataDir, oldDataDir } from '../server/adopt.mjs';
@@ -54,6 +54,58 @@ test('what lies in the way is put beside, and what cannot be moved is used where
   assert.equal(await adoptDataDir({ from, to }), to); assert.equal((await readdir(root)).filter(name => /^Correchu\.\d+$/.test(name)).length, 1);
   const other = await folders(t); await records(other.from);
   if (process.getuid() !== 0) { await chmod(other.root, 0o500); assert.equal(await adoptDataDir(other), other.from); }
+});
+
+/** The records lie on another disk, and the old folder is a link to them. */
+async function onDisk(t) {
+  const f = await folders(t), disk = join(f.root, 'disk'), own = join(disk, 'Records');
+  await mkdir(disk); await records(own); await symlink(own, f.from); return { ...f, disk, own };
+}
+const out = folder => error => error.code === 'records_out_of_reach' && error.folder === folder && /[가-힣]/.test(error.message);
+
+test('a folder that is a link goes on as a link under the new name, and nothing is copied', async t => {
+  const { root, from, to, own } = await onDisk(t), model = (await lstat(join(own, 'models/half.part'))).ino;
+  await mkdir(to);
+  assert.equal(await adoptDataDir({ from, to }), to);
+  assert.equal(await readlink(to), own); assert.equal(await readlink(from), to);
+  assert.equal((await lstat(join(to, 'models/half.part'))).ino, model); assert.deepEqual((await readdir(root)).sort(), ['Correchu', 'Juchu', 'disk']);
+  for (const dir of [to, from]) {
+    const app = await createApp({ dataDir: dir });
+    assert.equal((await (await app.fetch(new Request('http://localhost/api/sessions'))).json()).sessions.length, 1); await app.close();
+  }
+  assert.equal(await adoptDataDir({ from, to }), to); assert.equal(await readlink(to), own);
+});
+
+test('a link that is written beside its own folder still leads there', async t => {
+  const { from, to } = await folders(t);
+  await records(from); await rename(from, `${from} elsewhere`); await symlink('Juchu elsewhere', from);
+  assert.equal(await adoptDataDir({ from, to }), to); assert.equal((await readdir(join(to, 'models'))).length, 1);
+});
+
+test('a disk that is not plugged in never leads to an empty beginning, before the first start or after it', async t => {
+  const { root, from, to, disk, own } = await onDisk(t), gone = join(root, 'unplugged');
+  await mkdir(to); // by Electron
+  await rename(disk, gone); await assert.rejects(adoptDataDir({ from, to }), out(own)); assert.equal(await readlink(from), own); assert.deepEqual(await readdir(to), []);
+  await mkdir(own, { recursive: true }); await assert.rejects(adoptDataDir({ from, to }), out(own), 'an empty folder where the disk belongs'); await rm(disk, { recursive: true });
+  await rename(gone, disk); assert.equal(await adoptDataDir({ from, to }), to);
+  await rename(disk, gone); await assert.rejects(adoptDataDir({ from, to }), out(own)); assert.equal(await readlink(to), own);
+  await mkdir(own, { recursive: true }); await assert.rejects(adoptDataDir({ from, to }), out(own)); await rm(disk, { recursive: true });
+  await rename(gone, disk); assert.equal(await adoptDataDir({ from, to }), to); assert.equal((await readdir(join(to, 'sessions'))).length, 1);
+});
+
+test('a file in its place, or a folder nobody may open, is told and not passed over', async t => {
+  const { from, to } = await folders(t);
+  await writeFile(from, 'an alias'); await assert.rejects(adoptDataDir({ from, to }), out(from)); await rm(from);
+  if (process.getuid() !== 0) {
+    await records(from); await chmod(from, 0); await assert.rejects(adoptDataDir({ from, to }), out(from));
+    await chmod(from, 0o700); await adoptDataDir({ from, to }); await chmod(to, 0); await assert.rejects(adoptDataDir({ from, to }), out(to)); await chmod(to, 0o700);
+  }
+});
+
+test('whoever threw the new folder away begins anew', async t => {
+  const { from, to } = await folders(t);
+  await records(from); await adoptDataDir({ from, to }); await rm(to, { recursive: true });
+  assert.equal(await adoptDataDir({ from, to }), to); await mkdir(to); assert.equal(await adoptDataDir({ from, to }), to);
 });
 
 test('while the old app is open its folder stays, and the person is told', async t => {

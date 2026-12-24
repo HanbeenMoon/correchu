@@ -54,7 +54,6 @@ export default {
   '쉬는 날이에요': 'A day off',
   '아직 정한 운동이 없어요': 'Nothing planned yet',
   '오늘, {0}': 'Today, {0}',
-  '이 날에 넣기': 'Add to this day',
   '내 루틴': 'My routines',
   '요일을 정하지 않았어요': 'No days chosen',
   '루틴 만들기': 'New routine',

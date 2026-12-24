@@ -2,6 +2,7 @@
 // YouTube asks for some things and gets them: nothing is drawn over its player, it is never smaller than 200 by 200, it only plays while it can be seen, and nothing of it is kept.
 import { t } from '../../shared/i18n.mjs';
 import { pageOf, playerOf, YOUTUBE } from '../../shared/source.mjs';
+import { covered, onCover } from './cover.js';
 import { el } from './lib.js';
 import { icon } from './icons.js';
 
@@ -64,10 +65,12 @@ function youtubePlayer(host, { source, inApp, tell, gate }) {
  */
 export function createPlayer(host, source, { file = null, inApp = Boolean(globalThis.shell?.player), loop = true, roam = false, onChange = () => {} } = {}) {
   const now = { state: 'loading', time: source.start ?? 0, duration: null, title: '', tall: Boolean(source.tall), ratio: null, trouble: null }; let start = source.start ?? 0, end = source.end ?? null;
-  let wanted = false, freed = false, asked = 0;
+  // held: it was playing when the window went out of sight. hushed: told to stop, though the player has not said yet that it did.
+  let wanted = false, freed = false, asked = 0, held = false, hushed = false;
   const tell = (more) => {
-    if (freed) return; const was = now.time; Object.assign(now, more);
-    if (loop && wanted && (more.state === 'ended' || (end !== null && now.state === 'playing' && now.time >= end && (!roam || (was < end && now.time - was < 2))))) { back.seek(start); back.play(); now.time = start; now.state = 'playing'; }
+    if (freed) return; if (more.state && !(more.state === 'playing' && now.state === 'playing')) hushed = false;
+    const was = now.time; Object.assign(now, more);
+    if (loop && wanted && !held && (more.state === 'ended' || (end !== null && now.state === 'playing' && now.time >= end && (!roam || (was < end && now.time - was < 2))))) { back.seek(start); back.play(); now.time = start; now.state = 'playing'; }
     if (now.state === 'playing') { asked = 0; now.trouble = null; }
     onChange(now);
   };
@@ -75,16 +78,21 @@ export function createPlayer(host, source, { file = null, inApp = Boolean(global
   if (source.rate) back.rate(source.rate);
   // A phone lets a page start a video only after a tap on the video itself. Nobody says so, it just does not start.
   const watch = setInterval(() => { if (wanted && asked && performance.now() - asked > 2500 && ['ready', 'paused'].includes(now.state)) { asked = 0; tell({ state: 'tap' }); } }, 500);
-  const hidden = () => { if (document.hidden && wanted) back.pause(); }; document.addEventListener('visibilitychange', hidden);
+  function play() { wanted = true; hushed = false; if (covered()) { held = true; return; } asked = performance.now(); back.play(); }
+  // Whoever pauses it meanwhile, as a visit does, also starts it again; then nothing is held here. It may also have been started or stopped in YouTube's own player.
+  const uncover = onCover((hidden) => {
+    if (hidden) { held = !hushed && (now.state === 'playing' || (wanted && (asked > 0 || now.state === 'loading'))); if (held) { asked = 0; back.pause(); } return; }
+    if (!held) return; held = false; if (now.state === 'ended') back.seek(start); play();
+  });
   return {
     now, video: back.video ?? null,
-    play() { wanted = true; asked = performance.now(); back.play(); }, pause() { wanted = false; asked = 0; back.pause(); },
+    play, pause() { wanted = held = false; hushed = true; asked = 0; back.pause(); },
     /** To the beginning of the part, and on. */
-    restart() { back.seek(start); this.play(); },
+    restart() { back.seek(start); play(); },
     /** Another part of the same video. */
     part(next) { start = next.start ?? 0; end = next.end ?? null; },
     seek(s) { now.time = s; back.seek(s); }, rate: (r) => back.rate(r), mute: (m) => back.mute(m), time: () => back.time(),
-    free() { if (freed) return; freed = true; clearInterval(watch); document.removeEventListener('visibilitychange', hidden); back.free(); host.replaceChildren(); },
+    free() { if (freed) return; freed = true; clearInterval(watch); uncover(); back.free(); host.replaceChildren(); },
   };
 }
 

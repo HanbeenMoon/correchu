@@ -33,7 +33,7 @@ const SHOWN_WITH = {
   cushion: { ...MOVES.half_kneel_front, floor: .07, things: [['cushion', { at: [-.105, .035, -.03], size: [.36, .07, .36, .03] }]] },
 };
 const LOW = 120, HIGH = 230, FLOOR = .9, REACH = .8, FOV = 18; // the measuring post: the floor line, and how much of the window 230 cm take
-const LAPTOP = 2.5, HANG = .575; // metres from the feet to the MacBook; where the line hangs beside the figure
+const LAPTOP = 2.5, HANG = .575; // metres from the feet to the Mac; where the line hangs beside the figure
 
 const themeLook = () => LOOKS[document.documentElement.dataset.theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')];
 /** Things in ink instead of near-white, where the question is about the things. */
@@ -257,7 +257,7 @@ export function mount(root, ctx) {
     },
     place() {
       layer.append(farAway());
-      say(t`맥북을 이렇게 놓아 주세요`, el('div.start-two', {}, next(t`카메라 켜기`), el('button.btn.big', { type: 'button', onclick: () => open(skips('models') ? 'ready' : 'models') }, t`나중에`)));
+      say(t`맥을 이렇게 놓아 주세요`, el('div.start-two', {}, next(t`카메라 켜기`), el('button.btn.big', { type: 'button', onclick: () => open(skips('models') ? 'ready' : 'models') }, t`나중에`)));
       show(scene(PLACING, { pad: [.44, .16, .05, .16], line: [.415, DEPTH.place], under: sight, over: distance, onview: (f) => { const [x, y] = f.at([-.62, 0, LAPTOP / 2]); far.style.left = `${x}px`; far.style.top = `${y}px`; } }));
     },
     camera() {

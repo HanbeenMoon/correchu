@@ -26,7 +26,7 @@ export default {
   '내가 넣은 영상': 'Videos you added',
   '{0}개, {1}': '{0}, {1}',
   '내가 넣은 영상을 지울까요?': 'Delete the videos you added?',
-  '앱에 복사해 둔 영상만 지워요. 운동과 기록, 원래 파일은 남아요. 되돌릴 수 없어요.': 'Only the copies the app keeps are deleted. Movements, records and your original files stay. This cannot be undone.',
+  '앱에 복사해 둔 영상만 지워요. 운동과 기록, 원래 파일은 남아요. 되돌릴 수 없어요.': 'Only the copies the app keeps are deleted. Moves, records and your original files stay. This cannot be undone.',
   '유튜브 영상 틀기': 'Play YouTube videos',
   '틀면 유튜브가 인터넷 주소와 본 영상을 알게 돼요': 'YouTube then learns your internet address and what you watch',
   '몸 좌표 저장': 'Keep body points',

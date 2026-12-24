@@ -32,11 +32,11 @@ The Mac app serves `app://local` through the same handler as the development ser
 
 | Method and path | Input | Answer |
 | --- | --- | --- |
-| GET `/api/state` | | `{app:'correchu', version, icon, now, dataDir, node, bytes, videoBytes, phone, config, counts:{sessions, reactions}}` |
+| GET `/api/state` | | `{app:'correchu', version, icon, now, dataDir, node, bytes, videoBytes, phone, config, damagedBook, counts:{sessions, reactions}}`; `damagedBook` is the file name of the newest book that had to be put aside, or null |
 | GET `/api/time` | | `{now}` |
 | GET, PUT `/api/config` | PUT: keys to merge | the whole config |
 | GET `/api/sessions` | `?from&to` | `{sessions:[{id, date, kind, startedAt, endedAt, env:{place}, plan?, summary}], problems:[{file, error}]}` |
-| GET `/api/book` | | the book (below) |
+| GET `/api/book` | | the book (below); 500 `newer_file` when a newer version wrote it: it is left alone |
 | POST `/api/book` | `{acts}`: 1 to 100 changes, all or none | the book; 400 `invalid_input` |
 | GET, HEAD `/api/moves/:id/video`, `.../picture` | `Range` | the file; 404 |
 | PUT `/api/moves/:id/video` | `video/*` up to 2 GB, sent before the movement is saved | `{ok, bytes}` |
@@ -157,6 +157,7 @@ In the Mac app, `window.shell` (`app/preload.cjs`) offers:
 | `saveVideo`, `saveLandmarks` | (false); (true) |
 | `stepsOff`, `showVideo`, `usePhoneSensor` | measuring steps left out (none); the camera picture behind the figure while exercising (false); use a phone in sensor mode (true) |
 | `usualPlaces` | body places picked at the last visit |
+| `bookTold` | the `damagedBook` the person has been told of |
 | `checkUpdates` | boolean (false): ask for a new version at start, at most once a day |
 
 `deviceSettings` in `server/config.mjs` lists the keys about the computer (`lang`, `look`, sound, cameras, `model`, `average`, `checkUpdates`, video and landmark saving, camera picture, phone sensor). Every other key is an answer about the person and is removed by "delete all".
@@ -165,7 +166,7 @@ In the Mac app, `window.shell` (`app/preload.cjs`) offers:
 
 ```
 config.json            settings
-book.json              own movements, routines and days (book.json.damaged: a file that could not be read)
+book.json              own movements, routines and days (book.json.damaged-<date and time>: one that could not be read)
 moves/<my_ id>.video, .jpg   the video of an own movement and one still of it
 sessions/<date>/<id>.json
 series/<id>/<captureId or exercise id>.json.gz
