@@ -13,12 +13,12 @@ cd ~/Downloads
 grep arm64.dmg SHA256SUMS | shasum -a 256 -c
 ```
 
-`Correchu-3.0.1-arm64.dmg: OK` means your file matches the one on the release page. Otherwise, do not open it; delete it.
+`Correchu-3.1.0-arm64.dmg: OK` means your file matches the one on the release page. Otherwise, do not open it; delete it.
 
 With the GitHub CLI you can also check that the file came out of this repository's automated build.
 
 ```sh
-gh attestation verify Correchu-3.0.1-arm64.dmg --repo HanbeenMoon/correchu
+gh attestation verify Correchu-3.1.0-arm64.dmg --repo HanbeenMoon/correchu
 ```
 
 Releases before 3.0.0 verify against the old repository name: the file is `juchu-mac-arm64.dmg` and the command ends in `--repo HanbeenMoon/juchu`.

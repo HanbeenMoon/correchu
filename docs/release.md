@@ -15,14 +15,15 @@ This makes a self-signed code-signing certificate (20 years) and never overwrite
 ## Each release
 
 1. Set `version` in `package.json` (and `package-lock.json`). Run `npm test`; it also checks the other places that name the version.
-2. Update [THIRD_PARTY.md](../THIRD_PARTY.md) and `vendor/README.md` if anything bundled changed.
-3. Commit, then tag `v<version>` and push the tag.
-4. The workflow
+2. Say what changed, for people who don't read code, at the top of [docs/changes.mjs](changes.mjs), and run `node docs/make-changes.mjs`. If the screens look different, `node docs/make-press.mjs` makes the pictures and films of the press page again ([marketing.md](marketing.md)).
+3. Update [THIRD_PARTY.md](../THIRD_PARTY.md) and `vendor/README.md` if anything bundled changed.
+4. Commit, then tag `v<version>` and push the tag.
+5. The workflow
    - runs `npm test` on Linux
    - waits for the reviewer of the `release` environment, then on macOS checks that the tag matches `package.json`, runs `npm run test:electron`, builds with `scripts/build-mac.mjs` through `scripts/sign-keychain.sh`, checks the certificate, runs the built app with `--self-test` and compares the app in the disk image with it
    - in a job of its own, records build provenance for the files and creates a **draft** release with `Correchu-<version>-arm64.dmg`, `Correchu-<version>-arm64.zip` and `SHA256SUMS`
-5. Rehearse the upgrade on a clean Mac: run the workflow "Upgrade" by hand with the number of the release run. [`tests/upgrade.sh`](../tests/upgrade.sh) installs version 2.1.0, writes records, runs `install.sh` with the new files and compares every record. It runs once more by itself after publishing, with the files anybody gets.
-6. Try the draft's dmg on a Mac, including the first start in [open-on-mac.md](open-on-mac.md). Then publish the draft. `install.sh` stays in the repository and downloads the latest **published** release; it reads the version from that release's `SHA256SUMS`, so the names must stay of this form.
+6. Rehearse the upgrade on a clean Mac: run the workflow "Upgrade" by hand with the number of the release run. [`tests/upgrade.sh`](../tests/upgrade.sh) installs version 2.1.0, writes records, runs `install.sh` with the new files and compares every record. It runs once more by itself after publishing, with the files anybody gets.
+7. Try the draft's dmg on a Mac, including the first start in [open-on-mac.md](open-on-mac.md). Then publish the draft. `install.sh` stays in the repository and downloads the latest **published** release; it reads the version from that release's `SHA256SUMS`, so the names must stay of this form.
 
 ## What is in the app
 

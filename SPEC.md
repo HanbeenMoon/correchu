@@ -14,7 +14,7 @@
 10. 영상(유튜브 주소, 파일)을 넣어 내 운동을 만들고, 루틴과 달력으로 정해 둘 수 있어요. 폰은 맥이 없어도 쓸 수 있어요.
 11. 파일 형식과 서버 경로는 [docs/CONTRACTS.md](docs/CONTRACTS.md), 근거는 [RESEARCH.md](RESEARCH.md)에 있어요.
 
-Version 3.0.1. Formats and routes: [docs/CONTRACTS.md](docs/CONTRACTS.md). Evidence: [RESEARCH.md](RESEARCH.md). Privacy: [PRIVACY.md](PRIVACY.md). Words and contributing: [CONTRIBUTING.md](CONTRIBUTING.md).
+Version 3.1.0. Formats and routes: [docs/CONTRACTS.md](docs/CONTRACTS.md). Evidence: [RESEARCH.md](RESEARCH.md). Privacy: [PRIVACY.md](PRIVACY.md). Words and contributing: [CONTRIBUTING.md](CONTRIBUTING.md).
 Tables between `table:` marks are generated from the code by `node docs/make-tables.mjs`; do not edit them by hand.
 
 ## 1. What it is, and is not
@@ -197,6 +197,8 @@ Following along shows the video large, with time or count beside it and never ov
 
 A routine is a named list of movements, the app's and own ones, with a colour, an order and sets. It comes back on chosen weekdays or every so many days, or stands on one day, with a time or a cue. A single day can be left out, moved or given another time, and can be ticked off without the app. The app's own plan can be put on the calendar as well. A routine is taken as it is; only the pain rules hold for it too: no movement on a day of warning signs or strong pain, half the sets on a light day (`routinePlan` in `shared/today.mjs`). `shared/calendar.mjs` writes an `.ics` file for another calendar. Suggestions (`shared/habits.mjs`) come only from what was done: a weekday or a time that came back often enough, shown with its count, and a no is kept.
 
+**Cards.** Three pictures to give away: a finished visit, how somebody stood, a month with the days on which something was done. 1080x1350 or 1080x1920, light or dark, drawn on the device (`web/js/card.js`) with the trace of a movement by the 3D figure. `shared/card.mjs` alone decides what may stand on one. At the start of every card only this is on: minutes and number of movements, which measurement it is, days in a row. Nickname, place, date, names of routines and movements, and measured values wait for the person's switch. Pain, answers, notes and health data are never offered, and a visit that ended with a warning sign or pain of 7 or more gives no card. "In a row" counts the days something was planned for; a day off, or one left out or moved, is no gap. The number stands on the card only, and the calendar never says that a row was broken. A card names the app and, once there is one, its account (`BRAND.social`).
+
 ## 10. Phone app and link
 
 The phone page is static, served from GitHub Pages, cached for offline use and put on the home screen. It has four tabs: today, calendar, moves and Mac. It keeps a notebook (`phone/notebook.mjs`), so that it opens at once and is of use without the Mac, and hands its changes and visits over when it is near the Mac again. A person with only a phone can plan and follow: a ring for the time, or a ring to tap for each repetition, and the same question about pain before and after. A visit that a call or another app interrupts can be resumed. Own video files stay on the Mac, and YouTube is asked about on the phone separately.
@@ -204,6 +206,8 @@ The phone page is static, served from GitHub Pages, cached for offline use and p
 The Mac shows a QR code whose part after `#` holds the Mac's addresses, port, certificate fingerprint and a one-time secret, so it never reaches the page's host. Phone and Mac then talk directly over the local network: WebRTC data channels over UDP, no relay, no STUN server. The secret works once, for five minutes; after that the phone uses its own token, of which the Mac keeps only a hash. Linked, the phone is also a second camera from the side, a motion sensor and a remote control. It sends joint positions, sensor rows, button presses, changes to the book and visits, never pictures.
 
 The link opens when the person opens the phone screen. When a phone is already known it also comes on by itself at start, without a code, so only known phones get in. A link that names another Mac than the one the phone knows, or an address outside the local network, is asked about on the phone first. Threats: [docs/threat-model.md](docs/threat-model.md).
+
+**Demo.** `phone/#demo` is the same phone app with made-up records, playing itself in ten seconds: a saved video is put in, becomes a movement in a routine for today, and stands in the calendar. Everything it knows is in memory: it neither reads nor writes the browser's storage and has no Mac, camera or service worker. On the Mac, 코렉추 > 샘플로 둘러보기 starts the app a second time with a temporary data folder of its own, deleted at the end. The films and pictures for posts are made from these two ([docs/marketing.md](docs/marketing.md)).
 
 ## 11. Data and files
 

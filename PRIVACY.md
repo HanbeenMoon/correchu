@@ -36,10 +36,15 @@
 - **유튜브 영상**: 처음 틀기 전에 물어봐요. 허락하면 앱이 `youtube-nocookie.com`의 재생기를 화면에 넣어요. 유튜브는 내 인터넷 주소와 본 영상을 알게 되고, 유튜브의 방침이 적용돼요. 내 기록은 보내지 않아요. 영상은 내려받지 않아요. 맥 앱은 재생기가 있는 동안만 바깥 연결을 열고, 닫으면 캐시를 지워요. 설정 > 개인정보 > **유튜브 영상 틀기**를 끄면 다음에 다시 물어봐요.
 - **폰 화면**: 폰이 GitHub Pages에서 받아 와요. 그 뒤에는 저장해 둔 파일로 열리고, 인터넷이 있으면 브라우저가 새 버전이 있는지 다시 확인할 수 있어요. QR 코드의 연결 정보(주소의 `#` 뒤)는 서버로 전송되지 않아요.
 - **폰 연결**: 같은 네트워크에서 폰과 맥이 직접 주고받아요. 중계 서버는 없어요. 한 번 연결한 폰이 있으면 앱을 열 때 연결이 저절로 켜져요.
+- **공유 카드**: 카드 그림은 기기 안에서 만들고, **저장**, **복사**, **공유**를 눌렀을 때만 밖으로 나가요. 켠 항목만 그림에 들어가요. 별명, 장소 이름, 날짜, 루틴과 동작 이름, 잰 값은 카드를 만들 때마다 꺼진 채로 시작해요. 아픈 정도, 몸 느낌, 메모, 돌볼 곳, 건강 요약은 넣을 수 없어요. 복사하면 그림이 클립보드에 남아요. 맥에서 **공유**를 누르면 그림을 임시 폴더에 잠시 두고, 다음에 공유할 때나 앱을 끝낼 때 지워요. 올린 뒤에는 올린 곳의 방침이 적용돼요.
 - **링크**: 영상, 논문, 소스, 내가 넣은 운동의 원본 링크를 누르면 내 브라우저에서 그 사이트가 열려요. 그 사이트의 방침이 적용돼요.
 - **설치**: GitHub에서 앱을 받아요.
 
 위의 접속에서는 상대 서버(GitHub, Hugging Face, YouTube)가 내 IP 주소를 볼 수 있어요.
+
+### 데모와 샘플 화면
+
+폰의 10초 데모와 맥의 **샘플로 둘러보기**는 지어낸 기록만 써요. 내 기록을 읽지 않고, 카메라와 폰 연결을 쓰지 않아요. 폰 데모는 브라우저 저장소에 아무것도 쓰지 않아요. 맥의 샘플 창은 내 기록과 따로 떨어진 임시 폴더를 쓰고, 창을 닫으면 그 폴더를 지워요.
 
 ### 카메라와 소리
 
@@ -93,10 +98,15 @@ The phone also keeps a **notebook**: your routines and list of moves, the days o
 - **YouTube videos**: the app asks before the first one. If you allow it, YouTube's player from `youtube-nocookie.com` is put on the screen. YouTube learns your internet address and what you watch, under its own policies. No records are sent, and no video is downloaded. The Mac app opens the way out only while a player is on screen and clears its cache afterwards. Switch **Play YouTube videos** off under Settings > Privacy to be asked again.
 - **Phone page**: your phone fetches it from GitHub Pages. After that it opens from the cache; when there is internet, the browser may check for a newer version. The pairing data in the QR code (after `#` in the address) is not sent to the server.
 - **Phone link**: phone and Mac talk directly on the same network. There is no relay server. Once a phone has been linked, the link comes on by itself when the app starts.
+- **Cards to share**: the picture is made on the device and leaves it only when you press **Save**, **Copy** or **Share**. Only what you switched on is in it. Nickname, name of the place, date, names of routines and moves, and measured values are off at the start of every card. Pain, how you felt, notes, areas to look after and the health summary can't be put on one. **Copy** leaves the picture on the clipboard. **Share** on the Mac puts it into a temporary folder, which is deleted the next time you share or when the app quits. Once posted, the policies of the place you posted it to apply.
 - **Links**: video, study and source links, and the originals of moves you added, open in your browser, under those sites' policies.
 - **Installing**: the app comes from GitHub.
 
 For these connections the other server (GitHub, Hugging Face, YouTube) can see your IP address.
+
+### The demo and the sample window
+
+The 10-second demo on the phone and **Look around with samples** on the Mac use made-up records only. They don't read yours, and use neither the camera nor the phone link. The phone demo writes nothing to the browser's storage. The Mac's sample window works in a temporary folder apart from your records and deletes it when you close the window.
 
 ### Camera and sound
 

@@ -12,6 +12,7 @@
 - **가려진 창**: 운동 중에 창이 가려지면 바로 멈추고, 3초가 지나면 카메라를 놓아요. 등·얼굴 사진도 3초 뒤에 그만둬요.
 - **유튜브**: 내가 허락하고 영상을 띄운 동안에만 `youtube-nocookie.com`의 재생기가 별도 프레임에서 돌아요. 그때 유튜브는 내 인터넷 주소와 본 영상을 알게 돼요. 그 프레임은 앱 화면과 기록을 읽을 수 없어요.
 - **내가 넣은 영상**: 파일은 기록 폴더에 복사해 둬요. 다른 기록처럼 암호화하지 않아요.
+- **공유 카드**: 내가 켠 항목만 그림에 들어가고, 저장·복사·공유를 눌러야 밖으로 나가요. 한번 올린 그림은 다른 사람이 퍼 갈 수 있으니 별명과 장소는 필요할 때만 켜세요.
 - **폰의 수첩**: 루틴, 운동 목록, 최근 운동한 날이 폰 브라우저에 남아요. 폰이 잠겨 있지 않으면 볼 수 있어요.
 - **모델과 앱 파일**: 모델은 크기와 해시가 목록과 같을 때만 써요. 앱은 공개된 코드에서 자동으로 만들고, 만든 기록을 확인할 수 있어요.
 
@@ -59,6 +60,14 @@ It is the one part of the internet the window can show, and only after you have 
 
 A file is copied to `moves/` in the data folder, under the name of its movement; only video types are accepted, up to 2 GB, and one JPEG picture up to 1 MB. It is not encrypted and not sent to the phone. The copy goes when the movement or its video is deleted; a copy that belongs to no movement is removed at the next start. A link stores only the address.
 
+### Cards to share
+
+What stands on a card is decided in one place (`cardOf` in `shared/card.mjs`): the drawing gets what the person has switched on and nothing else, so nothing else can slip into the picture or its description. What could tell who, where or when, and every measured value, is off each time a card is opened. The file is named `correchu-card.png`, without a date. For **Copy**, the app's own window may write to the clipboard; no other page may. For **Share** on the Mac, the page hands over the bytes of a picture, never a path, and the app writes them to a temporary folder readable by you only. What happens to a picture after that is out of the app's hands.
+
+### The demo
+
+`phone/#demo` has the same address as the phone page, so it could read the notebook there. It does not: which of the two starts is decided before anything is loaded, and the demo's records, drafts and settings are objects in memory. The Mac's sample window is a process of its own with its own temporary folder, without the phone link, models, update check and camera.
+
 ### The notebook on the phone
 
 The phone keeps your book (routines, moves, calendar), the days of the last 100 with the moves done, the suggested moves for the next days, the moves the app may choose from and your nickname, so that it works without the Mac. What the Mac sends holds no measurements, pain or answers about the body, and nothing the camera has learned from a body. It does say that a day should be an easy one or one of rest, or that a doctor should be asked first, but not why. A visit done on the phone keeps its pain numbers on the phone. The notebook is in the browser's storage of the phone page, unencrypted: anyone who can open your unlocked phone can read it, and so can other pages of the same origin (below). Deleting all records on the Mac tells a linked phone to clear it, at the latest when the two meet again.
@@ -100,7 +109,7 @@ A tag `v*` starts [the release workflow](../.github/workflows/release.yml). Test
 - **No connection needed:** turn Wi-Fi off. Exercises, camera, records and your own video files keep working; YouTube videos do not.
 - **Camera:** the green dot in the macOS menu bar shows when any app uses it. Check that it goes out when you finish.
 - **Your files:** Settings > Privacy > Open folder shows everything that is kept.
-- **Your download:** `gh attestation verify Correchu-3.0.1-arm64.dmg --repo HanbeenMoon/correchu`
+- **Your download:** `gh attestation verify Correchu-3.1.0-arm64.dmg --repo HanbeenMoon/correchu`
 - **The attacks we try on ourselves:** `node --test tests/security.test.mjs`.
 
 Found a hole? Please report it privately; see [SECURITY.md](../SECURITY.md).

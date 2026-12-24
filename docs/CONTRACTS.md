@@ -211,7 +211,7 @@ A folder `Juchu` (version 2) is renamed to `Correchu` at the first start, with a
 
 ```js
 { "schema": 1, "id": "…", "kind": "daily", "protocol": "glance", "date": "2030-01-31", "startedAt": 0, "endedAt": 0, "tz": "…",
-  "app": { "version": "3.0.1", "model": "pose_full", "delegate": "GPU" },
+  "app": { "version": "3.1.0", "model": "pose_full", "delegate": "GPU" },
   "env": { "place": "", "cameraLabel": "", "secondCamera": "", "light": null, "frame": {"w": 1920, "h": 1080}, "setupCheck": {} },
   "plan": { "key": "p_…|2030-01-31", "routine": "r_…", "of": 4 },
   "scores": { "pre": { "pain": 0, "places": [], "goals": [{ "text": "…", "v": 5 }] }, "post": { "pain": 0, "places": [] } },
