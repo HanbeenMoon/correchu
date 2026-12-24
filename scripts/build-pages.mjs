@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
-import { chmod, cp, lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile, realpath } from 'node:fs/promises';
+import { chmod, cp, lstat, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile, realpath } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import files, { demo } from '../phone/files.mjs';
+import { accounts, BRAND } from '../shared/brand.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -26,8 +27,18 @@ export async function copyPhone(stage) {
   await writeFile(list, stamped);
 }
 
-async function build() {
-  const dist = join(root, 'dist');
+/** Puts the accounts where a page of the site leaves room for them. While there are none, the room goes too. */
+export function withAccounts(html, social = BRAND.social) {
+  const wrong = Object.entries(social).find(([, name]) => name && !/^[\w.]+$/.test(name));
+  if (wrong) throw new Error(`shared/brand.mjs: write the ${wrong[0]} account without the @ and without an address, not ${JSON.stringify(wrong[1])}`);
+  const all = accounts(social), x = all.find(({ id }) => id === 'x');
+  const put = (html, mark, text) => html.replace(new RegExp(`^ *<!-- ${mark} -->\\n`, 'm'), text && text + '\n');
+  return put(put(html, 'account', x ? `<meta name="twitter:site" content="${x.handle}">` : ''), 'accounts',
+    all.length ? `<ul class="accounts">${all.map(({ site, handle, url }) => `<li><a href="${url}" rel="me"><b>${site}</b> ${handle}</a></li>`).join('')}</ul>` : '');
+}
+
+/** Makes the folder that is published, all of it or nothing. */
+export async function buildPages(dist = join(root, 'dist'), social = BRAND.social) {
   if (!(await lstat(join(root, 'site/index.html')).catch(error => {
     if (error.code !== 'ENOENT') throw error;
     return null;
@@ -39,6 +50,9 @@ async function build() {
       recursive: true,
       filter: path => !path.split('/').at(-1).startsWith('.'),
     });
+    for (const page of (await readdir(stage, { recursive: true })).filter(path => path.endsWith('.html'))) {
+      await writeFile(join(stage, page), withAccounts(await readFile(join(stage, page), 'utf8'), social));
+    }
     await copyPhone(stage);
     await writeFile(join(stage, '.nojekyll'), '');
     await chmod(stage, 0o755); // mkdtemp makes it 0700, and the host of the page has to read it
@@ -48,4 +62,4 @@ async function build() {
     await rm(stage, { recursive: true, force: true });
   }
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await build();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await buildPages();

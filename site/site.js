@@ -1,31 +1,25 @@
-// The landing page: language, the live body that follows the page, the twenty-five moves, and what comes into view.
+// The landing page: the live body that follows the page, the twenty-five moves, and what comes into view.
+import './page.js';
+
 const root = document.documentElement, $ = (s, at = document) => at.querySelector(s), $$ = (s, at = document) => [...at.querySelectorAll(s)];
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), narrow = matchMedia('(max-width: 860px)');
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = (x) => x * x * (3 - 2 * x), ko = () => root.lang === 'ko';
-root.classList.add('js');
 
-// ---- language
+// ---- language: page.js turns the page over, these words are made here
 const bar = $('.bar'), pull = $('.pull'), stage = $('#stage'), title = $('.stage-name'), tiles = $$('.move'), nameOf = (b) => $(`span[lang=${root.lang}]`, b).textContent;
-function speak(lang, keep) {
-  root.lang = lang; document.title = lang === 'ko' ? '코렉추, 보고 따라 하는 집 운동' : 'Correchu, home exercise you can follow';
-  if (keep) try { localStorage.setItem('correchu.lang', lang); } catch { /* private window: the choice lasts for this visit */ }
-  for (const b of $$('.langs button')) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
-  for (const i of $$('img[data-alt-en]')) { i.dataset.altKo ??= i.alt; i.alt = lang === 'ko' ? i.dataset.altKo : i.dataset.altEn; }
-  pull.setAttribute('aria-label', lang === 'ko' ? '몸을 세우거나 숙이기' : 'Lift or lower the body');
+const told = $('.told');
+let chosen = null;
+function speak() {
+  pull.setAttribute('aria-label', ko() ? '몸을 세우거나 숙이기' : 'Lift or lower the body');
   if (title.textContent && chosen) title.textContent = nameOf(chosen);
-  for (const p of $$('.told')) p.textContent = '';
+  told.textContent = '';
 }
-let chosen = null, quiet = 0;
-for (const b of $$('.langs button')) b.addEventListener('click', () => {
-  speak(b.dataset.lang, true);
-  if (!b.offsetWidth) $('.langs [aria-pressed=false]').focus(); // a phone shows only the other language, and the focus must not vanish with the button
-});
-speak(root.lang, false);
+document.addEventListener('speak', speak);
+speak();
 
 // ---- on a phone: the page goes to the person's Mac, by the share sheet or by hand. It says only what it knows: the sheet does not tell where the link went.
 const address = $('link[rel=canonical]').href;
-for (const b of $$('.send')) b.addEventListener('click', async () => {
-  const place = b.closest('.acts, .bar'), told = $('.told', place);
+$('.send').addEventListener('click', async () => {
   told.textContent = '';
   if (navigator.share) try { await navigator.share({ title: document.title, url: address }); return; } catch (e) { if (e.name === 'AbortError') return; }
   try {
@@ -35,8 +29,7 @@ for (const b of $$('.send')) b.addEventListener('click', async () => {
     const plain = address.replace(/^https:\/\/|\/$/g, '');
     told.textContent = ko() ? `맥에서 이 주소를 열어요: ${plain}` : `On your Mac, open ${plain}`;
   }
-  if (place !== bar) told.scrollIntoView({ block: 'nearest' });
-  else { clearTimeout(quiet); quiet = setTimeout(() => { told.textContent = ''; }, 8000); }
+  told.scrollIntoView({ block: 'nearest' });
 });
 
 // ---- what comes into view. The safety and install words are simply there and never wait for a script.
@@ -55,13 +48,16 @@ $('#count').hidden = false;
 new PerformanceObserver((list) => { for (const e of list.getEntries()) if (new URL(e.name).host !== location.host) others.add(e.name + e.startTime); count.textContent = others.size; }).observe({ type: 'resource', buffered: true });
 
 // ---- the body
-const TALL = 2.2, UP = 6.2, END = 9.2, SIDE = -62, chapter = Object.fromEntries($$('[data-chapter]').map((s) => [s.dataset.chapter, s])), beats = $$('.beats li'), acts = $('.hero .acts');
+const TALL = 2.2, UP = 6.2, END = 9.2, SIDE = -62, chapter = Object.fromEntries($$('[data-chapter]').map((s) => [s.dataset.chapter, s])), beats = $$('.beats li'), acts = $('.hero .acts'), yours = $('#yours'), places = $$('.place');
 let figure = null, story = null, mode = 'story', raf = 0, last = 0, still = 0, visible = true, line = 0, crowns = [], lifted = calm.matches ? TALL : 0, intro = null, held = false;
 const leaving = $$('.hero > :not(.acts), .pin > *, .beats > li, .hold > :not(.wall)');
 const now = { t: lifted, az: SIDE, eye: 0 }, goal = { t: lifted, az: SIDE, eye: 0 };
 
 /** Where the page is: the moment of the take, the side it is seen from, and how much of the camera's view is drawn. */
 function aim() {
+  // One body for both parts of the page: it changes its place while the own videos between them fill the window.
+  const own = yours.getBoundingClientRect(), place = places[Number(own.top + own.bottom < innerHeight)];
+  if (stage.parentNode !== place) place.append(stage);
   const H = innerHeight, top = narrow.matches ? stage.offsetHeight : 0, run = (s) => { const r = s.getBoundingClientRect(); return (top - r.top) / Math.max(1, r.height - (H - top)); };
   const away = clamp(-chapter.hero.getBoundingClientRect().top + top, 0, H) / (H * .55), show = run(chapter.show), watch = run(chapter.watch), near = clamp(1 - (chapter.watch.getBoundingClientRect().top - top) / (H - top));
   const moves = chapter.moves.getBoundingClientRect().top < top + (H - top) * .55;

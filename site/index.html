@@ -4,21 +4,23 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>코렉추 Correchu, 보고 따라 하는 집 운동</title>
-<meta name="description" content="맥 카메라로 내 움직임을 보며 운동을 따라 하고, 전후 모습을 스스로 비교해 보는 생활 운동·자세 습관 도우미. A home exercise and posture-habit companion for the Mac. Free and open source.">
+<title data-ko="코렉추, 저장만 해둔 운동 영상을 오늘 루틴으로" data-en="Correchu, saved workout videos into a routine for today">코렉추 Correchu, 저장만 해둔 운동 영상을 내 몸에 맞는 오늘 루틴으로</title>
+<meta name="description" content="영상 링크를 넣고 요일을 고르면 달력에 들어가요. 3D 그림이 보여 주는 동작과 함께 맥과 폰에서 따라 해요. Add a link, choose the days, and it is in your calendar. For Mac and phone, free and open source.">
 <meta name="theme-color" content="#e9ecea" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121517" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
 <meta property="og:type" content="website">
-<meta property="og:title" content="코렉추 Correchu">
-<meta property="og:description" content="맥 카메라로 내 움직임을 보며 운동을 따라 하고, 전후 모습을 스스로 비교해 보는 생활 운동·자세 습관 도우미. A home exercise and posture-habit companion for the Mac. Free and open source.">
+<meta property="og:title" content="코렉추, 저장만 해둔 운동 영상을 내 몸에 맞는 오늘 루틴으로">
+<meta property="og:description" content="영상 링크를 넣고 요일을 고르면 달력에 들어가요. 3D 그림이 보여 주는 동작과 함께 맥과 폰에서 따라 해요. Add a link, choose the days, and it is in your calendar. For Mac and phone, free and open source.">
 <meta property="og:url" content="https://hanbeenmoon.github.io/correchu/">
-<meta property="og:image" content="https://hanbeenmoon.github.io/correchu/og.png">
+<meta property="og:image" content="https://hanbeenmoon.github.io/correchu/share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="코렉추. 저장만 해둔 운동 영상을 내 몸에 맞는 오늘 루틴으로">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
+<!-- account -->
 <link rel="canonical" href="https://hanbeenmoon.github.io/correchu/">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="vendor/fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
@@ -37,23 +39,38 @@
     <a href="#install"><span lang="ko">설치</span><span lang="en">Install</span></a>
     <span class="langs"><button type="button" data-lang="ko" lang="ko">한국어</button><button type="button" data-lang="en" lang="en">English</button></span>
   </nav>
-  <a class="btn main get" href="https://github.com/HanbeenMoon/correchu/releases/latest"><span lang="ko">내려받기</span><span lang="en">Download</span></a><button type="button" class="btn main send"><span lang="ko">맥으로 보내기</span><span lang="en">Send to Mac</span></button><p class="told" role="status"></p>
+  <a class="btn main mouse" href="https://github.com/HanbeenMoon/correchu/releases/latest"><span lang="ko">내려받기</span><span lang="en">Download</span></a><a class="btn main touch" href="phone/"><span lang="ko">웹앱 시작하기</span><span lang="en">Start the web app</span></a>
 </header>
 <main id="top">
   <div class="story">
-    <div class="stage" id="stage">
+    <div class="place"><div class="stage" id="stage">
       <picture class="still"><source srcset="story-dark.webp" media="(prefers-color-scheme: dark)"><img src="story-light.webp" width="900" height="1340" alt="의자 옆에 똑바로 선 3D 몸과, 머리 위에서 내려온 주황색 다림줄" data-alt-en="A 3D body standing tall beside a stool, with a vermilion plumb line coming down from above" decoding="async"></picture>
       <canvas aria-hidden="true"></canvas>
       <p class="say" aria-hidden="true"><span class="say-fix"><span lang="ko">왼쪽으로<br>세우기</span><span lang="en">Upright,<br>to your left</span></span><span class="say-good"><span lang="ko">좋아요</span><span lang="en">Good</span></span></p>
       <p class="stage-name" aria-live="polite"></p>
       <button type="button" class="pull" role="slider" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10l4-4 4 4M8 14l4 4 4-4"/></svg><span class="tug" aria-hidden="true"><span lang="ko">당겨 봐요</span><span lang="en">Pull me</span></span></button>
-    </div>
+    </div></div>
     <section class="hero" data-chapter="hero">
-      <h1><span lang="ko">보고 따라 하는<br>집 운동</span><span lang="en">Home exercise<br>you can follow</span></h1>
-      <p class="lead"><span lang="ko">카메라로 내 움직임을 보며 운동을 따라 하고, 전후 모습을 스스로 비교해 보는 생활 운동·자세 습관 도우미예요.</span><span lang="en">A home exercise and posture-habit companion: it shows each move, talks you through it, and lets you compare your own before and after.</span></p>
-      <div class="acts"><button type="button" class="btn main send"><span lang="ko">맥으로 링크 보내기</span><span lang="en">Send link to my Mac</span></button><a class="btn main get" href="https://github.com/HanbeenMoon/correchu/releases/latest"><span lang="ko">맥용 내려받기</span><span lang="en">Download for Mac</span></a><a class="quiet source" href="https://github.com/HanbeenMoon/correchu"><span lang="ko">소스 코드</span><span lang="en">Source code</span></a><p class="told" role="status"></p></div>
-      <p class="note"><span lang="ko">무료예요. Apple 실리콘 맥, macOS 13 이상에서 써요.</span><span lang="en">Free. For Macs with Apple silicon, macOS 13 or later.</span></p>
+      <h1><span lang="ko">저장만 해둔 운동 영상을<br>내 몸에 맞는 오늘 루틴으로</span><span lang="en">Saved workout videos,<br>turned into a routine<br>for today</span></h1>
+      <p class="lead"><span lang="ko">영상 링크를 넣고 요일을 고르면 달력에 들어가고, 3D 그림이 보여 주는 동작과 함께 맥과 폰에서 따라 해요.</span><span lang="en">Add a video link, choose the days, and it is in your calendar, beside 25 moves shown by a 3D figure, on Mac and phone.</span></p>
+      <div class="acts"><a class="btn main mouse" href="https://github.com/HanbeenMoon/correchu/releases/latest"><span lang="ko">맥용 내려받기</span><span lang="en">Download for Mac</span></a><a class="btn start" href="phone/"><span lang="ko">웹앱 시작하기</span><span lang="en">Start the web app</span></a><a class="quiet demo" href="phone/#demo"><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M1 1v12l10-6z"/></svg><span lang="ko">10초 데모</span><span lang="en">10-second demo</span></a></div>
+      <p class="note"><span class="mouse"><span lang="ko">무료예요. 맥 앱은 Apple 실리콘 맥, macOS 13 이상에서 써요.</span><span lang="en">Free. The Mac app needs Apple silicon and macOS 13 or later.</span></span><span class="touch"><span lang="ko">무료예요. 설치도 계정도 없이 바로 열려요.</span><span lang="en">Free. It opens at once, with nothing to install and no account.</span></span></p>
     </section>
+  </div>
+
+  <section class="yours" id="yours">
+    <div class="opens">
+      <div><h2><span lang="ko">링크를 넣으면<br>내 운동이 돼요</span><span lang="en">Paste a link,<br>get a move</span></h2><p class="text"><span lang="ko">유튜브나 쇼츠 링크, 영상 파일을 넣고 이름과 시간이나 횟수를 정해요. 운동할 때 영상이 크게 나오고, 옆에서 함께 세요.</span><span lang="en">Add a YouTube or Shorts link or a video file, and give it a name and a time or a count. When you exercise, the video plays large and the app counts beside it.</span></p><p class="text aside"><span lang="ko">릴스와 틱톡 링크는 원본을 열어 줘요. 앱이 확인한 운동은 아니니, 아프면 멈추세요.</span><span lang="en">Reels and TikTok links open the original. The app has not checked such a move, so stop if it hurts.</span></p></div>
+      <picture class="screen" lang="ko"><source srcset="follow-dark.webp" media="(prefers-color-scheme: dark)"><img src="follow-light.webp" width="1920" height="1230" alt="내가 넣은 영상을 따라 하는 화면. 영상이 크게 나오고 옆에 남은 시간이 보여요" loading="lazy" decoding="async"></picture><picture class="screen" lang="en"><source srcset="follow-en-dark.webp" media="(prefers-color-scheme: dark)"><img src="follow-en-light.webp" width="1920" height="1230" alt="Following a video of one’s own: the video is large, with the time left beside it" loading="lazy" decoding="async"></picture>
+    </div>
+    <div class="opens turn">
+      <picture class="screen" lang="ko"><source srcset="plan-dark.webp" media="(prefers-color-scheme: dark)"><img src="plan-light.webp" width="1920" height="1230" alt="달력 화면. 날마다 한 운동과 할 운동이 그림으로 보여요" loading="lazy" decoding="async"></picture><picture class="screen" lang="en"><source srcset="plan-en-dark.webp" media="(prefers-color-scheme: dark)"><img src="plan-en-light.webp" width="1920" height="1230" alt="The calendar: what was done and what is planned on each day, in pictures" loading="lazy" decoding="async"></picture>
+      <div><h2><span lang="ko">요일을 고르면<br>달력에 들어가요</span><span lang="en">Choose the days,<br>see your month</span></h2><p class="text"><span lang="ko">운동을 모아 루틴을 만들고, 요일이나 며칠마다 되풀이해요. 하루만 옮기거나 쉴 수도 있고, 한 날은 그림으로 남아요.</span><span lang="en">Put moves together as a routine and repeat it on weekdays or every few days. Move or skip a single day. What you did stays as a picture.</span></p></div>
+    </div>
+  </section>
+
+  <div class="story">
+    <div class="place"></div>
     <section class="chapter" data-chapter="show"><div class="pin">
       <h2><span lang="ko">말보다 몸으로<br>보여 줘요</span><span lang="en">See how<br>each move goes</span></h2>
       <ol class="beats">
@@ -100,17 +117,6 @@
     </div></section>
   </div>
 
-  <section class="yours" id="yours">
-    <div class="opens">
-      <div><h2><span lang="ko">내 영상도<br>운동이 돼요</span><span lang="en">Your videos<br>become moves</span></h2><p class="text"><span lang="ko">유튜브나 쇼츠 링크를 붙여넣거나 영상 파일을 넣어요. 영상이 크게 나오고, 옆에서 시간이나 횟수를 세요.</span><span lang="en">Paste a YouTube or Shorts link, or drop in a video file. The video plays large, with time or count beside it.</span></p><p class="text aside"><span lang="ko">릴스와 틱톡 링크는 원본을 열어 줘요. 앱이 확인한 운동은 아니니, 아프면 멈추세요.</span><span lang="en">Reels and TikTok links open the original. The app has not checked such a move, so stop if it hurts.</span></p></div>
-      <picture class="screen" lang="ko"><source srcset="follow-dark.webp" media="(prefers-color-scheme: dark)"><img src="follow-light.webp" width="1920" height="1230" alt="내가 넣은 영상을 따라 하는 화면. 영상이 크게 나오고 옆에 남은 시간이 보여요" loading="lazy" decoding="async"></picture><picture class="screen" lang="en"><source srcset="follow-en-dark.webp" media="(prefers-color-scheme: dark)"><img src="follow-en-light.webp" width="1920" height="1230" alt="Following a video of one’s own: the video is large, with the time left beside it" loading="lazy" decoding="async"></picture>
-    </div>
-    <div class="opens turn">
-      <picture class="screen" lang="ko"><source srcset="plan-dark.webp" media="(prefers-color-scheme: dark)"><img src="plan-light.webp" width="1920" height="1230" alt="달력 화면. 날마다 한 운동과 할 운동이 그림으로 보여요" loading="lazy" decoding="async"></picture><picture class="screen" lang="en"><source srcset="plan-en-dark.webp" media="(prefers-color-scheme: dark)"><img src="plan-en-light.webp" width="1920" height="1230" alt="The calendar: what was done and what is planned on each day, in pictures" loading="lazy" decoding="async"></picture>
-      <div><h2><span lang="ko">내 루틴이<br>달력에 보여요</span><span lang="en">Your routines<br>on a calendar</span></h2><p class="text"><span lang="ko">운동을 모아 루틴을 만들고, 요일이나 며칠마다 되풀이해요. 하루만 옮기거나 쉴 수도 있어요.</span><span lang="en">Put moves together and repeat them on weekdays or every few days. Move or skip a single day.</span></p></div>
-    </div>
-  </section>
-
   <section class="compare" id="compare">
     <div class="compare-words">
       <h2><span lang="ko">전과 후를<br>나란히 봐요</span><span lang="en">Before and after,<br>side by side</span></h2>
@@ -145,7 +151,7 @@
       <h2><span lang="ko">폰에서도<br>앱처럼 써요</span><span lang="en">On your phone,<br>like an app</span></h2>
       <p class="text"><span lang="ko">홈 화면에 추가하면 오늘, 달력, 운동, 맥이 열려요. 맥이 없어도 쓰고, 만나면 서로 맞춰요. 맥과 이으면 옆에서 보는 카메라, 허리에 올리는 기울기 재기, 리모컨도 돼요. 앱 스토어에서 받는 것은 없어요.</span><span lang="en">Add it to your home screen and you get Today, Calendar, Moves and Mac. It works without the Mac and catches up when they meet. Linked, it is also a camera at your side, a tilt meter on your back and a remote. Nothing comes from an app store.</span></p>
     </div>
-    <figure class="qr"><a class="btn" href="phone/"><span lang="ko">폰 화면 미리 보기</span><span lang="en">Preview the phone page</span></a><img src="qr.svg" width="240" height="240" alt="QR 코드" data-alt-en="QR code" loading="lazy"><figcaption><span class="scan"><span lang="ko">폰으로 찍으면 폰 화면을 미리 볼 수 있어요. </span><span lang="en">Scan it to preview the phone page. </span></span><span lang="ko">실제로 이을 때는 맥에 뜬 QR을 찍어요.</span><span lang="en">To connect for real, scan the code on your Mac.</span></figcaption></figure>
+    <figure class="qr"><a class="btn" href="phone/"><span lang="ko">웹앱 시작하기</span><span lang="en">Start the web app</span></a><img src="qr.svg" width="240" height="240" alt="QR 코드" data-alt-en="QR code" loading="lazy"><figcaption><span class="scan"><span lang="ko">폰으로 찍으면 웹앱이 열려요. </span><span lang="en">Scan it to open the web app. </span></span><span lang="ko">맥과 이을 때는 맥 앱에 뜬 QR을 찍어요.</span><span lang="en">To link it to your Mac, scan the code in the Mac app.</span></figcaption></figure>
     <picture class="level"><source srcset="level-dark.webp" media="(prefers-color-scheme: dark)"><img src="level-light.webp" width="1500" height="900" alt="네발로 엎드려 팔과 다리를 뻗은 3D 몸, 허리에 폰을 올려 둔 모습" data-alt-en="A 3D body on hands and knees reaching out an arm and a leg, with a phone resting on the low back" loading="lazy" decoding="async"></picture>
   </section>
 
@@ -188,8 +194,9 @@
   <div class="close-words">
     <h2><span lang="ko">다림줄 끝의 추,<br>코렉추</span><span lang="en">Correchu, the weight<br>on a plumb line</span></h2>
     <p class="text"><span lang="ko">'코렉'은 영어로 '바로잡다'라는 낱말에서, '추'는 로고의 다림줄 끝에 달린 추에서 왔어요. 누구나 무료로 쓰고, 코드를 읽고, 고쳐 쓸 수 있어요. 라이선스는 AGPL-3.0-or-later예요.</span><span lang="en">“Corre” comes from the English word for putting something straight, and “chu” (추) is the weight at the end of the plumb line. Free for anyone to use, read and change. Licensed under AGPL-3.0-or-later.</span></p>
-    <div class="acts"><button type="button" class="btn main send"><span lang="ko">맥으로 링크 보내기</span><span lang="en">Send link to my Mac</span></button><a class="btn main get" href="https://github.com/HanbeenMoon/correchu/releases/latest"><span lang="ko">맥용 내려받기</span><span lang="en">Download for Mac</span></a><p class="told" role="status"></p></div>
-    <ul class="links"><li><a href="https://github.com/HanbeenMoon/correchu"><span lang="ko">소스 코드</span><span lang="en">Source code</span></a></li><li><a href="https://github.com/HanbeenMoon/correchu/releases"><span lang="ko">모든 버전</span><span lang="en">All releases</span></a></li><li><a href="https://github.com/HanbeenMoon/correchu/issues"><span lang="ko">문제 알리기</span><span lang="en">Report a problem</span></a></li></ul>
+    <div class="acts"><a class="btn main mouse" href="https://github.com/HanbeenMoon/correchu/releases/latest"><span lang="ko">맥용 내려받기</span><span lang="en">Download for Mac</span></a><a class="btn start" href="phone/"><span lang="ko">웹앱 시작하기</span><span lang="en">Start the web app</span></a><a class="quiet demo" href="phone/#demo"><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M1 1v12l10-6z"/></svg><span lang="ko">10초 데모</span><span lang="en">10-second demo</span></a></div>
+    <!-- accounts -->
+    <ul class="links"><li><a href="https://github.com/HanbeenMoon/correchu"><span lang="ko">소스 코드</span><span lang="en">Source code</span></a></li><li><a href="https://github.com/HanbeenMoon/correchu/releases"><span lang="ko">모든 버전</span><span lang="en">All releases</span></a></li><li><a href="changes/"><span lang="ko">지난 변화</span><span lang="en">What changed</span></a></li><li><a href="press/"><span lang="ko">소개 자료</span><span lang="en">Press kit</span></a></li><li><a href="https://github.com/HanbeenMoon/correchu/issues"><span lang="ko">문제 알리기</span><span lang="en">Report a problem</span></a></li></ul>
   </div>
   <p class="word" aria-hidden="true"><span lang="ko">코렉추</span><span lang="en">Correchu</span></p>
 </footer>

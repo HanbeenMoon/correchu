@@ -16,7 +16,7 @@ const { webkit, devices } = createRequire(resolve(process.env.WEBKIT ?? '.', 'x.
 const pages = new URL('../../dist/pages/', import.meta.url);
 const mime = {
   '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.wasm': 'application/wasm',
-  '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp',
+  '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp4': 'video/mp4',
 };
 const server = createServer(async (request, response) => {
   const { pathname } = new URL(request.url, 'http://localhost');
@@ -94,6 +94,19 @@ const demo = async ({ page, look }) => {
   await look('card');
 };
 
+/** The two pages behind the front page, in the language that was chosen there. */
+const sheets = async ({ page, look }) => {
+  await page.goto(home);
+  const other = page.locator('.langs [aria-pressed=false]'), lang = await other.getAttribute('data-lang');
+  await other.click();
+  for (const path of ['changes/', 'press/']) {
+    await page.goto(home + path);
+    assert.equal(await page.evaluate(() => document.documentElement.lang), lang);
+    assert.ok(await page.locator('h1').innerText());
+    await look(path.slice(0, -1), false);
+  }
+};
+
 /** Everything a phone goes through: no code yet, the first connection, its three jobs, a reload, and a Mac that was away. */
 const phone = async ({ page, look, screen }) => {
   const mac = () => page.locator('[data-tab=mac]').tap();
@@ -153,6 +166,8 @@ try {
   await visit('front-iphone', { ...devices['iPhone 17'], locale: 'ko-KR' }, front);
   await visit('front-small-dark', small, front);
   await visit('front-mac', { viewport: { width: 1280, height: 800 }, locale: 'ko-KR' }, front);
+  await visit('sheets-small-dark', small, sheets);
+  await visit('sheets-mac', { viewport: { width: 1280, height: 800 }, locale: 'ko-KR' }, sheets);
   await visit('phone-iphone', { ...devices['iPhone 17'], locale: 'ko-KR' }, phone);
   await visit('phone-small-dark', small, phone);
   await visit('demo-iphone', { ...devices['iPhone 17'], locale: 'ko-KR' }, demo);

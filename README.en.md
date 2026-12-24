@@ -1,12 +1,16 @@
 # Correchu (코렉추)
 
-A home exercise and posture-habit companion: it shows each move, talks you through it, and lets you compare your own before and after.
+**Saved workout videos, turned into a routine for today.** Add a video link, choose the days, and it is in your calendar. There are also 25 home exercises shown by a 3D figure, and on the Mac the camera watches while you follow.
+
+[Start the web app](https://hanbeenmoon.github.io/correchu/phone/) · [10-second demo](https://hanbeenmoon.github.io/correchu/phone/#demo) · [Download for Mac](https://github.com/HanbeenMoon/correchu/releases/latest)
 
 **Free. No ads, no account. Your records and camera pictures are not sent anywhere.** This is not a medical device.
 
 The "chu" is 추, the weight at the end of the plumb line in the logo; "Corre" comes from the English word for putting something straight. Until version 2 the app was called Juchu (주추).
 
-[한국어](README.md). The app speaks Korean and English: choose on its first page, or later under **Settings > About**.
+[한국어](README.md) · [Home page](https://hanbeenmoon.github.io/correchu/) · [What changed](CHANGELOG.md#what-changed)
+
+The app speaks Korean and English: choose on its first page, or later under **Settings > About**.
 
 ![The Today screen of Correchu, with today's moves and the start button](docs/images/today.png)
 
@@ -35,6 +39,10 @@ While exercising, both hands over your head means next. On the keyboard, Space p
 Put moves together as a routine and set it on the calendar, on weekdays or every few days. A month shows in pictures what you did and what is planned. Move or leave out a single day, and tick a day you did without the app. When it notices the days or the time you usually exercise, it asks whether to change the routine. The rules for resting on a day with pain hold for routines too. **Add to another calendar** saves the plans ahead as a calendar file (.ics).
 
 ![The calendar: what was done and what is planned on each day, in pictures](docs/images/plan.png)
+
+## Cards
+
+Turn an exercise you finished, a month of your calendar, or on the Mac a day you measured how you stand, into one picture. It comes in the size of a post (1080x1350) and of a story (1080x1920). Your nickname, the place and the numbers about your body are on it only if you switch them on, and it goes nowhere until you press save or share.
 
 ## Install
 

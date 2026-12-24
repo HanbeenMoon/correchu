@@ -15,7 +15,7 @@ This makes a self-signed code-signing certificate (20 years) and never overwrite
 ## Each release
 
 1. Set `version` in `package.json` (and `package-lock.json`). Run `npm test`; it also checks the other places that name the version.
-2. Say what changed, for people who don't read code, at the top of [docs/changes.mjs](changes.mjs), and run `node docs/make-changes.mjs`. If the screens look different, `node docs/make-press.mjs` makes the pictures and films of the press page again ([marketing.md](marketing.md)).
+2. Say what people can do now, in words for those who don't read code, at the top of [`changes.mjs`](changes.mjs), and run `node docs/make-changes.mjs`: it makes [CHANGELOG.md](../CHANGELOG.md) and the page of changes on the site. If the screens look different, `node docs/make-press.mjs` makes the pictures and films of the press page again ([marketing.md](marketing.md)).
 3. Update [THIRD_PARTY.md](../THIRD_PARTY.md) and `vendor/README.md` if anything bundled changed.
 4. Commit, then tag `v<version>` and push the tag.
 5. The workflow
@@ -31,7 +31,7 @@ This makes a self-signed code-signing certificate (20 years) and never overwrite
 
 ## Phone page
 
-[`pages.yml`](../.github/workflows/pages.yml) publishes on every push to `main`: `scripts/build-pages.mjs` copies `site/` and the files listed in `phone/files.mjs` to `dist/pages`. It needs `site/index.html`.
+[`pages.yml`](../.github/workflows/pages.yml) publishes on every push to `main`: `scripts/build-pages.mjs` copies `site/` and the files listed in `phone/files.mjs` to `dist/pages`. It needs `site/index.html`. The accounts of the app are written once, in `BRAND.social` of [`shared/brand.mjs`](../shared/brand.mjs); the next build puts them on the pages.
 
 ## Building locally
 
