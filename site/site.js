@@ -149,7 +149,8 @@ async function start() {
   probe.getExtension('WEBGL_lose_context')?.loseContext();
   const [engine, own] = await Promise.all([import('./web/figure/index.mjs'), import('./story.js')]);
   story = own.STORY; keyTime = engine.keyTime;
-  const f = await engine.showFigure($('canvas', stage), { move: story, speed: 0, line: true, pad: padFor('story'), over: (...x) => figure && joints(...x) });
+  const f = await engine.showFigure($('canvas', stage), { move: story, speed: 0, line: true, friendly: 'home', pad: padFor('story'), over: (...x) => figure && joints(...x) });
+  f.canvas.style.touchAction = 'pan-y pinch-zoom'; // a page to read may always be made larger
   // The line hangs where the top of the head is when the body stands tall; the bead rides on it at the height of the head.
   const b = f.body, top = []; f.move.apply(TALL); const high = b.pos('head')[1] - .02;
   for (let v = 0; v < b.data.count; v++) if (b.vertex(v)[1] > high) top.push(v);
@@ -185,6 +186,6 @@ addEventListener('scroll', () => { const d = scrollY - before; before = scrollY;
 addEventListener('resize', () => { if (figure) { figure.set({ pad: padFor(mode) }); figure.set({ mirror: false }); } aim(); });
 new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (!figure) return; if (!visible) figure.pause(); else if (mode === 'moves') { if (!calm.matches) figure.play(); } else wake(); }).observe(stage);
 // Left alone, the wall goes on to the next move by itself.
-setInterval(() => { if (figure && visible && mode === 'moves' && !held && !calm.matches && !document.hidden) pick(tiles[(tiles.indexOf(chosen) + 1) % tiles.length], false); }, 6500);
+setInterval(() => { if (figure && visible && mode === 'moves' && !held && !figure.busy && !calm.matches && !document.hidden) pick(tiles[(tiles.indexOf(chosen) + 1) % tiles.length], false); }, 6500);
 aim();
 start().catch((e) => { failed = true; console.info('The body is shown as a still picture:', e.message); aim(); });

@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { emptyBook } from '../../shared/book.mjs';
 import { addDays } from '../../shared/days.mjs';
 import { createRun, newRun } from '../../phone/run.mjs';
+import { figureIn, spot, until as comes } from './friend.scenes.mjs';
 const h1 = `document.querySelector('#page h1')?.textContent`;
 const text = (page) => page.eval(`document.querySelector('#page').innerText`);
 const pressIn = (page, words, where = 'dialog[open]') => page.eval(`[...document.querySelectorAll('${where} button')].find((b) => b.offsetHeight && b.textContent.includes(${JSON.stringify(words)})).click()`);
@@ -367,6 +368,22 @@ export const phoneScenes = {
     const p = await phone(), { page } = p, say = async (level) => { await page.eval(`(async () => { const { name } = (await indexedDB.databases()).find((d) => d.name.includes('-phone:' + new URL('.', location.href).pathname)); await new Promise((done) => { const open = indexedDB.open(name); open.onsuccess = () => { const tx = open.result.transaction('settings', 'readwrite'), all = tx.objectStore('settings'), ask = all.get('notebook'); ask.onsuccess = () => { const x = ask.result; for (const a of x.news.auto) Object.assign(a, { level: '${level}', why: [], items: '${level}' === 'light' ? [{ id: 'tall_stand', sets: 1 }] : [] }); all.put(x, 'notebook'); }; tx.oncomplete = () => { open.result.close(); done(); }; }; }); })()`); await page.send('Page.reload'); await page.waitFor(h1); };
     await pair(p, codeNow); await until(async () => (await kept(page, 'notebook'))?.news); await link.off();
     for (const [level, title, words] of [['light', '오늘은 가볍게', '평소보다 가볍게 해요.'], ['rest', '오늘은 쉬어요', '오늘은 몸을 쉬게 해 주세요.'], ['stop', '오늘은 쉬어요', '오늘은 몸을 쉬게 해 주세요.'], ['ask', '먼저 의사에게 물어보세요', '맥에서 답하면 여기에도 운동이 나와요.']]) { await say(level); assert.equal(await page.eval(h1), title); await p.see(words); }
+  },
+
+  /** A finger turns the figure sideways and scrolls the page up and down; a tap is answered; nothing of it in a visit. */
+  async friend({ phone, wait, assert }) {
+    const here = `(async () => [...(await (await import(new URL('../web/figure/index.mjs', location.href))).openStudio()).friends])()`, p = await phone(), { page } = p; await page.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    const touch = (type, at) => page.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [{ x: at[0], y: at[1] }] : [] }), swipe = async ([x, y], [dx, dy], lift = true) => { await touch('touchStart', [x, y]); for (let i = 1; i <= 12; i++) { await touch('touchMove', [x + dx * i / 12, y + dy * i / 12]); await wait(14); } if (lift) await touch('touchEnd'); };
+    const f = (x) => figureIn(page, x, here), when = (x) => comes(page, x, { here }), place = (joint) => spot(page, joint, here), steady = async () => { await when('f.view'); await f('(f.hands.guard.picture = () => false, f.hands.guard.level = 0)'); await when('!f.hands.turn.moving && f.time > .2'); };
+    await page.goto(p.home); await page.waitFor(h1); await figures(page); await steady(); const home = await f('f.view');
+    await swipe(await place('spine03'), [90, 30], false); const now = await f('f.view'); assert.ok(now[0] < home[0] - 20 && now[1] > home[1] + 3, `${home} ${now}`); await p.shot('friend-turned', { sizes: [[390, 844]] }); assert.equal(await f('f.busy'), true); await touch('touchEnd'); await when('!f.hands.turn.away && !f.hands.turn.moving && !f.hands.pointer');
+    const at = await place('upperarm_L'); await touch('touchStart', at); await when('f.hands.dent.x > .8'); await touch('touchEnd'); await when('f.hands.friend.busy'); await when('f.hands.friend.still && !f.hands.add && f.hands.dent.still'); assert.equal(await page.eval('getSelection().toString()'), '');
+    // the page of a movement: it stays as it was turned, and the page still scrolls over the figure
+    await p.tab('library'); await page.waitFor(`document.querySelector('.tile')`); await page.eval(`document.querySelector('[data-k="box_squat"]').click()`); await page.waitFor(`document.querySelector('.move-figure')`); await figures(page); await steady(); assert.equal(await f('all.length'), 1); const first = await f('f.view');
+    await swipe(await place('spine03'), [6, -160]); await wait(500); assert.ok(await page.eval(`document.querySelector('#page').scrollTop`) > 60, 'the page scrolls'); assert.deepEqual((await f('f.view')).map(Math.round), first.map(Math.round), 'and the figure is not turned by it'); await page.eval(`document.querySelector('#page').scrollTop = 0`); await wait(300);
+    await swipe(await place('spine03'), [-90, 0]); await wait(1200); const turned = await f('f.view'); assert.ok(turned[0] > first[0] + 25, `${first} ${turned}`); await wait(2800); assert.deepEqual((await f('f.view')).map(Math.round), turned.map(Math.round)); assert.equal(await page.eval(`document.querySelector('#page').scrollTop`), 0); await p.shot('friend-page', { sizes: [[390, 844]] });
+    // a visit takes no notice of anybody
+    await p.tab('today'); await page.waitFor(`document.querySelector('[data-start]')`); await p.click('[data-start]'); await begin(p); await page.waitFor(`document.querySelector('.visit-main .btn')`); await figures(page); assert.equal(await f('all.length'), 0); await p.click('.visit-main .btn'); await wait(900); assert.equal(await f('all.length'), 0); assert.equal(await page.eval(`[...document.querySelectorAll('canvas')].some((c) => c.style.touchAction)`), false);
   },
 
   /** A small phone lying on its side: every page of a visit is whole. */
